@@ -237,12 +237,19 @@
       var e = x.atual;
       return '<button type="button" class="mini' + (aberto === x ? " aberta" : "") + '" data-entrega="' + e.id + '">' +
         '<span class="ord">' + ordinal(x.n) + "</span>" +
-        '<span class="quadro">' + (e.video ? '<video src="' + esc(e.video) + '#t=0.8" muted playsinline preload="metadata" tabindex="-1"></video>' : "") + '<span class="play" aria-hidden="true">▶</span></span>' +
+        '<span class="quadro">' + (e.drive ? '<img src="https://drive.google.com/thumbnail?id=' + esc(e.driveId) + '&sz=w400" alt="" loading="lazy" style="width:100%;height:100%;object-fit:cover">' : e.video ? '<video src="' + esc(e.video) + '#t=0.8" muted playsinline preload="metadata" tabindex="-1"></video>' : "") + '<span class="play" aria-hidden="true">▶</span></span>' +
         '<span class="tit">' + esc(x.titulo) + "</span>" +
         '<span class="pil p-' + e.situacao + '">' + ROTULO[e.situacao] + "</span></button>";
     }).join("") + "</div>";
     if (aberto) h += entregaHtml(aberto);
     return h + "</section>";
+  }
+  // player do vídeo: prévia no Drive (desde 28/11/2026) ou link assinado do painel; vídeo já aprovado sem prévia guardada não mostra erro
+  function playerHtml(e, atual){
+    if (e.drive) return '<iframe class="player" src="' + esc(e.drive) + '" allow="autoplay; fullscreen" allowfullscreen style="width:100%;height:min(72vh,620px);border:0;background:#000"></iframe>';
+    if (e.video) return '<video class="player" src="' + esc(e.video) + '" controls playsinline preload="' + (atual ? "metadata" : "none") + '" controlslist="nodownload"></video>';
+    if (!atual || e.situacao !== "enviado") return "";
+    return '<p class="meta">O vídeo não carregou. Atualize a página.</p>';
   }
   function entregaHtml(x){
     var e = x.atual;
@@ -250,7 +257,7 @@
     h += '<div class="topo"><h3><span class="ord">' + ordinal(x.n) + "</span> " + esc(x.titulo) + '</h3><button type="button" class="fechar" data-fechar aria-label="Fechar o vídeo">×</button></div>';
     h += '<div class="meta">' + revisao(x, e) + "enviado em " + quando(e.enviado_em) + "</div>";
     if (e.conteudo) h += '<div class="recado"><b>Recado da Mari</b>' + esc(e.conteudo).split(/\n+/).map(function(l){ return "<p>" + l + "</p>"; }).join("") + "</div>";
-    h += e.video ? '<video class="player" src="' + esc(e.video) + '" controls playsinline preload="metadata" controlslist="nodownload"></video>' : '<p class="meta">O vídeo não carregou. Atualize a página.</p>';
+    h += playerHtml(e, true);
     if (e.situacao !== "aprovado" && e.marcaDagua) h += '<p class="aviso-md">Vídeo de aprovação, com marca d\'água. O arquivo em alta qualidade, sem marca d\'água, é liberado aqui depois da aprovação.</p>';
     if (e.situacao === "aprovado") h += e.alta
       ? '<div class="alta"><b>Arquivo final em alta qualidade, sem marca d\'água</b><a class="botao" href="' + esc(e.alta.url) + '" target="_blank" rel="noopener">Baixar em alta qualidade</a><span class="meta">Abre no Google Drive. Toque no ícone de download no alto da tela.</span></div>'
@@ -268,7 +275,7 @@
     if (antigas.length){
       h += '<details><summary>Versões anteriores deste vídeo (' + antigas.length + ")</summary>" + antigas.slice().reverse().map(function(y){
         return '<div class="meta" style="margin-top:12px">' + revisao(x, y) + "enviado em " + quando(y.enviado_em) + " · " + ROTULO[y.situacao] + "</div>" +
-          (y.video ? '<video class="player" src="' + esc(y.video) + '" controls playsinline preload="none"></video>' : "") +
+          playerHtml(y, false) +
           (y.conteudo ? '<div class="recado"><b>Recado da Mari</b><p>' + esc(y.conteudo) + "</p></div>" : "");
       }).join("") + "</details>";
     }
