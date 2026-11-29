@@ -10,6 +10,7 @@
 // Ação da Mari (com o login dela no painel): previa {marca_id} = a pasta como a marca vê, sem registrar nada.
 // v9 (23/11/2026): vários vídeos por projeto. Cada vídeo é uma ENTREGA (título, ex. "Vertical sem Black Friday") com
 // versões próprias; "atual" = o envio mais novo da mesma entrega. Pedir refação saiu: é tudo "ajustes".
+// v10 (28/11/2026): vídeo com video.previa (prévia no Drive) vai como drive/driveId; sem path, não assina link do bucket.
 // =========================================================
 import { createClient } from "jsr:@supabase/supabase-js@2";
 
@@ -66,6 +67,9 @@ function videoParaMarca(e: Adm, assinado: string) {
   const v = e.video || {}, a = v.alta || null;
   return {
     video: assinado || "",
+    // prévia com marca d'água no Drive (28/11/2026): a marca assiste pelo player do Drive, sem tráfego do Supabase
+    drive: v.previa && v.previa.id ? "https://drive.google.com/file/d/" + encodeURIComponent(v.previa.id) + "/preview" : "",
+    driveId: v.previa && v.previa.id ? String(v.previa.id) : "",
     marcaDagua: !!v.marcaDagua,
     temAlta: !!a,
     alta: e.situacao === "aprovado" && a && a.liberado && a.url ? { url: a.url, baixar: a.baixar || "", nome: a.nome || "" } : null,

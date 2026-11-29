@@ -16,10 +16,10 @@
   // O aplicativo só roda dentro do painel (cada página é uma aba). Aberto sozinho, volta para o painel.
   if (window.top === window.self) location.replace("../#dashboard");
 </script>
-<script src="../../js/banco.js?v=202611240315"></script>
-<script src="../../js/dialogos.js?v=202611240315"></script>
-<script src="../../js/metricool-ig.js?v=202611240315"></script>
-<script src="../../js/corretor.js?v=202611240315"></script>
+<script src="../../js/banco.js?v=202611282200"></script>
+<script src="../../js/dialogos.js?v=202611282200"></script>
+<script src="../../js/metricool-ig.js?v=202611282200"></script>
+<script src="../../js/corretor.js?v=202611282200"></script>
 <script>
   // Usa o mesmo banco e o mesmo login do painel (projeto Admin UGC)
   window.APP_CONFIG = { SUPABASE_URL: window.BANCO_URL, SUPABASE_ANON_KEY: window.BANCO_CHAVE };
@@ -7202,7 +7202,7 @@ function AcessosMarcas({jobs, onJob}){
 }
 
 /* ---------- MATERIAIS: vídeo para a marca aprovar (nov/2026) ----------
-   O vídeo vai para o bucket privado "videos" (pasta aprovacoes/<job>), pelo mesmo guardar do painel
+   [Desde 28/11/2026 a prévia vai para o Drive: ver apvGuardarPrevia.] Antes: o vídeo ia para o bucket privado "videos" (pasta aprovacoes/<job>), pelo mesmo guardar do painel
    (até 20 MB como está; maior é reduzido para 720p só para a aprovação; o original fica com a Mari).
    Cada envio é uma versão em aprovacao_envios (tipo video, video {path, nome, tamanho}) e aparece na pasta da marca. */
 async function apvGarantirLink(job){
@@ -7231,14 +7231,35 @@ async function apvGuardarAlta(job, arquivo, nome, aoProgresso){
   const alta = await G.enviarAlta(arquivo, pasta.id, nome, aoProgresso);
   return {alta, drive:{pastaId:pasta.id, url:pasta.url, cliente:pasta.cliente}};
 }
-// o vídeo de uma vez só: o original vai para o Drive e a cópia de aprovação (720p, marca d'água) para a marca
+// prévia de aprovação (720p, marca d'água): desde 28/11/2026 vai para a pasta do cliente no Drive, aberta para quem tem o link,
+// e a marca assiste pelo player do Drive (o Supabase grátis bloqueou o painel por tráfego de vídeo). Sem Google ligado
+// ou se o Drive falhar, volta para o bucket "videos" como antes.
+async function apvGuardarPrevia(job, arquivo, PV, nome, aoProgresso){
+  const prog = (p)=>aoProgresso && aoProgresso(Math.max(0, Math.min(99, Math.round(p))));
+  const G = googleDoPainel();
+  const comDrive = !!(G && await G.ligado().catch(()=>false));
+  const b = await PV.preparar(arquivo, (p)=>prog(comDrive ? p*0.6 : p*0.9), MARCA_DAGUA);
+  if(!b) throw new Error("Não consegui preparar o vídeo.");
+  if(comDrive){
+    try{
+      const pasta = await G.pasta(await clienteDoDrive(job));
+      const up = await G.enviarAlta(b, pasta.id, nome, (p)=>prog(60 + p*0.38));
+      const l = await G.liberar(up.id);
+      return {previa:{id:up.id, url:l.url}, tamanho:b.size, semSom:!!b.semSom};
+    }catch(err){ console.warn("prévia no Drive", err); }
+  }
+  const r = await PV.subir(b, arquivo.name, "aprovacoes/"+job.id);
+  return {...r, semSom:!!b.semSom};
+}
+// o vídeo de uma vez só: o original vai para o Drive e a cópia de aprovação (720p, marca d'água) também, numa pasta do cliente
 // apaga um envio de vídeo: original do Drive vai para a lixeira, cópia de aprovação sai do bucket e a versão some do portal
 async function apvExcluirEnvio(envio){
   let avisoDrive = "";
-  const alta = envio.video && envio.video.alta;
-  if(alta && alta.id){
+  const alta = envio.video && envio.video.alta, previa = envio.video && envio.video.previa;
+  const ids = [alta && alta.id, previa && previa.id].filter(Boolean);
+  if(ids.length){
     const G = googleDoPainel();
-    try{ if(!G || !(await G.ligado())) throw new Error("a ligação com o Google está desligada."); await G.lixeira(alta.id); }
+    try{ if(!G || !(await G.ligado())) throw new Error("a ligação com o Google está desligada."); for(const id of ids) await G.lixeira(id); }
     catch(err){ console.warn(err); avisoDrive = err.message || "erro no Drive"; }
   }
   const { error } = await supabaseClient.from("aprovacao_envios").delete().eq("id", envio.id);
@@ -7264,7 +7285,7 @@ async function apvEnviarVideo(job, arquivo, obs, aoProgresso, titulo, substituir
   const avisa = () => aoProgresso && aoProgresso({...prog});
   const nomeAlta = `${String(job.marca).trim()} - v${versao} - ${arquivo.name}`;
   let [guardado, noDrive] = await Promise.all([
-    PV.guardar(arquivo, {pasta:"aprovacoes/"+job.id, marcaDagua:MARCA_DAGUA, aoProgresso:(p)=>{ prog.previa = p; avisa(); }}),
+    apvGuardarPrevia(job, arquivo, PV, `${String(job.marca).trim()} - v${versao} - APROVAÇÃO marca d'água - ${arquivo.name.replace(/\.[^.]+$/, "")}.mp4`, (p)=>{ prog.previa = p; avisa(); }),
     (async()=>{
       const G = googleDoPainel(); if(!G || !(await G.ligado())) return null;
       prog.drive = 0; avisa();
@@ -7275,7 +7296,7 @@ async function apvEnviarVideo(job, arquivo, obs, aoProgresso, titulo, substituir
   const erroDrive = noDrive && noDrive.erro ? noDrive.erro : "";
   if(erroDrive) noDrive = null;
   let novo = await apvGarantirLink(job);
-  const video = {path:guardado.path, nome:arquivo.name, tamanho:guardado.tamanho, marcaDagua:true, ...(noDrive ? {alta:noDrive.alta} : {})};
+  const video = {...(guardado.path ? {path:guardado.path} : {}), ...(guardado.previa ? {previa:guardado.previa} : {}), nome:arquivo.name, tamanho:guardado.tamanho, marcaDagua:true, ...(noDrive ? {alta:noDrive.alta} : {})};
   const e = await supabaseClient.from("aprovacao_envios").insert({job_id:job.id, tipo:"video", versao, titulo:tit, conteudo:String(obs||"").trim().slice(0,4000), video, enviado_em:agora});
   if(e.error) throw e.error;
   let avisoExcluir = "";
@@ -7401,7 +7422,8 @@ function AprovacaoVideoJob({f, setF}){
     setAltaProg(null);
   }
   async function assistir(e){
-    const PV = window.parent.painelVideos; if(!PV || !e.video) return;
+    if(e.video && e.video.previa && e.video.previa.id){ setTocando(t=>({...t, [e.id]:"drive:"+e.video.previa.id})); return; }
+    const PV = window.parent.painelVideos; if(!PV || !e.video || !e.video.path) return;
     const l = await PV.url(e.video.path); if(l) setTocando(t=>({...t, [e.id]:l}));
   }
   // comentário para a marca: dá para escrever ou mudar depois de enviado (aparece como "Recado da Mari")
@@ -7457,13 +7479,15 @@ function AprovacaoVideoJob({f, setF}){
           <div className="apv-hist">{[...x.envios].reverse().map((v,k)=>{ const evs = eventos.filter(z=>z.envio_id===v.id && z.tipo!=="abriu"); const num = x.envios.length-k; return (
             <div key={v.id} style={{display:"block"}}>
               <div style={{display:"flex", gap:8, alignItems:"center", flexWrap:"wrap"}}><time>{apvQuando(v.enviado_em)}</time><span>{x.envios.length>1 ? `Envio ${num}` : "Enviado"}{v.video && v.video.nome ? " · "+v.video.nome : ""}</span><span className={"apv-selo "+(v.situacao==="refacao"?"ajustes":v.situacao)}>{ROT_V[v.situacao]}</span>
-                {!tocando[v.id] && v.video && <button type="button" className="btn btn-ghost btn-sm" onClick={()=>assistir(v)}><Icon name="play_arrow" size={15}/>Assistir</button>}
+                {!tocando[v.id] && v.video && (v.video.path || v.video.previa) && <button type="button" className="btn btn-ghost btn-sm" onClick={()=>assistir(v)}><Icon name="play_arrow" size={15}/>Assistir</button>}
                 {v.video && v.video.alta && <a className="btn btn-ghost btn-sm" href={v.video.alta.url || ("https://drive.google.com/file/d/"+v.video.alta.id+"/view")} target="_blank" rel="noopener"><Icon name="hd" size={15}/>Original no Drive{v.video.alta.liberado ? " · liberado para a marca" : ""}</a>}
                 <button type="button" className="btn btn-ghost btn-sm" disabled={progresso!==null || excluindo!==null} onClick={()=>reenviar(v, x.titulo)}><Icon name="restart_alt" size={15}/>Excluir e reenviar</button>
                 <button type="button" className="btn btn-ghost btn-sm" disabled={progresso!==null || excluindo!==null} onClick={()=>excluir(v, x.titulo)}><Icon name="delete" size={15}/>{excluindo===v.id ? "Excluindo..." : "Excluir"}</button>
                 {v.video && !v.video.alta && googleOk && <button type="button" className="btn btn-ghost btn-sm" disabled={altaProg!==null} onClick={()=>{ setAltaPara(v); setTimeout(()=>inpAlta.current && inpAlta.current.click(), 0); }}><Icon name="hd" size={15}/>Enviar o original em alta</button>}
               </div>
-              {tocando[v.id] && <video src={tocando[v.id]} controls playsInline style={{width:"100%", maxHeight:360, borderRadius:10, background:"#000", marginTop:6}}/>}
+              {tocando[v.id] && (String(tocando[v.id]).startsWith("drive:")
+                ? <iframe src={"https://drive.google.com/file/d/"+String(tocando[v.id]).slice(6)+"/preview"} allow="autoplay; fullscreen" allowFullScreen style={{width:"100%", height:360, border:0, borderRadius:10, background:"#000", marginTop:6}}/>
+                : <video src={tocando[v.id]} controls playsInline style={{width:"100%", maxHeight:360, borderRadius:10, background:"#000", marginTop:6}}/>)}
               {evs.map(z=><q key={z.id}>{(z.autor||"Marca")+" "+(FR[z.tipo]||z.tipo)+(z.texto?": "+z.texto:"")}</q>)}
             </div>); })}</div>
         </div>); })}</div>}
