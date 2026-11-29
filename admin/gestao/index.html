@@ -16,10 +16,10 @@
   // O aplicativo só roda dentro do painel (cada página é uma aba). Aberto sozinho, volta para o painel.
   if (window.top === window.self) location.replace("../#dashboard");
 </script>
-<script src="../../js/banco.js?v=202611282200"></script>
-<script src="../../js/dialogos.js?v=202611282200"></script>
-<script src="../../js/metricool-ig.js?v=202611282200"></script>
-<script src="../../js/corretor.js?v=202611282200"></script>
+<script src="../../js/banco.js?v=202611290120"></script>
+<script src="../../js/dialogos.js?v=202611290120"></script>
+<script src="../../js/metricool-ig.js?v=202611290120"></script>
+<script src="../../js/corretor.js?v=202611290120"></script>
 <script>
   // Usa o mesmo banco e o mesmo login do painel (projeto Admin UGC)
   window.APP_CONFIG = { SUPABASE_URL: window.BANCO_URL, SUPABASE_ANON_KEY: window.BANCO_CHAVE };
@@ -4364,7 +4364,7 @@ function Dashboard({ocultar, alternarOcultar, abrirAba, mudar, state, updateStat
                   return (
                     <article key={"b"+b.id} className="db-bombou-card">
                       <a className="db-bombou-capa" href={b.link} target="_blank" rel="noopener" aria-label="Assistir o vídeo">
-                        {b.capa ? <img src={b.capa} alt="" referrerPolicy="no-referrer" onError={e=>{e.currentTarget.style.display="none";}}/> : null}
+                        {b.capa ? <img src={b.capa} alt="" loading="lazy" decoding="async" referrerPolicy="no-referrer" onError={e=>{e.currentTarget.style.display="none";}}/> : null}
                         <span className="db-bombou-x">{String(b.multiplicador).replace(".",",")}x</span>
                       </a>
                       <div className="db-bombou-corpo">
@@ -4395,7 +4395,7 @@ function Dashboard({ocultar, alternarOcultar, abrirAba, mudar, state, updateStat
                   return (
                     <article key={"n"+n.id} className="db-insp-card">
                       <a className="db-insp-capa" href={n.link} target="_blank" rel="noopener" aria-label="Assistir o vídeo">
-                        {n.capa ? <img src={n.capa} alt="" referrerPolicy="no-referrer" onError={e=>{e.currentTarget.style.display="none";}}/> : null}
+                        {n.capa ? <img src={n.capa} alt="" loading="lazy" decoding="async" referrerPolicy="no-referrer" onError={e=>{e.currentTarget.style.display="none";}}/> : null}
                         {recente && <span className="db-novo">novo</span>}
                         {Number(n.multiplicador)>=2 && <span className="db-novo db-x" title="Vezes a média do perfil">{String(n.multiplicador).replace(".",",")}x</span>}
                         <span className="db-insp-rede"><DbIcone tipo={n.rede==="tiktok"?"tiktok":"instagram"} tam={17}/></span>
@@ -4418,7 +4418,7 @@ function Dashboard({ocultar, alternarOcultar, abrirAba, mudar, state, updateStat
                   return (
                     <article key={r.id} className="db-insp-card">
                       <button className="db-insp-capa" onClick={()=>setRefAberta(r)} aria-label={"Ver análise: "+(r.gancho||r.titulo)}>
-                        {capa ? <img src={capa} alt="" onError={e=>{e.currentTarget.style.display="none";}}/> : null}
+                        {capa ? <img src={capa} alt="" loading="lazy" decoding="async" onError={e=>{e.currentTarget.style.display="none";}}/> : null}
                         <span className="db-insp-rede"><DbIcone tipo={iconeRede(r.origem)} tam={17}/></span>
                         <span className="db-insp-play"><DbIcone tipo="play" tam={13}/>{r.gancho_tipo || "ver"}</span>
                       </button>

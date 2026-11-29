@@ -165,7 +165,7 @@
       j.innerHTML = `<div class="rf-caixa" role="dialog" aria-modal="true" aria-label="${esc(x.titulo)}">
         <button type="button" class="rf-fechar" aria-label="Fechar">×</button>
         <header class="rf-topo">
-          ${x.capa ? `<img src="${esc(x.capa)}" alt="" referrerpolicy="no-referrer" onerror="this.remove()">` : ""}
+          ${x.capa ? `<img src="${esc(x.capa)}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" onerror="this.remove()">` : ""}
           <div><span class="rf-fonte">${esc(FONTES[x.fonte] || "")}</span><h3>${esc(x.titulo)}</h3>
             <p>${x.perfil ? "@" + esc(String(x.perfil).replace(/^@/, "")) : ""}${x.link ? ` · <a href="${esc(x.link)}" target="_blank" rel="noopener">abrir o vídeo</a>` : ""}${x.colecao ? " · pasta " + esc(x.colecao) : ""}</p></div>
         </header>

@@ -92,6 +92,36 @@ async function capaNova(link: string): Promise<string> {
   }
   return "";
 }
+// capas leves (nov/2026): o plano grátis do Supabase estourou a cota de download por causa das capas (190 KB cada,
+// com cache de 1 h, baixadas de novo a cada abertura do Dashboard). Agora cada capa vira JPG de 360 px (~25 KB)
+// com cache de 1 ano. Se não der para reduzir, guarda como veio.
+const LARG_CAPA = 360, CACHE_ANO = "31536000";
+async function encolher(bytes: Uint8Array): Promise<Uint8Array | null> {
+  try {
+    // carregado só aqui: se a biblioteca não abrir, a função continua e guarda a capa como veio
+    const { Image } = await import("https://deno.land/x/imagescript@1.3.0/mod.ts");
+    const img: any = await Image.decode(bytes);
+    if (img.width > LARG_CAPA) img.resize(LARG_CAPA, Image.RESIZE_AUTO);
+    const jpg = await img.encodeJPEG(72);
+    return jpg.length < bytes.length ? jpg : null;
+  } catch { return null; }
+}
+// as capas antigas (antes de nov/2026) são reduzidas aos poucos, no mesmo caminho (o link não muda)
+async function encolherAntigas(limite = 30) {
+  const db = admin();
+  const { data } = await db.storage.from("capas").list("insp", { limit: 1000 });
+  const fila = (data || []).filter((o: any) => !String(o.metadata?.cacheControl || "").includes(CACHE_ANO)).slice(0, limite);
+  for (const o of fila) {
+    try {
+      const caminho = `insp/${o.name}`;
+      const { data: blob } = await db.storage.from("capas").download(caminho);
+      if (!blob) continue;
+      const orig = new Uint8Array(await blob.arrayBuffer());
+      const menor = await encolher(orig);
+      await db.storage.from("capas").upload(caminho, menor || orig, { contentType: menor ? "image/jpeg" : (o.metadata?.mimetype || "image/jpeg"), upsert: true, cacheControl: CACHE_ANO });
+    } catch (e) { console.error("encolher:", o.name, e); }
+  }
+}
 async function guardarCapas(limite = 40) {
   const db = admin(), base = `${Deno.env.get("SUPABASE_URL")}/storage/v1/object/public/capas/`;
   const umDia = new Date(Date.now() - 86400000).toISOString();
@@ -102,8 +132,10 @@ async function guardarCapas(limite = 40) {
     let img = x.capa ? await imagemDe(x.capa) : null;
     if (!img && x.link) { const u = await capaNova(x.link); if (u) img = await imagemDe(u); }
     if (!img) { await db.from("inspiracoes").update({ capa_tentou: new Date().toISOString() }).eq("id", x.id); return; }
-    const caminho = `insp/${x.rede}-${String(x.post_id).replace(/[^\w-]/g, "")}.${img.tipo.includes("png") ? "png" : img.tipo.includes("webp") ? "webp" : "jpg"}`;
-    const { error } = await db.storage.from("capas").upload(caminho, img.bytes, { contentType: img.tipo, upsert: true });
+    const menor = await encolher(img.bytes);
+    const ext = menor ? "jpg" : img.tipo.includes("png") ? "png" : img.tipo.includes("webp") ? "webp" : "jpg";
+    const caminho = `insp/${x.rede}-${String(x.post_id).replace(/[^\w-]/g, "")}.${ext}`;
+    const { error } = await db.storage.from("capas").upload(caminho, menor || img.bytes, { contentType: menor ? "image/jpeg" : img.tipo, upsert: true, cacheControl: CACHE_ANO });
     await db.from("inspiracoes").update(error ? { capa_tentou: new Date().toISOString() } : { capa: base + caminho, capa_tentou: new Date().toISOString() }).eq("id", x.id);
   };
   for (let i = 0; i < fila.length; i += 8) await Promise.all(fila.slice(i, i + 8).map(um));
@@ -234,6 +266,8 @@ Deno.serve(async (req) => {
     }
 
     try { await guardarCapas(corpo.capas ? 80 : 40); } catch (e) { console.error("capas:", e); }
+    // capas antigas: reduzidas depois da resposta, 30 por vez (o Dashboard não espera)
+    (globalThis as any).EdgeRuntime?.waitUntil(encolherAntigas(30).catch((e) => console.error("capas antigas:", e)));
     let bombou: any[] = [];
     try {
       await calcularMultiplicadores([...todos]);
