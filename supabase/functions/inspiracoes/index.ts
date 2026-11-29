@@ -18,7 +18,15 @@
 // =========================================================
 import { createClient } from "jsr:@supabase/supabase-js@2";
 
-const EMAIL_DONA = "marianabonettougc@gmail.com";
+// e-mail da dona lido do banco (função email_da_dona, só o servidor chama): nenhum e-mail escrito no código
+const EMAIL_DONA: string = await (async () => {
+  try {
+    const k = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
+    const r = await fetch(`${Deno.env.get("SUPABASE_URL")}/rest/v1/rpc/email_da_dona`, { method: "POST", headers: { apikey: k, Authorization: `Bearer ${k}`, "Content-Type": "application/json" }, body: "{}" });
+    const e = await r.json();
+    return typeof e === "string" && e.includes("@") ? e : "-";
+  } catch { return "-"; }
+})();
 const APIFY = "https://api.apify.com/v2";
 const INTERVALO = 12 * 3600 * 1000; // busca nova no máximo a cada 12 horas (o plano grátis do Apify dá conta)
 const POR_PERFIL = 4; // últimos posts de cada perfil (os antigos continuam guardados)
