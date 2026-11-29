@@ -6,8 +6,8 @@
 // quem protege os dados são as regras de segurança (RLS) do banco.
 // NUNCA coloque a chave secreta (service_role / secret) em arquivo nenhum.
 // =========================================================
-window.BANCO_URL = "https://ztpzcmeiypnstswasxdw.supabase.co";
-window.BANCO_CHAVE = "sb_publishable_TxLJkErn4N9jD8rDLV1EnQ_sppuB9VZ";
+window.BANCO_URL = "https://gewkdiaeyfrxrichkdad.supabase.co";
+window.BANCO_CHAVE = "sb_publishable_SIOcH6d52iH3zoZVEXtS8Q_af1PNOo-";
 
 // E-mail da dona do painel (o mesmo usado nas regras do banco)
 window.BANCO_EMAIL_DONA = "marianabonettougc@gmail.com";

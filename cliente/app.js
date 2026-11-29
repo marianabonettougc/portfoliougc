@@ -6,8 +6,8 @@
 // ?previa=<id do acesso> = a Mari vendo como a marca vê (usa o login dela no painel; nada é registrado).
 // =========================================================
 (function(){
-  var FN = "https://ztpzcmeiypnstswasxdw.supabase.co/functions/v1/portal-cliente";
-  var CHAVE = "sb_publishable_TxLJkErn4N9jD8rDLV1EnQ_sppuB9VZ"; // chave pública (a mesma do site)
+  var FN = "https://gewkdiaeyfrxrichkdad.supabase.co/functions/v1/portal-cliente";
+  var CHAVE = "sb_publishable_SIOcH6d52iH3zoZVEXtS8Q_af1PNOo-"; // chave pública (a mesma do site)
   var GUARDA = "mbPortal";
   var q = new URLSearchParams(location.search), PREVIA = q.get("previa") || "";
   var M = String(q.get("m") || "").trim().toLowerCase(); // código da marca no link
