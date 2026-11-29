@@ -14,7 +14,15 @@
 // =========================================================
 import { createClient } from "jsr:@supabase/supabase-js@2";
 
-const EMAIL_DONA = "marianabonettougc@gmail.com";
+// e-mail da dona lido do banco (função email_da_dona, só o servidor chama): nenhum e-mail escrito no código
+const EMAIL_DONA: string = await (async () => {
+  try {
+    const k = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
+    const r = await fetch(`${Deno.env.get("SUPABASE_URL")}/rest/v1/rpc/email_da_dona`, { method: "POST", headers: { apikey: k, Authorization: `Bearer ${k}`, "Content-Type": "application/json" }, body: "{}" });
+    const e = await r.json();
+    return typeof e === "string" && e.includes("@") ? e : "-";
+  } catch { return "-"; }
+})();
 const NAVEGADOR = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0 Safari/537.36";
 const CORS = {
   "Access-Control-Allow-Origin": "*",
