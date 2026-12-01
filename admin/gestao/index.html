@@ -16,10 +16,10 @@
   // O aplicativo só roda dentro do painel (cada página é uma aba). Aberto sozinho, volta para o painel.
   if (window.top === window.self) location.replace("../#dashboard");
 </script>
-<script src="../../js/banco.js?v=202611290140"></script>
-<script src="../../js/dialogos.js?v=202611290140"></script>
-<script src="../../js/metricool-ig.js?v=202611290140"></script>
-<script src="../../js/corretor.js?v=202611290140"></script>
+<script src="../../js/banco.js?v=202612011350"></script>
+<script src="../../js/dialogos.js?v=202612011350"></script>
+<script src="../../js/metricool-ig.js?v=202612011350"></script>
+<script src="../../js/corretor.js?v=202612011350"></script>
 <script>
   // Usa o mesmo banco e o mesmo login do painel (projeto Admin UGC)
   window.APP_CONFIG = { SUPABASE_URL: window.BANCO_URL, SUPABASE_ANON_KEY: window.BANCO_CHAVE };
@@ -2057,19 +2057,41 @@ async function copyToClipboard(text){
 
 function MessageModal({title, text, onClose}){
   const [copyState,setCopyState] = useState("idle"); // idle | ok | fail
+  const [copiouParte,setCopiouParte] = useState("");
+  // Partes que dá para copiar sozinhas (ex.: "Link: ...", "Senha: ...")
+  const partes = String(text||"").split("\n").map(l=>{
+    const m = l.match(/^\s*(Link|Senha|Usuário|Usuario|Login|E-mail|Email)\s*:\s*(.+?)\s*$/i);
+    return m ? {rotulo:m[1], valor:m[2]} : null;
+  }).filter(Boolean);
   async function handleCopy(){
     const ok = await copyToClipboard(text);
     setCopyState(ok ? "ok" : "fail");
     setTimeout(()=>setCopyState("idle"), 2500);
   }
+  async function copiarParte(p){
+    const ok = await copyToClipboard(p.valor);
+    setCopiouParte(ok ? p.rotulo : "erro");
+    setTimeout(()=>setCopiouParte(""), 2000);
+  }
   return (
     <Modal title={title || "Mensagem"} onClose={onClose}>
-      <p style={{fontSize:13, color:"var(--graphite-soft)", marginTop:-6}}>Toque em copiar, ou selecione o texto manualmente abaixo se preferir.</p>
-      <textarea readOnly rows="10" value={text} onClick={(e)=>e.target.select()}
+      <p style={{fontSize:13, color:"var(--graphite-soft)", marginTop:-6}}>Copie a mensagem inteira, só o link ou só a senha. Se preferir, selecione o trecho que quiser no texto abaixo.</p>
+      <textarea readOnly rows="10" value={text}
         style={{width:"100%", fontFamily:"Poppins", fontSize:14, padding:"10px 12px", borderRadius:10, border:"1px solid var(--line)", background:"var(--warm-white)", color:"var(--graphite)", marginBottom:14}}/>
+      {partes.length>0 && (
+        <div style={{display:"flex", gap:8, flexWrap:"wrap", marginBottom:10}}>
+          {partes.map((p,i)=>(
+            <button key={i} type="button" className="btn btn-ghost" style={{flex:"1 1 140px", justifyContent:"center"}} onClick={()=>copiarParte(p)}>
+              <Icon name={copiouParte===p.rotulo?"check":"content_copy"} size={15}/>
+              {(()=>{ const r=p.rotulo.toLowerCase(); const fem = r==="senha"; return copiouParte===p.rotulo ? (p.rotulo+(fem?" copiada!":" copiado!")) : ("Copiar só "+(fem?"a ":"o ")+r); })()}
+            </button>
+          ))}
+        </div>
+      )}
+      {copiouParte==="erro" && <p style={{fontSize:12, color:"var(--danger, #c5533f)", margin:"0 0 10px"}}>Não copiou sozinho, selecione o trecho no texto acima.</p>}
       <button className="btn btn-primary" style={{width:"100%", justifyContent:"center"}} onClick={handleCopy}>
         <Icon name={copyState==="ok"?"check":copyState==="fail"?"error":"content_copy"} size={16}/>
-        {copyState==="ok" ? "Copiado!" : copyState==="fail" ? "Não copiou sozinho — selecione o texto acima" : "Copiar mensagem"}
+        {copyState==="ok" ? "Copiado!" : copyState==="fail" ? "Não copiou sozinho, selecione o texto acima" : "Copiar mensagem inteira"}
       </button>
     </Modal>
   );
