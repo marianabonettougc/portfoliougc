@@ -16,10 +16,10 @@
   // O aplicativo só roda dentro do painel (cada página é uma aba). Aberto sozinho, volta para o painel.
   if (window.top === window.self) location.replace("../#dashboard");
 </script>
-<script src="../../js/banco.js?v=202612041610"></script>
-<script src="../../js/dialogos.js?v=202612041610"></script>
-<script src="../../js/metricool-ig.js?v=202612041610"></script>
-<script src="../../js/corretor.js?v=202612041610"></script>
+<script src="../../js/banco.js?v=202612041625"></script>
+<script src="../../js/dialogos.js?v=202612041625"></script>
+<script src="../../js/metricool-ig.js?v=202612041625"></script>
+<script src="../../js/corretor.js?v=202612041625"></script>
 <script>
   // Usa o mesmo banco e o mesmo login do painel (projeto Admin UGC)
   window.APP_CONFIG = { SUPABASE_URL: window.BANCO_URL, SUPABASE_ANON_KEY: window.BANCO_CHAVE };
@@ -1962,20 +1962,20 @@
   .jt-pil.on2{border-color:#a87058;color:#a87058;}
   .jt-caixa{background:#fffdf9;border:1px solid rgba(107,74,53,.14);border-radius:18px;overflow:auto;box-shadow:0 6px 20px rgba(107,74,53,.06);}
   .jt{width:100%;border-collapse:collapse;font-size:14.5px;color:#3d2b20;}
-  .jt th{position:sticky;top:0;background:#f6efe6;text-align:left;font-size:12px;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:#8a634b;padding:13px 14px;border-bottom:1px solid rgba(107,74,53,.14);cursor:pointer;white-space:nowrap;user-select:none;}
+  @media(min-width:761px){.jt th,.jt td{padding-left:12px!important;padding-right:12px!important;}} .jt th{position:sticky;top:0;background:#f6efe6;text-align:left;font-size:12px;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:#8a634b;padding:13px 14px;border-bottom:1px solid rgba(107,74,53,.14);cursor:pointer;white-space:nowrap;user-select:none;}
   .jt th:hover{color:#4a3226;} .jt-seta{margin-left:5px;font-size:10px;color:#a87058;}
   .jt td{padding:13px 14px;border-bottom:1px solid rgba(107,74,53,.08);vertical-align:middle;}
   .jt tbody tr{cursor:pointer;transition:background .12s;} .jt tbody tr:hover{background:#faf4ec;}
   .jt tbody tr:last-child td{border-bottom:0;}
-  .jt-camp strong{font-size:15.5px;color:#4a3226;margin-right:6px;} .jt-camp small{display:block;font-size:13px;color:#8a7262;margin-top:2px;}
+  .jt-camp{min-width:200px;max-width:280px;} .jt-camp strong{font-size:15px;color:#4a3226;margin-right:6px;} .jt-camp small{display:block;font-size:13px;color:#8a7262;margin-top:2px;}
   .jt-camp .material-symbols-outlined{color:#a87058;vertical-align:-2px;}
   .jt-num{text-align:right;} .jt th.jt-num{text-align:right;}
-  .jt-valor{font-weight:700;color:#4a3226;white-space:nowrap;}
+  .jt-valor{display:block;font-weight:700;color:#4a3226;white-space:nowrap;margin-bottom:3px;} .jt-num .jt-pg{font-size:12px;padding:2px 9px;}
   .jt-tipo{display:inline-block;padding:4px 11px;border-radius:999px;font-size:13px;font-weight:600;white-space:nowrap;}
   .jt-tipo.publi{background:#fceea8;color:#6b4a35;} .jt-tipo.ugc{background:#efe3d3;color:#6b4a35;} .jt-tipo.perm{background:#ece6df;color:#7a6a5c;}
   .jt-status{display:inline-flex;align-items:center;gap:7px;padding:3px 6px 3px 11px;border-radius:999px;background:color-mix(in srgb,var(--cor) 15%,#fff);border:1px solid color-mix(in srgb,var(--cor) 30%,#fff);}
   .jt-status i{width:8px;height:8px;border-radius:50%;background:var(--cor);flex:none;}
-  .jt-status select{border:0;background:transparent;font:inherit;font-size:13.5px;font-weight:600;color:#3d2b20;padding:2px 2px;cursor:pointer;max-width:190px;}
+  .jt-status select{border:0;background:transparent;font:inherit;font-size:13.5px;font-weight:600;color:#3d2b20;padding:2px 2px;cursor:pointer;max-width:165px;text-overflow:ellipsis;}
   .jt-pg{display:inline-block;padding:4px 11px;border-radius:999px;font-size:13px;font-weight:600;white-space:nowrap;}
   .jt-pg.pago{background:#e4eee2;color:#3f6644;} .jt-pg.aberto{background:#f6ead9;color:#8e5d43;} .jt-pg.neutro{background:#ece6df;color:#7a6a5c;}
   .jt-prazo{white-space:nowrap;font-weight:600;} .jt-prazo small{display:block;font-size:12.5px;font-weight:500;color:#8a7262;}
@@ -6797,8 +6797,8 @@ function JobsTabela({list, colunasStatus, onEdit, setStatus, markPaid, duplicate
     <div className="jt-caixa">
       <table className="jt">
         <thead><tr>
-          <Th k="campanha" cls="jt-camp">Campanha</Th><Th k="tipo">Tipo</Th><Th k="status">Status</Th><Th k="qtd" cls="jt-num">Qtd</Th>
-          <Th k="valor" cls="jt-num">Valor</Th><Th k="pagamento">Pagamento</Th><Th k="prazo">Próximo prazo</Th><th className="jt-acoes"></th>
+          <Th k="campanha" cls="jt-camp">Campanha</Th><Th k="tipo">Tipo</Th><Th k="status">Status</Th>
+          <Th k="valor" cls="jt-num">Valor</Th><Th k="prazo">Próximo prazo</Th><th className="jt-acoes"></th>
         </tr></thead>
         <tbody>
           {linhas.map(({j, pz, pago, qtd})=>{
@@ -6807,18 +6807,17 @@ function JobsTabela({list, colunasStatus, onEdit, setStatus, markPaid, duplicate
             return (
               <tr key={j.id} className={atrasado?"jt-atrasado":""} onClick={()=>onEdit(j)}>
                 <td className="jt-camp"><strong>{j.marca}</strong>{j.recorrente && <Icon name="repeat" size={13}/>}<small>{[resumoEntregas(j), j.nicho].filter(Boolean).join(" · ")}</small></td>
-                <td data-r="Tipo"><span className={"jt-tipo "+(j.tipoJob==="Permuta"?"perm":(j.categoria==="Publi"?"publi":"ugc"))}>{j.tipoJob==="Permuta" ? (j.categoria||"")+" · Permuta" : (j.categoria||"Sem tipo")}</span></td>
+                <td data-r="Tipo"><span className={"jt-tipo "+(j.tipoJob==="Permuta"?"perm":(j.categoria==="Publi"?"publi":"ugc"))}>{j.tipoJob==="Permuta" ? "Permuta" : (j.categoria||"Sem tipo")}</span></td>
                 <td data-r="Status" onClick={e=>e.stopPropagation()}>
                   <label className="jt-status" style={{"--cor":cor}}><i></i>
                     <select value={j.status} onChange={e=>setStatus(j.id, e.target.value)}>{[...new Set([...colunasStatus, j.status])].map(st=><option key={st}>{st}</option>)}</select>
                   </label>
                 </td>
-                <td data-r="Qtd" className="jt-num">{qtd || "-"}</td>
-                <td data-r="Valor" className="jt-num jt-valor">{j.tipoJob==="Permuta" ? "-" : fmtMoneyCur(j.valor, j.moeda)}</td>
-                <td data-r="Pagamento">{j.tipoJob==="Permuta" ? <span className="jt-pg neutro">Permuta</span> : <span className={"jt-pg "+(pago?"pago":"aberto")}>{pago ? "Pago" : "A receber"}</span>}</td>
+                <td data-r="Valor" className="jt-num" onClick={e=>{ if(j.tipoJob!=="Permuta"){ e.stopPropagation(); markPaid(j.id); } }} title={j.tipoJob==="Permuta"?"":(pago?"Toque para desmarcar pago":"Toque para marcar pago")}>
+                  {j.tipoJob==="Permuta" ? <span className="jt-vazio">Permuta</span> : <><span className="jt-valor">{fmtMoneyCur(j.valor, j.moeda)}</span><span className={"jt-pg "+(pago?"pago":"aberto")}>{pago ? "Pago" : "A receber"}</span></>}
+                </td>
                 <td data-r="Prazo" className={atrasado?"jt-prazo atrasado":"jt-prazo"}>{pz ? <>{br(pz.data)}<small>{pz.rotulo}{atrasado?" · atrasado":""}</small></> : <span className="jt-vazio">sem prazo</span>}</td>
                 <td className="jt-acoes" onClick={e=>e.stopPropagation()}>
-                  {j.tipoJob!=="Permuta" && <button className="icon-btn" title={pago?"Desmarcar pago":"Marcar pago"} onClick={()=>markPaid(j.id)}><Icon name={pago?"cancel":"check_circle"} size={17}/></button>}
                   <button className="icon-btn" title="Duplicar" onClick={()=>duplicate(j)}><Icon name="content_copy" size={16}/></button>
                   <button className="icon-btn" title="Excluir" onClick={async()=>{ if(await painelDialogo.confirmar(`Excluir o job "${j.marca}"?`, {ok:"Excluir", perigo:true})) remove(j.id); }}><Icon name="delete" size={17}/></button>
                 </td>
