@@ -16,10 +16,10 @@
   // O aplicativo só roda dentro do painel (cada página é uma aba). Aberto sozinho, volta para o painel.
   if (window.top === window.self) location.replace("../#dashboard");
 </script>
-<script src="../../js/banco.js?v=202612041625"></script>
-<script src="../../js/dialogos.js?v=202612041625"></script>
-<script src="../../js/metricool-ig.js?v=202612041625"></script>
-<script src="../../js/corretor.js?v=202612041625"></script>
+<script src="../../js/banco.js?v=202612041800"></script>
+<script src="../../js/dialogos.js?v=202612041800"></script>
+<script src="../../js/metricool-ig.js?v=202612041800"></script>
+<script src="../../js/corretor.js?v=202612041800"></script>
 <script>
   // Usa o mesmo banco e o mesmo login do painel (projeto Admin UGC)
   window.APP_CONFIG = { SUPABASE_URL: window.BANCO_URL, SUPABASE_ANON_KEY: window.BANCO_CHAVE };
@@ -1998,6 +1998,26 @@
   .page-head.jb-head{background:#4a3226;border-radius:20px;padding:22px 26px;color:#fff;margin-bottom:16px;align-items:center;}
   .page-head.jb-head .page-title{color:#fff;} .page-head.jb-head .jb-sobre{color:#f2d9b8;} .page-head.jb-head .jb-frase{color:#eadccd;} .page-head.jb-head .jb-frase b{color:#fff;}
   .page-head.jb-head .btn-primary{background:#fffdf9;color:#4a3226;border-color:#fffdf9;}
+
+  /* ===== Aprovações com rastreio da marca (dez/2026) ===== */
+  .apv2-item{grid-template-columns:minmax(180px,1.1fr) minmax(0,1.6fr) auto!important;align-items:center;padding:14px 16px!important;}
+  .apv2-item>.apv2-fala,.apv2-item>.apv2-msg,.apv2-item>.apv2-entregas{grid-column:1/-1;}
+  .apv2-nome{font-size:15.5px!important;color:#4a3226;font-weight:700;}
+  .apv2-dados{display:grid;grid-template-columns:1fr 1.1fr 1.2fr 20px;gap:10px;align-items:center;font-size:13.5px;color:#3d2b20;}
+  .apv2-dados small{display:block;font-size:10.5px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#a08a78;margin-bottom:4px;}
+  .apv2-chip{display:inline-flex;align-items:center;gap:4px;padding:3px 10px;border-radius:999px;font-size:12.5px;font-weight:600;white-space:nowrap;}
+  .apv2-chip.rev{background:#fceea8;color:#6b4a35;} .apv2-chip.meio{background:#f6ead9;color:#8e5d43;} .apv2-chip.ok{background:#e4eee2;color:#3f6644;}
+  .apv2-chip.ajuste{background:#fbe8e2;color:#b2482f;} .apv2-chip.nada{background:#ece6df;color:#7a6a5c;}
+  .apv2-chip.pend{background:#efe3d3;color:#6b4a35;} .apv2-chip.sug{background:#f3e1d6;color:#a87058;}
+  .apv2-pend{display:inline-flex;flex-wrap:wrap;gap:5px;}
+  .apv2-viu{display:inline-flex;align-items:center;gap:4px;font-weight:600;color:#4a3226;white-space:nowrap;}
+  .apv2-nao{color:#a08a78;}
+  .apv2-mais{color:#a87058;cursor:pointer;}
+  .apv2-entregas{margin-top:6px;border-top:1px solid rgba(107,74,53,.1);padding-top:8px;display:flex;flex-direction:column;gap:6px;}
+  .apv2-ent{display:grid;grid-template-columns:minmax(0,1.6fr) auto 1fr 1fr auto;gap:10px;align-items:center;background:#f8f2ea;border-radius:12px;padding:9px 12px;font-size:13.5px;}
+  .apv2-ent-nome{display:flex;align-items:center;gap:7px;font-weight:600;color:#4a3226;min-width:0;}
+  .apv2-ent-nome small{font-weight:500;color:#8a7262;}
+  @media(max-width:900px){ .apv2-item{grid-template-columns:1fr!important;} .apv2-dados{grid-template-columns:1fr 1fr;} .apv2-ent{grid-template-columns:1fr 1fr;} .apv2-mais{display:none;} }
 </style>
 </head>
 <body>
@@ -5457,6 +5477,39 @@ function CentralAprovacoes({jobs, onAbrir, onSalvar}){
     supabaseClient.from("aprovacao_links").select("job_id, portal_marca_id, portal_marcas(marca, login, ativo)").not("portal_marca_id","is",null)
       .then(({data})=>{ const m = {}; (data||[]).forEach(l=>{ if(l.portal_marcas && l.portal_marcas.ativo!==false) m[l.job_id] = {...l.portal_marcas, id:l.portal_marca_id}; }); setAreas(m); }, ()=>null);
   },[jobs.length]);
+  // rastreio da marca (dez/2026, referência do painel da Lara): aprovação por entrega, quantas vezes abriu e pendências
+  const [rast,setRast] = useState({});
+  const [aberto,setAberto] = useState(null);
+  const idsJobs = jobs.map(j=>j.id).join(",");
+  useEffect(()=>{
+    const ids = jobs.map(j=>j.id); if(!ids.length) return;
+    Promise.all([
+      supabaseClient.from("aprovacao_envios").select("id, job_id, tipo, versao, titulo, situacao, enviado_em").in("job_id", ids).order("enviado_em", {ascending:true}),
+      supabaseClient.from("aprovacao_eventos").select("job_id, envio_id, tipo, criado_em").in("job_id", ids).in("tipo", ["abriu","comentario","sugestao","ajustes","refacao"]).order("criado_em", {ascending:true}),
+    ]).then(([a,b])=>{
+      const m = {};
+      const de = (id) => m[id] || (m[id] = {entregas:[], mapa:{}, abriu:0, ultAbriu:null, coment:0, sug:0});
+      (a.data||[]).forEach(e=>{ const r = de(e.job_id), k = e.tipo+":"+(e.tipo==="roteiro" ? "" : apvNormTitulo(e.titulo));
+        if(!r.mapa[k]){ r.mapa[k] = {k, tipo:e.tipo, titulo: e.tipo==="roteiro" ? "Roteiro" : (e.titulo||"Vídeo"), envios:[], abriu:0, ultAbriu:null, coment:0, sug:0}; r.entregas.push(r.mapa[k]); }
+        r.mapa[k].envios.push(e); });
+      const ent = {}; Object.values(m).forEach(r=>r.entregas.forEach(x=>x.envios.forEach(e=>{ ent[e.id] = x; })));
+      (b.data||[]).forEach(ev=>{ const r = de(ev.job_id), x = ent[ev.envio_id];
+        if(ev.tipo==="abriu"){ r.abriu++; r.ultAbriu = ev.criado_em; if(x){ x.abriu++; x.ultAbriu = ev.criado_em; } }
+        else if(ev.tipo==="sugestao"){ r.sug++; if(x) x.sug++; }
+        else { r.coment++; if(x) x.coment++; } });
+      setRast(m);
+    }, ()=>null);
+  },[idsJobs]);
+  const quando = (iso) => iso ? new Date(iso).toLocaleString("pt-BR",{day:"numeric", month:"short", hour:"2-digit", minute:"2-digit"}).replace(".","") : "";
+  function aprovacaoDe(r){
+    if(!r || !r.entregas.length) return {t:"Nada enviado", c:"nada"};
+    const ult = r.entregas.map(x=>x.envios[x.envios.length-1].situacao);
+    const ok = ult.filter(x=>x==="aprovado").length, aj = ult.filter(x=>x==="ajustes"||x==="refacao").length;
+    if(aj) return {t: aj===1 ? "Ajuste pedido" : aj+" com ajustes", c:"ajuste"};
+    if(ok===ult.length) return {t: ok===1 ? "Aprovado" : ok+" aprovados", c:"ok"};
+    if(ok) return {t:`${ok} de ${ult.length} aprovados`, c:"meio"};
+    return {t:"Em revisão", c:"rev"};
+  }
   async function enviar(j){
     setMsg(null); setOcupado(j.id);
     try{ const novo = await apvEnviarRoteiro(j); if(novo){ onSalvar(novo); window.dispatchEvent(new Event("apv:recarregar")); setMsg({id:j.id, texto: areas[j.id] ? `Enviado para a Área do cliente da ${areas[j.id].marca}.` : "Enviado. Copie o link e mande para a marca."}); } }
@@ -5492,6 +5545,13 @@ function CentralAprovacoes({jobs, onAbrir, onSalvar}){
                     {area ? <span>· Área da {area.marca}</span> : j.docAba ? <span>· pelo Google Doc</span> : null}
                   </div>
                 </div>
+                {(()=>{ const r = rast[j.id], apv = aprovacaoDe(r); return (
+                <div className="apv2-dados" onClick={ev=>{ if(r && r.entregas.length){ ev.stopPropagation(); setAberto(aberto===j.id?null:j.id); } }}>
+                  <div><small>Aprovação</small><span className={"apv2-chip "+apv.c}>{apv.t}</span></div>
+                  <div><small>Marca abriu</small>{r && r.abriu ? <b className="apv2-viu"><Icon name="visibility" size={14}/>{r.abriu}x · {quando(r.ultAbriu)}</b> : <span className="apv2-nao">Ainda não abriu</span>}</div>
+                  <div><small>Pendências</small>{r && (r.coment||r.sug) ? <span className="apv2-pend">{r.coment>0 && <span className="apv2-chip pend"><Icon name="chat_bubble" size={13}/>{r.coment} {r.coment===1?"comentário":"comentários"}</span>}{r.sug>0 && <span className="apv2-chip sug"><Icon name="edit" size={13}/>{r.sug} {r.sug===1?"sugestão":"sugestões"}</span>}</span> : <span className="apv2-nao">nenhuma</span>}</div>
+                  {r && r.entregas.length>0 && <span className="apv2-mais"><Icon name={aberto===j.id?"expand_less":"expand_more"} size={20}/></span>}
+                </div>); })()}
                 <div className="apv2-acoes" onClick={ev=>ev.stopPropagation()}>
                   {g.id==="enviar" && !ap.roteiro && <button type="button" className="btn btn-primary btn-sm" disabled={ocupado===j.id} onClick={()=>enviar(j)}><Icon name="send" size={15}/>{ocupado===j.id?"Enviando...":"Enviar roteiro"}</button>}
                   {g.id==="enviar" && ap.roteiro && <button type="button" className="btn btn-primary btn-sm" onClick={()=>onAbrir(j)}><Icon name="movie" size={15}/>Enviar vídeo</button>}
@@ -5504,6 +5564,16 @@ function CentralAprovacoes({jobs, onAbrir, onSalvar}){
                   {area && g.id!=="sem" && <BotaoMensagemAcesso acesso={area} aoErro={(t)=>setMsg({id:j.id, texto:t})}/>}
                   {temLink && g.id!=="sem" && <a className="btn btn-ghost btn-sm" href={area ? PORTAL_URL+"?previa="+area.id+"#p="+encodeURIComponent(j.id) : apvLinkPrevia(j)} target="_blank" rel="noopener"><Icon name="visibility" size={15}/>Ver como a marca vê</a>}
                 </div>
+                {aberto===j.id && rast[j.id] && <div className="apv2-entregas" onClick={ev=>ev.stopPropagation()}>
+                  {rast[j.id].entregas.map(x=>{ const ul = x.envios[x.envios.length-1], sit = ul.situacao==="refacao" ? "ajustes" : ul.situacao; return (
+                    <div key={x.k} className="apv2-ent">
+                      <span className="apv2-ent-nome"><Icon name={x.tipo==="roteiro"?"description":"movie"} size={16}/>{x.titulo}<small>{x.envios.length}ª versão</small></span>
+                      <span className={"apv2-chip "+(sit==="aprovado"?"ok":sit==="ajustes"?"ajuste":"rev")}>{sit==="aprovado"?"Aprovado":sit==="ajustes"?"Ajuste pedido":"Em revisão"}</span>
+                      <span>{x.abriu ? <b className="apv2-viu"><Icon name="visibility" size={14}/>{x.abriu}x · {quando(x.ultAbriu)}</b> : <span className="apv2-nao">Ainda não abriu</span>}</span>
+                      <span className="apv2-pend">{x.coment>0 && <span className="apv2-chip pend">{x.coment} {x.coment===1?"comentário":"comentários"}</span>}{x.sug>0 && <span className="apv2-chip sug">{x.sug} {x.sug===1?"sugestão":"sugestões"}</span>}</span>
+                      <button type="button" className="btn btn-primary btn-sm" onClick={()=>onAbrir(j)}>Abrir</button>
+                    </div>); })}
+                </div>}
                 {cur && cur.situacao!=="enviado" && cur.situacao!=="aprovado" && (cur.texto || cur.gancho) && <div className="apv2-fala">{[cur.gancho?("Gancho escolhido: "+cur.gancho):"", cur.texto].filter(Boolean).join("\n")}</div>}
                 {msg && msg.id===j.id && <div className="apv2-msg">{msg.texto}</div>}
               </div>
