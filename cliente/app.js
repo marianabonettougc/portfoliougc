@@ -225,147 +225,179 @@
     pagina.innerHTML = h;
   }
 
-  // ---------- um projeto ----------
+  // ---------- um projeto (dez/2026, v3: visual limpo na paleta da Mari) ----------
   function hashJob(){ var m = location.hash.match(/^#p=([^&]+)(?:&e=(\d+))?/); return m ? { job: decodeURIComponent(m[1]), e: m[2] ? Number(m[2]) : 0 } : { job: "", e: 0 }; }
-  // miniaturas pequenas no topo; tocar abre o vídeo embaixo
-  function videosHtml(j, abertoId){
-    var es = entregasDe(j); if (!es.length) return "";
-    var aberto = es.filter(function(x){ return x.envios.some(function(e){ return e.id === abertoId; }); })[0] || null;
-    var h = '<section class="cartao videos"><div class="topo"><h2>Vídeos para aprovação</h2>' + (es.length > 1 ? '<span class="meta">' + es.length + " vídeos</span>" : "") + "</div>";
-    h += '<p class="meta">Toque no vídeo para assistir, ler o recado da Mari e responder.</p>';
-    h += '<div class="minis">' + es.map(function(x){
-      var e = x.atual;
-      return '<button type="button" class="mini' + (aberto === x ? " aberta" : "") + '" data-entrega="' + e.id + '">' +
-        '<span class="ord">' + ordinal(x.n) + "</span>" +
-        '<span class="quadro">' + (e.drive ? '<img src="https://drive.google.com/thumbnail?id=' + esc(e.driveId) + '&sz=w400" alt="" loading="lazy" style="width:100%;height:100%;object-fit:cover">' : e.video ? '<video src="' + esc(e.video) + '#t=0.8" muted playsinline preload="metadata" tabindex="-1"></video>' : "") + '<span class="play" aria-hidden="true">▶</span></span>' +
-        '<span class="tit">' + esc(x.titulo) + "</span>" +
-        '<span class="pil p-' + e.situacao + '">' + ROTULO[e.situacao] + "</span></button>";
-    }).join("") + "</div>";
-    if (aberto) h += entregaHtml(aberto);
-    return h + "</section>";
-  }
-  // player do vídeo: prévia no Drive (desde 28/11/2026) ou link assinado do painel; vídeo já aprovado sem prévia guardada não mostra erro
+  var IC = {
+    play: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l10.5-6.5z" fill="currentColor"/></svg>',
+    trava: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M8 11V8a4 4 0 0 1 8 0v3" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>',
+    baixar: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m0 0-4.5-4.5M12 15l4.5-4.5M5 19.5h14" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+    olho: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12Z" fill="none" stroke="currentColor" stroke-width="1.6"/><circle cx="12" cy="12" r="3" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>',
+    ok: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+    lapis: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16v4Z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>'
+  };
+  // player do vídeo: prévia no Google Drive (não usa o Supabase) ou link assinado antigo
   function playerHtml(e, atual){
-    if (e.drive) return '<iframe class="player" src="' + esc(e.drive) + '" allow="autoplay; fullscreen" allowfullscreen style="width:100%;height:min(72vh,620px);border:0;background:#000"></iframe>';
-    if (e.video) return '<video class="player" src="' + esc(e.video) + '" controls playsinline preload="' + (atual ? "metadata" : "none") + '" controlslist="nodownload"></video>';
+    if (e.drive) return '<iframe class="pv-player" src="' + esc(e.drive) + '" allow="autoplay; fullscreen" allowfullscreen></iframe>';
+    if (e.video) return '<video class="pv-player" src="' + esc(e.video) + '" controls playsinline preload="' + (atual ? "metadata" : "none") + '" controlslist="nodownload"></video>';
     if (!atual || e.situacao !== "enviado") return "";
     return '<p class="meta">O vídeo não carregou. Atualize a página.</p>';
   }
-  function entregaHtml(x){
-    var e = x.atual;
-    var h = '<div class="entrega" data-envio="' + e.id + '">';
-    h += '<div class="topo"><h3><span class="ord">' + ordinal(x.n) + "</span> " + esc(x.titulo) + '</h3><button type="button" class="fechar" data-fechar aria-label="Fechar o vídeo">×</button></div>';
-    h += '<div class="meta">' + revisao(x, e) + "enviado em " + quando(e.enviado_em) + "</div>";
-    if (e.conteudo) h += '<div class="recado"><b>Recado da Mari</b>' + esc(e.conteudo).split(/\n+/).map(function(l){ return "<p>" + l + "</p>"; }).join("") + "</div>";
-    h += playerHtml(e, true);
-    if (e.situacao !== "aprovado" && e.marcaDagua) h += '<p class="aviso-md">Vídeo de aprovação, com marca d\'água. O arquivo em alta qualidade, sem marca d\'água, é liberado aqui depois da aprovação.</p>';
-    if (e.situacao === "aprovado") h += e.alta
-      ? '<div class="alta"><b>Arquivo final em alta qualidade, sem marca d\'água</b><a class="botao" href="' + esc(e.alta.url) + '" target="_blank" rel="noopener">Baixar em alta qualidade</a><span class="meta">Abre no Google Drive. Toque no ícone de download no alto da tela.</span></div>'
-      : '<p class="aviso-md">Vídeo aprovado. A Mari vai liberar o arquivo em alta qualidade aqui em breve.</p>';
-    if (e.situacao === "enviado"){
-      h += '<div class="acoes"><button class="ok" data-abrir="aprovado">Aprovar vídeo</button><button data-abrir="ajustes">Pedir ajustes</button></div>';
-      h += '<div class="caixa" data-form hidden><strong data-form-titulo></strong><span class="meta" data-form-dica></span>' +
-        '<label data-campo-texto>O que precisa mudar?<textarea id="texto' + e.id + '" maxlength="4000"></textarea></label>' +
-        '<label>Seu nome<input type="text" id="nome' + e.id + '" maxlength="80" autocomplete="name"></label>' +
-        '<p class="erro" data-erro hidden></p><div class="dupla"><button data-cancelar>Voltar</button><button class="pri" data-enviar>Confirmar</button></div></div>';
-    } else {
-      h += '<p class="feito' + (e.situacao === "aprovado" ? "" : " aj") + '">' + ROTULO[e.situacao] + " em " + quando(e.respondido_em) + ". A Mari já foi avisada." + (e.situacao === "aprovado" ? "" : " A nova versão aparece aqui.") + "</p>";
-    }
-    var antigas = x.envios.filter(function(y){ return y !== e; });
-    if (antigas.length){
-      h += '<details><summary>Versões anteriores deste vídeo (' + antigas.length + ")</summary>" + antigas.slice().reverse().map(function(y){
-        return '<div class="meta" style="margin-top:12px">' + revisao(x, y) + "enviado em " + quando(y.enviado_em) + " · " + ROTULO[y.situacao] + "</div>" +
-          playerHtml(y, false) +
-          (y.conteudo ? '<div class="recado"><b>Recado da Mari</b><p>' + esc(y.conteudo) + "</p></div>" : "");
-      }).join("") + "</details>";
-    }
-    return h + "</div>";
+  function capaHtml(e){
+    if (e.drive && e.driveId) return '<img src="https://drive.google.com/thumbnail?id=' + esc(e.driveId) + '&sz=w600" alt="" loading="lazy">';
+    if (e.video) return '<video src="' + esc(e.video) + '#t=0.8" muted playsinline preload="metadata" tabindex="-1"></video>';
+    return "";
   }
-  // ---------- um projeto, no visual limpo (dez/2026): abas Roteiro | Entrega | Mais conteúdos ----------
   var abaAtual = {}; // job -> aba
   var escolhaDia = {}; // job -> dia escolhido antes de confirmar
+  var ofertaJob = ""; // job que acabou de ter vídeo aprovado (abre o popup dos pacotes)
   function brl(v){ return "R$ " + Number(v || 0).toFixed(2).replace(".", ",").replace(/\B(?=(\d{3})+(?!\d))/g, "."); }
   function dataBR(iso){ return iso ? iso.split("-").reverse().join("/") : ""; }
   function nomeSalvo(){ try{ return localStorage.getItem("mbPortalNome") || ""; }catch(e){ return ""; } }
   function campoNome(id){ return '<label>Seu nome<input type="text" id="' + id + '" maxlength="80" autocomplete="name" value="' + esc(nomeSalvo()) + '"></label>'; }
-  // roteiro: cada "ROTEIRO 01..." vira um quadro; dentro, ganchos, partes (ETAPA/CENA) e rótulos (cena, ângulo, tela, fala)
-  var ROT_CAMPO = /^(cena|imagem|cena \/ imagem|[âa]ngulo|enquadramento|texto na tela|lettering|fala|voz|voice ?over|b-?roll|a[çc][ãa]o|obs(erva[çc][ãa]o)?)\s*[:\-]\s*(.*)$/i;
+
+  // ---------- roteiro: lê o texto do Doc (tabelas achatadas) e separa info, ganchos, cenas e detalhes ----------
+  var RQ_PULA = /^(roteiro\s*[|·\-]\s*v[ií]deo.*|status da aprova[cç][aã]o|como revisar.*|ganchos?\s*[·\-–:]\s*escolha.*|roteiro\s*[·\-–]\s*depois do gancho|escolha|[aá]udio|imagem|v[ií]deo|refer[eê]ncia|o que eu falo|o que aparece|descrever toda .*|link ou foto|texto na tela)$/i;
+  var RQ_INFO = /^(creator|marca|produto|entrega|formato|dura[cç][aã]o|onde vai rodar|plataforma|p[uú]blico)\s*[:\-]\s*(.+)$/i;
+  var RQ_SEC = /^(ideia do v[ií]deo|ideia|no set|lettering|tempo|pra confirmar com a marca|para confirmar com a marca|observa[cç][oõ]es|obs|objetivo|cta|chamada final|m[uú]sica|trilha)\s*(?::\s*(.*))?$/i;
+  var RQ_GANCHO = /^[\s☐□✅•*\-]*(?:gancho|op[cç][aã]o)\s*(\d+)\s*[:.)\-·–]*\s*(.*)$/i;
+  var RQ_CENA = /^(cena|etapa|parte|bloco)\s*(\d+)\s*(?:[·:\-–|]\s*(.*))?$/i;
+  var ROT_CAMPO = /^(cena|imagem|cena \/ imagem|[âa]ngulo|enquadramento|texto na tela|lettering|fala|voz|[aá]udio|voice ?over|b-?roll|a[çc][ãa]o|obs(?:erva[çc][ãa]o)?)\s*[:\-]\s*(.*)$/i;
+  function semAspas(t){ return String(t || "").trim().replace(/^["“”']+|["“”']+$/g, "").trim(); }
+  function lerRoteiro(linhas){
+    var r = { info: [], secs: [], ganchos: [], cenas: [], intro: [] }, modo = "", g = null, c = null, s = null;
+    function poe(alvo, campo, t){ alvo[campo] = alvo[campo] ? alvo[campo] + "\n" + t : t; }
+    linhas.forEach(function(l){
+      var t = l.replace(/\t/g, " ").trim(), m;
+      if (!t || /^[-_=]{5,}$/.test(t) || RQ_PULA.test(t) || /☐|_{6,}/.test(t) && /aprovado|revis[aã]o|ajustes/i.test(t)) return;
+      if ((m = t.match(RQ_INFO)) && !c){ if (!/^(creator|marca)$/i.test(m[1])) r.info.push({ rot: m[1], txt: m[2].trim() }); return; }
+      if ((m = t.match(RQ_GANCHO))){ g = { n: m[1], fala: semAspas(m[2]), cena: "" }; r.ganchos.push(g); modo = "gancho"; return; }
+      if ((m = t.match(RQ_CENA)) && t.length < 90){
+        var ja = r.cenas.filter(function(x){ return x.n === m[2]; })[0];
+        if (!m[3] && ja){ c = ja; modo = "img"; return; }
+        c = { n: m[2], tipo: m[1], nome: (m[3] || "").trim(), fala: "", cena: "", tela: "", ref: "", obs: "" };
+        c.rotulo = t.replace(/\s+/g, " "); r.cenas.push(c); modo = "fala"; return;
+      }
+      if ((m = t.match(ROT_CAMPO)) && m[2]){
+        var k = m[1].toLowerCase(), alvo = c || null;
+        var campo = /fala|voz|[aá]udio|voice/.test(k) ? "fala" : /texto|lettering/.test(k) ? "tela" : /obs/.test(k) ? "obs" : "cena";
+        var txt = (/[âa]ngulo|enquadramento|b-?roll/.test(k) ? m[1] + ": " : "") + (campo === "fala" ? semAspas(m[2]) : m[2].trim());
+        if (alvo){ poe(alvo, campo, txt); modo = campo === "fala" ? "fala" : "img"; }
+        else r.intro.push(m[1] + ": " + m[2].trim());
+        return;
+      }
+      if ((m = t.match(RQ_SEC)) && t.length < 60){ s = { rot: m[1], txt: (m[2] || "").trim() }; r.secs.push(s); modo = "sec"; c = null; return; }
+      if (modo === "gancho" && g){ if (!g.fala) g.fala = semAspas(t); else poe(g, "cena", t); return; }
+      if (c && (modo === "fala" || modo === "img")){
+        if (/^["“]/.test(t)) poe(c, "fala", semAspas(t));
+        else if (modo === "fala") poe(c, "fala", semAspas(t));
+        else if (!c.cena) c.cena = t;
+        else if (t.length < 60) poe(c, "ref", t);
+        else poe(c, "cena", t);
+        return;
+      }
+      if (modo === "sec" && s){ poe(s, "txt", t); return; }
+      r.intro.push(t);
+    });
+    return r;
+  }
   function roteirosDe(texto){
     var L = String(texto || "").replace(/\r/g, "").split("\n"), blocos = [], cur = null;
     L.forEach(function(l){
-      if (/^\s*roteiro\s*\d+/i.test(l)){ cur = { titulo: l.trim(), linhas: [] }; blocos.push(cur); return; }
+      if (/^\s*roteiro\s*0*\d+\b/i.test(l)){ cur = { titulo: l.trim(), linhas: [] }; blocos.push(cur); return; }
       if (!cur){ cur = { titulo: "", linhas: [] }; blocos.push(cur); }
       cur.linhas.push(l);
     });
     blocos = blocos.filter(function(b){ return b.titulo || b.linhas.join("").trim(); });
-    if (blocos.length > 1 && !blocos[0].titulo && blocos[0].linhas.join("").trim().length < 400) blocos.shift(); // cabeçalho do documento
+    var cabeca = null;
+    if (blocos.length > 1 && !blocos[0].titulo) cabeca = blocos.shift(); // cabeçalho do documento (produto, formato...)
     return blocos.map(function(b, i){
       var n = String(i + 1), m = b.titulo.match(/roteiro\s*(\d+)/i); if (m) n = String(Number(m[1]));
-      var ganchos = ganchosDe(b.linhas.join("\n")), partes = [], intro = [], p = null;
-      b.linhas.forEach(function(l){
-        var t = l.trim(); if (!t || /^[-_=]{5,}$/.test(t)) return;
-        if (ganchos.length && /^[\s☐□•*\-]*gancho\s*\d+/i.test(t)) return;
-        if (ganchos.some(function(g){ return g.fala === t; })) return;
-        if (/^(etapa|cena|parte|bloco)\s*\d+/i.test(t) && t.length < 90){ p = { titulo: t, itens: [] }; partes.push(p); return; }
-        var c = t.match(ROT_CAMPO);
-        var item = c && c[3] ? { rot: c[1], txt: c[3] } : { rot: "", txt: t };
-        (p ? p.itens : intro).push(item);
-      });
-      return { n: n, titulo: b.titulo ? b.titulo.replace(/^\s*roteiro\s*\d+\s*[:·\-–]?\s*/i, "") : "", ganchos: ganchos, intro: intro, partes: partes };
+      var r = lerRoteiro((cabeca ? cabeca.linhas : []).concat(b.linhas));
+      r.n = n; r.titulo = b.titulo ? b.titulo.replace(/^\s*roteiro\s*\d+\s*[:·\-–|]?\s*/i, "") : "";
+      return r;
     });
   }
-  function itemHtml(it, parte){
-    return '<p class="pg-tx" data-trecho="' + esc(it.txt.slice(0, 380)) + '" data-parte="' + esc(parte) + '" tabindex="0">' + (it.rot ? '<b class="pg-rot">' + esc(it.rot) + "</b>" : "") + esc(it.txt) + "</p>";
+  // comentários de uma cena: o trecho começa com o rótulo dela ("Cena 2 · Prova")
+  function daCena(c, rot){ var t = String(c.texto || ""); return t.indexOf('Sobre "' + rot + '"') === 0 || t.indexOf('Sobre "' + rot + " · ") === 0; }
+  function textoCom(c){ return String(c.texto || "").replace(/^Sobre "[^"]*":\s*/, ""); }
+  function comsHtml(lista){
+    return lista.length ? '<div class="rq-coms">' + lista.map(function(c){ return '<p><span class="rq-com-quem">' + esc(c.autor || "Marca") + " · " + quando(c.em) + "</span>" + esc(textoCom(c)) + "</p>"; }).join("") + "</div>" : "";
   }
-  function quadroRoteiro(j, env, r, aberto){
+  function linhasP(t){ return esc(t).split(/\n+/).map(function(x){ return "<span>" + x + "</span>"; }).join(""); }
+  function quadroRoteiro(j, env, r, aberto, varios){
     var evs = j.historico.filter(function(x){ return x.envio_id === env.id && String(x.parte || "") === r.n; });
     var apr = evs.filter(function(x){ return x.tipo === "aprovado"; })[0];
     var aprTudo = env.situacao === "aprovado" && !apr && roteirosDe(env.conteudo).length === 1 ? j.historico.filter(function(x){ return x.envio_id === env.id && x.tipo === "aprovado"; })[0] : apr;
-    var coms = evs.filter(function(x){ return x.tipo === "comentario"; });
-    var h = '<section class="pg-rq' + (aberto ? " aberto" : "") + '" data-rq="' + esc(r.n) + '">';
-    h += '<button type="button" class="pg-rq-cab" data-rq-abrir="' + esc(r.n) + '"><span><span class="pg-mini">Roteiro ' + esc(r.n.padStart(2, "0")) + "</span><b>" + esc(r.titulo || "Roteiro " + r.n) + "</b></span>" +
-      (aprTudo ? '<span class="pill ok">Aprovado</span>' : '<span class="pill">Para aprovar</span>') + '<span class="seta">' + (aberto ? "−" : "+") + "</span></button>";
+    var coms = evs.filter(function(x){ return x.tipo === "comentario"; }), usados = [];
+    var pode = !aprTudo && env.situacao !== "ajustes";
+    var nAj = coms.length;
+    var pil = aprTudo ? '<span class="pill ok">Aprovado</span>' : nAj ? '<span class="pill aj">' + nAj + (nAj > 1 ? " ajustes pedidos" : " ajuste pedido") + "</span>" : '<span class="pill">Para aprovar</span>';
+    var h = '<section class="rq' + (aberto ? " aberto" : "") + '" data-rq="' + esc(r.n) + '">';
+    if (varios) h += '<button type="button" class="rq-cab" data-rq-abrir="' + esc(r.n) + '"><span class="rq-cab-t"><span class="pg-eyebrow">Roteiro ' + esc(r.n.padStart(2, "0")) + "</span><b>" + esc(r.titulo || (r.cenas[0] && r.cenas[0].nome) || "Roteiro " + r.n) + "</b></span>" + pil + '<span class="rq-seta" aria-hidden="true">' + (aberto ? "−" : "+") + "</span></button>";
     if (!aberto) return h + "</section>";
-    h += '<div class="pg-rq-corpo">';
-    if (j.extra && j.extra.obs) h += '<div class="pg-obs"><b>Observação principal do briefing</b>' + esc(j.extra.obs) + "</div>";
+    h += '<div class="rq-corpo">';
+    if (!varios) h += '<div class="rq-status">' + pil + "</div>";
+    if (aprTudo) h += '<p class="rq-feito">' + IC.ok + '<span>Aprovado por <b>' + esc(aprTudo.autor || "Marca") + "</b> em " + quando(aprTudo.em) + (aprTudo.gancho ? '<br><small>Gancho escolhido: “' + esc(aprTudo.gancho) + "”</small>" : "") + "</span></p>";
+    else if (env.situacao === "ajustes") h += '<p class="rq-feito aj">Ajustes pedidos. A Mari vai mandar a nova versão aqui.</p>';
+    if (r.info.length) h += '<dl class="rq-info">' + r.info.map(function(i){ return "<div><dt>" + esc(i.rot.charAt(0).toUpperCase() + i.rot.slice(1).toLowerCase()) + "</dt><dd>" + esc(i.txt) + "</dd></div>"; }).join("") + "</dl>";
+    var base = r.secs.filter(function(s){ return /ideia|no set|objetivo/i.test(s.rot) && s.txt; });
+    if (base.length || (j.extra && j.extra.obs)) h += '<div class="rq-base">' + base.map(function(s){ return '<div><span class="pg-eyebrow">' + esc(s.rot) + "</span><p>" + linhasP(s.txt) + "</p></div>"; }).join("") +
+      (j.extra && j.extra.obs ? '<div class="rq-obs"><span class="pg-eyebrow">Observação do briefing</span><p>' + linhasP(j.extra.obs) + "</p></div>" : "") + "</div>";
+    if (r.intro.length) h += '<div class="rq-intro">' + r.intro.map(function(t){ return "<p>" + esc(t) + "</p>"; }).join("") + "</div>";
+    var passo = 0;
     if (r.ganchos.length){
-      var esc0 = aprTudo && aprTudo.gancho;
-      h += '<div class="pg-bloco"><h4>Escolha o gancho</h4><div class="pg-ganchos">' + r.ganchos.map(function(g, k){
+      var esc0 = aprTudo && aprTudo.gancho, comG = coms.filter(function(c){ return daCena(c, "Ganchos"); }); usados = usados.concat(comG);
+      h += '<div class="rq-passo"><span class="rq-num">' + (++passo) + '</span><div><h3>Escolha o gancho</h3><p>É a primeira frase do vídeo. Marque a opção que você prefere.</p></div></div>';
+      h += '<div class="rq-ganchos">' + r.ganchos.map(function(g, k){
         var marcado = esc0 ? esc0 === g.fala : k === 0;
-        return '<label class="pg-g"><input type="radio" name="g' + env.id + "-" + r.n + '" value="' + esc(g.fala) + '"' + (marcado ? " checked" : "") + (aprTudo ? " disabled" : "") + '><span><span class="pg-mini">Opção ' + esc(g.n) + "</span>" +
-          '<span>' + esc(g.fala) + "</span></span></label>";
-      }).join("") + "</div></div>";
+        return '<label class="rq-g"><input type="radio" name="g' + env.id + "-" + r.n + '" value="' + esc(g.fala) + '"' + (marcado ? " checked" : "") + (aprTudo ? " disabled" : "") + '><span class="rq-g-op">Opção ' + esc(g.n) + '</span><span class="rq-fala">“' + esc(g.fala) + "”</span>" +
+          (g.cena ? '<span class="rq-g-cena"><small>Cena</small>' + linhasP(g.cena) + "</span>" : "") + "</label>";
+      }).join("") + "</div>";
+      h += '<div class="rq-linha-g" data-cena="Ganchos">' + comsHtml(comG) + (pode ? '<button type="button" class="rq-aj" data-cena-com>' + IC.lapis + "Pedir ajuste nos ganchos</button>" : "") + "</div>";
     }
-    if (r.intro.length) h += '<div class="pg-bloco">' + r.intro.map(function(it){ return itemHtml(it, r.n); }).join("") + "</div>";
-    r.partes.forEach(function(p){ h += '<div class="pg-parte"><h4>' + esc(p.titulo) + "</h4>" + p.itens.map(function(it){ return itemHtml(it, r.n); }).join("") + "</div>"; });
-    if (coms.length) h += '<div class="pg-coms"><h4>Comentários</h4>' + coms.map(function(c){ return '<p><b>' + esc(c.autor || "Marca") + "</b> · " + quando(c.em) + "<br>" + esc(c.texto) + "</p>"; }).join("") + "</div>";
-    if (aprTudo) h += '<p class="pg-feito">Aprovado por <b>' + esc(aprTudo.autor || "Marca") + "</b> em " + quando(aprTudo.em) + (aprTudo.gancho ? '<br>Gancho escolhido: “' + esc(aprTudo.gancho) + "”" : "") + "</p>";
-    else if (env.situacao === "ajustes") h += '<p class="pg-feito aj">Ajustes pedidos. A Mari vai mandar a nova versão aqui.</p>';
-    else {
+    if (r.cenas.length){
+      h += '<div class="rq-passo"><span class="rq-num">' + (++passo) + '</span><div><h3>Revise cena por cena</h3><p>Na esquerda, o que aparece no vídeo. Na direita, o que eu falo. Se algo precisar mudar, peça na própria cena.</p></div></div>';
+      h += '<div class="rq-tab"><div class="rq-tab-cab" aria-hidden="true"><span>Cena</span><span>Voz</span></div>' + r.cenas.map(function(c){
+        var rot = c.rotulo, comC = coms.filter(function(x){ return daCena(x, rot); }); usados = usados.concat(comC);
+        return '<div class="rq-cena' + (comC.length ? " tem-aj" : "") + '" data-cena="' + esc(rot) + '">' +
+          '<div class="rq-cena-top"><span class="rq-cena-n">' + esc(String(c.n).padStart(2, "0")) + "</span><b>" + esc(c.nome || (c.tipo.charAt(0).toUpperCase() + c.tipo.slice(1).toLowerCase() + " " + c.n)) + "</b>" +
+          (comC.length ? '<span class="pill aj">Ajuste pedido</span>' : "") + (pode ? '<button type="button" class="rq-aj" data-cena-com>' + IC.lapis + "Pedir ajuste</button>" : "") + "</div>" +
+          '<div class="rq-cena-g"><div class="rq-img"><span class="rq-rot">Cena</span>' + (c.cena ? '<p class="pg-tx" tabindex="0">' + linhasP(c.cena) + "</p>" : '<p class="meta">—</p>') +
+          (c.tela ? '<p class="rq-tela"><small>Texto na tela</small>' + linhasP(c.tela) + "</p>" : "") + (c.obs ? '<p class="rq-tela"><small>Obs.</small>' + linhasP(c.obs) + "</p>" : "") + (c.ref ? '<span class="rq-ref">' + esc(c.ref) + "</span>" : "") + "</div>" +
+          '<div class="rq-voz"><span class="rq-rot">Voz</span>' + (c.fala ? '<p class="rq-fala pg-tx" tabindex="0">“' + linhasP(c.fala) + "”</p>" : '<p class="meta">Sem fala nesta cena.</p>') + "</div></div>" +
+          comsHtml(comC) + "</div>";
+      }).join("") + "</div>";
+    }
+    var resto = r.secs.filter(function(s){ return base.indexOf(s) < 0 && s.txt; });
+    if (resto.length) h += '<div class="rq-det">' + resto.map(function(s){ return '<div><span class="pg-eyebrow">' + esc(s.rot) + "</span><p>" + linhasP(s.txt) + "</p></div>"; }).join("") + "</div>";
+    var gerais = coms.filter(function(c){ return usados.indexOf(c) < 0; });
+    h += '<div class="rq-fim" data-final-rq>';
+    if (gerais.length) h += '<div class="rq-gerais"><span class="pg-eyebrow">Comentários gerais</span>' + comsHtml(gerais) + "</div>";
+    if (pode){
+      h += '<div class="rq-passo"><span class="rq-num">' + (++passo) + '</span><div><h3>Tudo certo?</h3><p>Aprove o roteiro para eu seguir para a gravação. Se preferir, deixe um comentário geral.</p></div></div>';
       h += '<div class="pg-form" data-form-rq hidden><strong data-ft></strong><p class="pg-trecho" data-trecho-sel hidden></p>' +
-        '<label data-campo-com>Seu comentário<textarea data-com maxlength="2000"></textarea></label>' + campoNome("n" + env.id + "-" + r.n) +
-        '<p class="erro" data-erro hidden></p><div class="dupla"><button data-cancelar-rq>Voltar</button><button class="pri" data-enviar-rq>Enviar</button></div></div>';
-      h += '<div class="pg-acoes" data-acoes-rq><button data-rq-com>Comentar</button><button class="pri" data-rq-apr>Aprovar roteiro</button></div>';
+        '<label data-campo-com>Seu comentário<textarea data-com maxlength="2000" placeholder="Ex.: trocar a palavra “kit” por “conjunto”"></textarea></label>' + campoNome("n" + env.id + "-" + r.n) +
+        '<p class="erro" data-erro hidden></p><div class="dupla"><button type="button" data-cancelar-rq>Voltar</button><button type="button" class="pri" data-enviar-rq>Enviar</button></div></div>';
+      h += '<div class="pg-acoes" data-acoes-rq><button type="button" data-rq-com>Comentário geral</button><button type="button" class="pri" data-rq-apr>Aprovar roteiro</button></div>';
     }
-    return h + "</div></section>";
+    return h + "</div></div></section>";
   }
   function abaRoteiro(j){
     var env = j.envios.filter(function(e){ return e.tipo === "roteiro" && e.atual; })[0];
-    if (j.doc) return '<section class="pg-sec"><p class="meta">Toque para abrir o roteiro, escolher o gancho, comentar e aprovar.</p><a class="botao" href="' + esc(j.doc) + '" target="_blank" rel="noopener">Abrir o roteiro</a></section>';
+    if (j.doc) return '<section class="pg-bloco-v"><p class="meta">Toque para abrir o roteiro, escolher o gancho, comentar e aprovar.</p><a class="botao" href="' + esc(j.doc) + '" target="_blank" rel="noopener">Abrir o roteiro</a></section>';
     if (!env || !String(env.conteudo || "").trim()) return '<p class="pg-vazio">O roteiro aparece aqui assim que a Mari enviar.</p>';
     var rs = roteirosDe(env.conteudo), ab = abaAtual[j.id + ":rq"];
-    var h = '<p class="pg-instr">Escolha uma opção de gancho para cada vídeo. Toque em qualquer texto para sugerir uma mudança ou comentar. Quando estiver tudo certo, aprove no fim de cada roteiro.</p>';
-    h += '<div class="pg-meta-v">Versão ' + env.versao + " · enviada em " + quando(env.enviado_em) + "</div>";
-    h += rs.map(function(r, i){ return quadroRoteiro(j, env, r, ab ? ab === r.n : (rs.length === 1 || i === 0)); }).join("");
+    var h = '<div class="pg-sub"><span>Versão ' + env.versao + " · enviada em " + quando(env.enviado_em) + "</span>" + (rs.length > 1 ? "<span>" + rs.length + " roteiros</span>" : "") + "</div>";
+    h += rs.map(function(r, i){ return quadroRoteiro(j, env, r, ab ? ab === r.n : (rs.length === 1 || i === 0), rs.length > 1); }).join("");
     h += refsHtml(j);
     var antigos = j.envios.filter(function(e){ return e.tipo === "roteiro" && !e.atual; });
-    if (antigos.length) h += '<details class="pg-sec"><summary>Versões anteriores (' + antigos.length + ")</summary>" + antigos.reverse().map(function(e){ return '<div class="meta">Versão ' + e.versao + " · " + ROTULO[e.situacao] + '</div><div class="roteiro">' + roteiroHtml(e.conteudo) + "</div>"; }).join("") + "</details>";
+    if (antigos.length) h += '<details class="pg-det"><summary>Versões anteriores do roteiro (' + antigos.length + ")</summary>" + antigos.reverse().map(function(e){ return '<div class="meta">Versão ' + e.versao + " · " + ROTULO[e.situacao] + '</div><div class="roteiro">' + roteiroHtml(e.conteudo) + "</div>"; }).join("") + "</details>";
     return h;
   }
   function refsHtml(j){
     var r = (j.extra && j.extra.refs) || {}, ls = r.links || [], pode = r.pode || [], nao = r.naoPode || [];
     if (!ls.length && !pode.length && !nao.length) return "";
-    var h = '<section class="pg-sec"><h3>Referências para ver antes de aprovar</h3>';
+    var h = '<section class="pg-bloco-v"><h3>Referências</h3>';
     var imgs = ls.filter(function(l){ return /\.(png|jpe?g|webp|gif)(\?|$)/i.test(l); }), links = ls.filter(function(l){ return imgs.indexOf(l) < 0; });
     if (imgs.length) h += '<div class="pg-imgs">' + imgs.map(function(l){ return '<a href="' + esc(l) + '" target="_blank" rel="noopener"><img src="' + esc(l) + '" alt="" loading="lazy"></a>'; }).join("") + "</div>";
     if (links.length) h += '<ul class="pg-links">' + links.map(function(l){ return '<li><a href="' + esc(l) + '" target="_blank" rel="noopener">' + esc(l.replace(/^https?:\/\/(www\.)?/, "").slice(0, 60)) + "</a></li>"; }).join("") + "</ul>";
@@ -379,70 +411,129 @@
     var a = Number(mesK.slice(0, 4)), mm = Number(mesK.slice(5, 7)) - 1, ini = new Date(a, mm, 1), dias = new Date(a, mm + 1, 0).getDate();
     var nomeMes = ini.toLocaleDateString("pt-BR", { month: "long", year: "numeric" });
     var sel = escolhaDia[j.id] || x.dataPostagem || "";
-    var h = '<div class="pg-cal"><div class="pg-cal-cab"><b>' + esc(nomeMes.charAt(0).toUpperCase() + nomeMes.slice(1)) + '</b><span><button data-mes="-1" aria-label="Mês anterior">‹</button><button data-mes="1" aria-label="Próximo mês">›</button></span></div><div class="pg-cal-g">';
+    var h = '<div class="pg-cal"><div class="pg-cal-cab"><b>' + esc(nomeMes.charAt(0).toUpperCase() + nomeMes.slice(1)) + '</b><span><button type="button" data-mes="-1" aria-label="Mês anterior">‹</button><button type="button" data-mes="1" aria-label="Próximo mês">›</button></span></div><div class="pg-cal-g">';
     h += ["DOM", "SEG", "TER", "QUA", "QUI", "SEX", "SÁB"].map(function(d){ return "<i>" + d + "</i>"; }).join("");
     for (var k = 0; k < ini.getDay(); k++) h += "<span></span>";
     for (var d = 1; d <= dias; d++){
       var iso = a + "-" + String(mm + 1).padStart(2, "0") + "-" + String(d).padStart(2, "0"), dt = new Date(a, mm, d);
       var oc = (x.ocupados || []).indexOf(iso) >= 0 && iso !== x.dataPostagem, pass = dt < hoje;
-      h += '<button type="button" class="d' + (iso === sel ? " sel" : oc ? " oc" : pass ? " pa" : " li") + '"' + (oc || pass ? " disabled" : "") + ' data-dia="' + iso + '">' + d + (oc ? "<small>ocupado</small>" : "") + "</button>";
+      h += '<button type="button" class="d' + (iso === sel ? " sel" : oc ? " oc" : pass ? " pa" : " li") + '"' + (oc || pass ? " disabled" : "") + ' data-dia="' + iso + '">' + d + "</button>";
     }
     h += '</div><div class="pg-leg"><span class="li"></span>Livre <span class="sel"></span>Escolhido <span class="pa"></span>Indisponível</div></div>';
     if (x.dataPostagem && !escolhaDia[j.id]) h += '<p class="pg-ok">Postagem combinada para <b>' + dataBR(x.dataPostagem) + "</b>. Para trocar, toque em outro dia livre.</p>";
-    else if (escolhaDia[j.id]) h += '<div class="pg-form" data-form-dia>' + campoNome("n-dia") + '<p class="erro" data-erro hidden></p><button class="pri" data-confirmar-dia>Confirmar ' + dataBR(escolhaDia[j.id]) + "</button></div>";
+    else if (escolhaDia[j.id]) h += '<div class="pg-form" data-form-dia>' + campoNome("n-dia") + '<p class="erro" data-erro hidden></p><button type="button" class="pri" data-confirmar-dia>Confirmar ' + dataBR(escolhaDia[j.id]) + "</button></div>";
     else h += '<p class="pg-ok neutro">Escolha um dia livre no calendário.</p>';
     return h;
   }
-  function abaEntrega(j, abertoId){
-    var x = j.extra || {}, h = "";
-    var v = videosHtml(j, abertoId);
-    h += v || '<p class="pg-vazio">Os arquivos aparecem aqui assim que a Mari enviar o vídeo.</p>';
-    if (x.publi || x.legenda){
+  // ---------- aba Vídeos: grade limpa; assistir abre o player por cima, sem sair da página ----------
+  function abaVideos(j){
+    var x = j.extra || {}, es = entregasDe(j), h = "";
+    if (!es.length) h += '<p class="pg-vazio">Os vídeos aparecem aqui assim que a Mari enviar.</p>';
+    else {
+      var pend = es.filter(function(a){ return a.atual.situacao !== "aprovado"; }).length;
+      h += pend
+        ? '<div class="pv-aviso">' + IC.olho + '<div><b>Assista aqui, na versão com marca d\'água</b><p>Os vídeos abrem neste painel para você aprovar. Assim que aprovar, o arquivo final em alta qualidade e sem marca d\'água fica liberado para baixar no Google Drive.</p></div></div>'
+        : '<div class="pv-aviso ok">' + IC.ok + '<div><b>Tudo aprovado</b><p>Os arquivos finais, em alta qualidade e sem marca d\'água, estão liberados. Toque em Baixar em cada vídeo.</p></div></div>';
+      h += '<div class="pv-grade">' + es.map(function(a){
+        var e = a.atual, ok = e.situacao === "aprovado";
+        return '<article class="pv-card">' +
+          '<button type="button" class="pv-thumb" data-entrega="' + e.id + '" aria-label="Assistir ' + esc(a.titulo) + '">' + capaHtml(e) +
+          '<span class="pv-play">' + IC.play + "</span>" + (!ok && e.marcaDagua ? '<span class="pv-md">com marca d\'água</span>' : "") + "</button>" +
+          '<div class="pv-info"><span class="pg-eyebrow">Vídeo ' + String(a.n).padStart(2, "0") + (a.envios.length > 1 ? " · versão " + a.envios.length : "") + "</span><b>" + esc(a.titulo) + '</b><span class="pill ' + (ok ? "ok" : e.situacao === "enviado" ? "" : "aj") + '">' + ROTULO[e.situacao] + "</span></div>" +
+          '<div class="pv-bts"><button type="button" data-entrega="' + e.id + '">' + IC.play + (e.situacao === "enviado" ? "Assistir e aprovar" : "Assistir") + "</button>" +
+          (ok && e.alta ? '<a class="pv-baixar" href="' + esc(e.alta.url) + '" target="_blank" rel="noopener">' + IC.baixar + "Baixar</a>" : '<span class="pv-trava" title="Libera depois da aprovação">' + IC.trava + (ok ? "Liberando" : "Baixar") + "</span>") +
+          "</div></article>";
+      }).join("") + "</div>";
+    }
+    // legenda e data de postagem só existem em Publi (UGC vai para o perfil da marca, sem isso)
+    if (x.publi){
       h += '<div class="pg-duas">';
-      if (x.publi) h += '<section class="pg-sec"><h3>Data da postagem</h3><p class="meta">Os dias em verde estão livres na agenda da Mari.</p>' + calendarioHtml(j) + "</section>";
-      if (x.legenda) h += '<section class="pg-sec"><h3>Legenda</h3><p class="meta">Vai no perfil' + (x.publi ? " da marca." : ".") + '</p><div class="pg-leg-tx">' + esc(x.legenda) + '</div><button data-copiar-leg>Copiar legenda</button></section>';
+      h += '<section class="pg-bloco-v"><h3>Data da postagem</h3><p class="meta">Os dias em verde estão livres na agenda da Mari.</p>' + calendarioHtml(j) + "</section>";
+      if (x.legenda) h += '<section class="pg-bloco-v"><h3>Legenda</h3><p class="meta">Vai no post do meu perfil.</p><div class="pg-leg-tx">' + esc(x.legenda) + '</div><button type="button" data-copiar-leg>Copiar legenda</button></section>';
       h += "</div>";
     }
     return h;
   }
+  function modalVideo(j, abertoId){
+    var x = entregasDe(j).filter(function(a){ return a.envios.some(function(e){ return e.id === abertoId; }); })[0];
+    if (!x) return "";
+    var e = x.atual, ok = e.situacao === "aprovado";
+    var h = '<div class="pv-fundo" data-fundo="video"><div class="pv-modal" role="dialog" aria-modal="true" aria-label="' + esc(x.titulo) + '" data-envio="' + e.id + '">';
+    h += '<div class="pv-mcab"><div><span class="pg-eyebrow">Vídeo ' + String(x.n).padStart(2, "0") + " · enviado em " + quando(e.enviado_em) + "</span><h3>" + esc(x.titulo) + '</h3></div><button type="button" class="pv-x" data-fechar aria-label="Fechar">×</button></div>';
+    h += '<div class="pv-mcorpo"><div class="pv-mplayer">' + playerHtml(e, true) + "</div><div class=\"pv-mlado\">";
+    if (!ok && e.marcaDagua) h += '<p class="pv-nota">' + IC.trava + "<span>Versão de aprovação, com marca d'água. O arquivo sem marca é liberado para baixar assim que você aprovar.</span></p>";
+    if (e.conteudo) h += '<div class="pv-recado"><span class="pg-eyebrow">Recado da Mari</span>' + esc(e.conteudo).split(/\n+/).map(function(l){ return "<p>" + l + "</p>"; }).join("") + "</div>";
+    if (ok) h += e.alta
+      ? '<div class="pv-alta"><b>' + IC.ok + 'Aprovado em ' + quando(e.respondido_em) + '</b><a class="botao" href="' + esc(e.alta.url) + '" target="_blank" rel="noopener">Baixar em alta, sem marca d\'água</a><span class="meta">Abre no Google Drive. Toque no ícone de download no alto da tela.</span></div>'
+      : '<p class="rq-feito">' + IC.ok + "<span>Aprovado em " + quando(e.respondido_em) + ". A Mari vai liberar o arquivo em alta aqui em breve.</span></p>";
+    else if (e.situacao === "enviado"){
+      h += '<div class="acoes"><button type="button" class="pri" data-abrir="aprovado">Aprovar vídeo</button><button type="button" data-abrir="ajustes">Pedir ajustes</button></div>';
+      h += '<div class="pg-form" data-form hidden><strong data-form-titulo></strong><span class="meta" data-form-dica></span>' +
+        '<label data-campo-texto>O que precisa mudar?<textarea id="texto' + e.id + '" maxlength="4000"></textarea></label>' +
+        '<label>Seu nome<input type="text" id="nome' + e.id + '" maxlength="80" autocomplete="name"></label>' +
+        '<p class="erro" data-erro hidden></p><div class="dupla"><button type="button" data-cancelar>Voltar</button><button type="button" class="pri" data-enviar>Confirmar</button></div></div>';
+    } else h += '<p class="rq-feito aj">Ajustes pedidos em ' + quando(e.respondido_em) + ". A nova versão aparece aqui.</p>";
+    var antigas = x.envios.filter(function(y){ return y !== e; });
+    if (antigas.length) h += '<details class="pg-det"><summary>Versões anteriores (' + antigas.length + ")</summary>" + antigas.slice().reverse().map(function(y){
+      return '<div class="meta" style="margin-top:12px">Enviado em ' + quando(y.enviado_em) + " · " + ROTULO[y.situacao] + "</div>" + playerHtml(y, false) + (y.conteudo ? '<div class="pv-recado"><p>' + esc(y.conteudo) + "</p></div>" : "");
+    }).join("") + "</details>";
+    return h + "</div></div></div></div>";
+  }
+  // popup depois da aprovação do vídeo: os pacotes extras para comprar
+  function chaveOferta(j){ return "mbOfertaVista:" + j.id; }
+  function ofertaVista(j){ try{ return localStorage.getItem(chaveOferta(j)) === "1"; }catch(e){ return true; } }
+  function modalOferta(j){
+    var ps = (j.extra || {}).pacotes || [];
+    var h = '<div class="pv-fundo" data-fundo="oferta"><div class="pv-modal of" role="dialog" aria-modal="true" aria-label="Mais conteúdos">';
+    h += '<button type="button" class="pv-x" data-oferta-fechar aria-label="Fechar">×</button>';
+    h += '<span class="of-ok">' + IC.ok + '</span><span class="pg-eyebrow">Vídeo aprovado</span><h3 class="of-tit">Obrigada! Quer levar <em>mais conteúdos</em>?</h3>';
+    h += '<p class="meta">O arquivo final já está liberado para baixar. Aproveite a gravação deste projeto e leve versões extras:</p><div class="of-lista">';
+    h += ps.map(function(p){ return '<div class="of-pac"><div><b>' + esc(p.nome) + "</b>" + (p.descricao ? "<span>" + esc(p.descricao) + "</span>" : "") + '</div><strong>' + brl(p.valor) + '</strong><button type="button" class="pri" data-oferta-comprar="' + esc(p.id) + '">Quero</button></div>'; }).join("");
+    return h + '</div><button type="button" class="of-depois" data-oferta-fechar>Agora não</button></div></div>';
+  }
   var pixAberto = {}; // pacote -> resposta do comprar
   function abaMais(j){
     var ps = ((j.extra || {}).pacotes || []);
-    var h = '<p class="pg-instr">Gostou do resultado? Leve mais conteúdos deste mesmo projeto. Pague pelo Pix e o arquivo é liberado aqui assim que a Mari confirmar.</p><div class="pg-pacs">';
+    var h = '<p class="pg-sub"><span>Leve mais conteúdos deste mesmo projeto. Pague pelo Pix e o arquivo é liberado aqui assim que a Mari confirmar.</span></p><div class="pg-pacs">';
     h += ps.map(function(p){
       var c = p.compra, px = pixAberto[p.id];
       var s = '<section class="pg-pac"><h3>' + esc(p.nome) + "</h3>" + (p.descricao ? '<p class="meta">' + esc(p.descricao) + "</p>" : "") + '<div class="pg-preco">' + brl(p.valor) + "</div>";
       if (p.link) s += '<a class="botao" href="' + esc(p.link) + '" target="_blank" rel="noopener">Baixar</a><p class="pg-ok">Pagamento confirmado.</p>';
       else if (px) s += '<div class="pg-pix"><div class="qr" data-qr="' + esc(px.pix) + '"></div><p class="meta">Abra o app do banco, escolha Pix e leia o código, ou use o Pix copia e cola.</p>' +
-        '<textarea readonly class="pg-cc">' + esc(px.pix) + '</textarea><button data-copiar-pix="' + esc(p.id) + '">Copiar código Pix</button>' +
-        (c && c.pagador && c.situacao === "aguardando" && px.avisou ? '<p class="pg-ok">Pagamento avisado. A Mari confere e libera o download aqui.</p>' : campoNome("n-pix-" + p.id) + '<p class="erro" data-erro hidden></p><button class="pri" data-paguei="' + esc(p.id) + '">Já paguei</button>') + "</div>";
-      else if (c && c.situacao === "aguardando") s += '<p class="pg-ok neutro">Aguardando a Mari confirmar o pagamento.</p><button data-comprar="' + esc(p.id) + '">Ver o Pix de novo</button>';
-      else s += '<button class="pri" data-comprar="' + esc(p.id) + '">Comprar</button>';
+        '<textarea readonly class="pg-cc">' + esc(px.pix) + '</textarea><button type="button" data-copiar-pix="' + esc(p.id) + '">Copiar código Pix</button>' +
+        (c && c.pagador && c.situacao === "aguardando" && px.avisou ? '<p class="pg-ok">Pagamento avisado. A Mari confere e libera o download aqui.</p>' : campoNome("n-pix-" + p.id) + '<p class="erro" data-erro hidden></p><button type="button" class="pri" data-paguei="' + esc(p.id) + '">Já paguei</button>') + "</div>";
+      else if (c && c.situacao === "aguardando") s += '<p class="pg-ok neutro">Aguardando a Mari confirmar o pagamento.</p><button type="button" data-comprar="' + esc(p.id) + '">Ver o Pix de novo</button>';
+      else s += '<button type="button" class="pri" data-comprar="' + esc(p.id) + '">Comprar</button>';
       return s + "</section>";
     }).join("");
     return h + "</div>";
   }
   function telaJob(j, abertoId){
-    var x = j.extra || {}, temMais = (x.pacotes || []).length && j.envios.some(function(e){ return e.atual && e.situacao === "aprovado" && e.tipo === "video"; });
+    var x = j.extra || {}, temAprov = j.envios.some(function(e){ return e.atual && e.situacao === "aprovado" && e.tipo === "video"; });
+    var temMais = (x.pacotes || []).length && temAprov;
     var temVideo = j.envios.some(function(e){ return e.tipo === "video"; });
-    var aba = abaAtual[j.id] || (abertoId || temVideo ? "entrega" : "roteiro");
-    if (aba === "mais" && !temMais) aba = "entrega";
+    var aba = abaAtual[j.id] || (abertoId || temVideo ? "videos" : "roteiro");
+    if (aba === "mais" && !temMais) aba = "videos";
     document.body.classList.add("branco");
-    var h = '<header class="pg-topo">' + (x.logo ? '<img class="pg-logo" src="' + esc(x.logo) + '" alt="' + esc(j.marca || "") + '" onerror="this.remove()">' : '<b class="pg-marca">' + esc(j.marca || dados.marca || "") + "</b>") +
-      '<nav class="pg-abas"><button data-aba="roteiro"' + (aba === "roteiro" ? ' class="on"' : "") + '>Roteiro</button><button data-aba="entrega"' + (aba === "entrega" ? ' class="on"' : "") + ">Entrega</button>" +
-      (temMais ? '<button data-aba="mais"' + (aba === "mais" ? ' class="on"' : "") + ">Mais conteúdos</button>" : "") + "</nav>" +
-      '<span class="pg-quem">' + (aba === "roteiro" ? "Roteiro UGC" : "Entrega UGC") + "<br><small>por Mari Bonetto</small></span></header>";
-    h += '<button type="button" class="voltar" data-voltar>‹ Seus projetos</button>';
-    h += '<div class="pg-sobre">' + (aba === "entrega" ? "Entrega do vídeo" : aba === "mais" ? "Mais conteúdos" : "Roteiro para aprovação") + " · " + esc(nomeEtapa(j)) + "</div>";
-    h += '<h1 class="pg-h1">' + esc(j.produto || j.marca || "Seu projeto") + "</h1><p class=\"meta\">" + esc([j.marca, j.resumo].filter(Boolean).join(" · ")) + "</p>";
-    if (PREVIA) h += '<p class="feito aj">Prévia: os botões ficam desligados aqui.</p>';
-    h += aba === "roteiro" ? abaRoteiro(j) : aba === "mais" ? abaMais(j) : abaEntrega(j, abertoId);
-    h += '<details class="pg-sec"><summary>Andamento e histórico</summary>' + barraHtml(j, true) + (j.historico.length ? '<div class="hist">' + j.historico.slice().reverse().map(function(y){
+    var nomeProj = j.produto || j.marca || "Seu projeto";
+    var sub = [j.marca && j.marca !== nomeProj ? j.marca : "", j.resumo].filter(Boolean).join(" · ");
+    var h = '<header class="pg-topo"><div class="pg-topo-e">' + (x.logo ? '<img class="pg-logo" src="' + esc(x.logo) + '" alt="' + esc(j.marca || "") + '" onerror="this.remove()">' : '<b class="pg-marca">' + esc(j.marca || dados.marca || "") + "</b>") + "</div>" +
+      '<nav class="pg-abas" aria-label="Partes do projeto"><button type="button" data-aba="roteiro"' + (aba === "roteiro" ? ' class="on" aria-current="page"' : "") + '>Roteiro</button><button type="button" data-aba="videos"' + (aba === "videos" ? ' class="on" aria-current="page"' : "") + ">Vídeos</button>" +
+      (temMais ? '<button type="button" data-aba="mais"' + (aba === "mais" ? ' class="on" aria-current="page"' : "") + ">Mais conteúdos</button>" : "") + "</nav>" +
+      '<div class="pg-topo-d"><button type="button" class="pg-voltar" data-voltar>‹ Projetos</button></div></header>';
+    if (PREVIA) h += '<p class="pg-previa">Prévia: é assim que a marca vê. Os botões ficam desligados aqui.</p>';
+    h += '<div class="pg-titulo"><span class="pg-eyebrow">' + esc(nomeEtapa(j)) + (x.publi ? " · Publi" : " · UGC") + '</span><h1 class="pg-h1">' + esc(nomeProj) + "</h1>" + (sub ? '<p class="meta">' + esc(sub) + "</p>" : "") + "</div>";
+    h += aba === "roteiro" ? abaRoteiro(j) : aba === "mais" ? abaMais(j) : abaVideos(j);
+    h += '<details class="pg-det pg-and"><summary>Andamento do projeto</summary>' + barraHtml(j, true) + (j.historico.length ? '<div class="hist">' + j.historico.slice().reverse().map(function(y){
       var oque = y.tipo === "data" ? "escolheu o dia " + dataBR(y.texto) : y.tipo === "comentario" ? "comentou o roteiro" + (y.parte ? " " + y.parte : "") : (FRASE[y.tipo] || y.tipo) + " · " + (y.de === "video" ? (y.titulo ? "vídeo " + y.titulo : "vídeo") : "roteiro" + (y.parte ? " " + y.parte : ""));
       return "<div><time>" + quando(y.em) + "</time>" + esc(y.autor || "Marca") + " " + esc(oque) + (y.gancho ? "<q>Gancho: " + esc(y.gancho) + "</q>" : "") + (y.texto && y.tipo !== "data" ? "<q>" + esc(y.texto) + "</q>" : "") + "</div>";
     }).join("") + "</div>" : "") + "</details>";
-    h += '<p class="pe">Entrega feita por Mari Bonetto · UGC Creator</p>';
-    pagina.innerHTML = h;
+    h += '<p class="pe">Mari Bonetto · UGC Creator</p>';
+    var modal = "";
+    if (abertoId && aba === "videos") modal = modalVideo(j, abertoId);
+    else if ((x.pacotes || []).length && temAprov && (ofertaJob === j.id || !ofertaVista(j)) && aba !== "mais") modal = modalOferta(j);
+    pagina.innerHTML = h + modal;
+    document.body.classList.toggle("travado", !!modal);
     pintarQr();
   }
   // QR do Pix (biblioteca qrcode-generator, carregada só quando precisa)
@@ -457,10 +548,14 @@
   // cliques das partes novas; devolve true se tratou
   function cliqueNovo(ev){
     var t = ev.target, j = dados && (dados.jobs || []).filter(function(x){ return x.id === hashJob().job; })[0]; if (!j) return false;
+    // fundo escuro do popup: fecha
+    if (t.classList && t.classList.contains("pv-fundo")){ if (t.dataset.fundo === "oferta") fecharOferta(j); else fecharVideo(); return true; }
+    // tocar no texto de uma cena abre o pedido de ajuste daquela cena
     var tx = t.closest(".pg-tx");
-    if (tx && !t.closest("label input")){
-      var q = tx.closest(".pg-rq"), f = q && q.querySelector("[data-form-rq]"); if (!f || PREVIA) return true;
-      abrirFormRq(q, "com", tx.dataset.trecho); return true;
+    if (tx && !t.closest("label")){
+      var lin = tx.closest("[data-cena]"), q = tx.closest(".rq");
+      if (lin && q && !PREVIA && q.querySelector("[data-form-rq]")) abrirFormRq(q, "com", lin.dataset.cena, lin);
+      return true;
     }
     var b = t.closest("button"); if (!b) return false;
     if (b.dataset.aba){ abaAtual[j.id] = b.dataset.aba; telaJob(j, hashJob().e); return true; }
@@ -470,10 +565,17 @@
     if (b.dataset.dia){ if (PREVIA) return true; escolhaDia[j.id] = b.dataset.dia; telaJob(j, hashJob().e); return true; }
     if (b.hasAttribute("data-copiar-leg")){ copiar((j.extra || {}).legenda || "", b); return true; }
     if (b.dataset.copiarPix){ copiar((pixAberto[b.dataset.copiarPix] || {}).pix || "", b); return true; }
-    var box = b.closest(".pg-rq");
+    if (b.hasAttribute("data-oferta-fechar")){ fecharOferta(j); return true; }
+    if (b.dataset.ofertaComprar){
+      var pid = b.dataset.ofertaComprar; fecharOferta(j, true); abaAtual[j.id] = "mais"; telaJob(j, 0);
+      var bc = pagina.querySelector('[data-comprar="' + pid + '"]'); if (bc){ bc.scrollIntoView({ block: "center" }); bc.click(); }
+      return true;
+    }
+    var box = b.closest(".rq");
+    if (b.hasAttribute("data-cena-com")){ var ln = b.closest("[data-cena]"); if (!PREVIA && box) abrirFormRq(box, "com", ln.dataset.cena, ln); return true; }
     if (b.hasAttribute("data-rq-com")){ if (!PREVIA) abrirFormRq(box, "com", ""); return true; }
     if (b.hasAttribute("data-rq-apr")){ if (!PREVIA) abrirFormRq(box, "apr", ""); return true; }
-    if (b.hasAttribute("data-cancelar-rq")){ box.querySelector("[data-form-rq]").hidden = true; box.querySelector("[data-acoes-rq]").hidden = false; return true; }
+    if (b.hasAttribute("data-cancelar-rq")){ box.querySelector("[data-form-rq]").hidden = true; box.querySelector("[data-acoes-rq]").hidden = false; box.querySelectorAll(".editando").forEach(function(x){ x.classList.remove("editando"); }); return true; }
     var env = j.envios.filter(function(e){ return e.tipo === "roteiro" && e.atual; })[0];
     if (b.hasAttribute("data-enviar-rq")){
       var f = box.querySelector("[data-form-rq]"), n = box.dataset.rq, nome = f.querySelector('input[type=text]').value.trim(), er = f.querySelector("[data-erro]");
@@ -506,14 +608,21 @@
     return false;
   }
   function alertaInline(b, msg){ var p = document.createElement("p"); p.className = "erro"; p.textContent = msg; b.insertAdjacentElement("afterend", p); }
-  function abrirFormRq(box, modo, trecho){
+  // o mesmo formulário vai para baixo da cena (ajuste daquela parte) ou fica no fim (comentário geral / aprovar)
+  function fecharVideo(){ var hj = hashJob(); history.replaceState(null, "", location.pathname + location.search + "#p=" + encodeURIComponent(hj.job)); desenhar(); }
+  function fecharOferta(j, semDesenhar){ ofertaJob = ""; try{ localStorage.setItem(chaveOferta(j), "1"); }catch(e){} if (!semDesenhar) desenhar(); }
+  function abrirFormRq(box, modo, trecho, onde){
     var f = box.querySelector("[data-form-rq]"); if (!f) return;
+    var fim = box.querySelector("[data-final-rq]"), ac = box.querySelector("[data-acoes-rq]");
+    if (onde) onde.appendChild(f); else if (fim && ac) fim.insertBefore(f, ac);
+    box.querySelectorAll(".rq-cena.editando,.rq-linha-g.editando").forEach(function(x){ x.classList.remove("editando"); });
+    if (onde) onde.classList.add("editando");
     f.dataset.modo = modo; f.dataset.trecho = trecho || "";
-    f.querySelector("[data-ft]").textContent = modo === "com" ? "Comentar ou sugerir mudança" : "Confirmar aprovação deste roteiro";
-    var ts = f.querySelector("[data-trecho-sel]"); ts.hidden = !trecho; ts.textContent = trecho ? "“" + trecho + "”" : "";
+    f.querySelector("[data-ft]").textContent = modo === "com" ? (trecho ? "Pedir ajuste: " + trecho : "Comentário geral") : "Confirmar aprovação deste roteiro";
+    var ts = f.querySelector("[data-trecho-sel]"); ts.hidden = true;
     f.querySelector("[data-campo-com]").hidden = modo !== "com";
     f.querySelector("[data-enviar-rq]").textContent = modo === "com" ? "Enviar comentário" : "Aprovar roteiro";
-    f.querySelector("[data-erro]").hidden = true; f.hidden = false; box.querySelector("[data-acoes-rq]").hidden = true;
+    f.querySelector("[data-erro]").hidden = true; f.hidden = false; if (ac) ac.hidden = !!(modo === "apr" || !onde);
     f.scrollIntoView({ behavior: "smooth", block: "nearest" });
     if (modo === "com") f.querySelector("[data-com]").focus();
   }
@@ -547,13 +656,11 @@
     if (b.id === "b-sair"){ var g0 = ler(); if (!M && g0 && g0.m) M = g0.m; chamar({ acao: "sair" }).catch(function(){}); gravar(null); dados = null; history.replaceState(null, "", location.pathname + (M ? "?m=" + encodeURIComponent(M) : "")); telaLogin(); return; }
     if (b.dataset.job){ location.hash = "p=" + encodeURIComponent(b.dataset.job); return; }
     if (b.hasAttribute("data-voltar")){ location.hash = ""; return; }
-    // miniatura: abre (ou fecha) o vídeo embaixo, sem rolar a página para o topo
+    // assistir: abre o player por cima da página (sem rolar); fechar volta para a grade
     if (b.dataset.entrega || b.hasAttribute("data-fechar")){
-      var hj = hashJob(), abrir = b.dataset.entrega && Number(b.dataset.entrega) !== hj.e ? b.dataset.entrega : "";
+      var hj = hashJob(), abrir = b.dataset.entrega || "";
       history.replaceState(null, "", location.pathname + location.search + "#p=" + encodeURIComponent(hj.job) + (abrir ? "&e=" + abrir : ""));
       desenhar();
-      var alvo = document.querySelector(".entrega") || document.querySelector(".videos");
-      if (alvo) alvo.scrollIntoView({ behavior: "smooth", block: "start" });
       return;
     }
     var sec = b.closest("[data-envio]"); if (!sec) return;
@@ -584,6 +691,8 @@
         ocupado = false;
         if (r.sair){ gravar(null); telaLogin(r.error); return; }
         if (r.error && !r.versaoNova){ erro.textContent = r.error; erro.hidden = false; b.disabled = false; b.textContent = TEXTOS[tipo][2]; return; }
+        // aprovou: fecha o player e mostra os pacotes extras (se a Mari cadastrou)
+        if (tipo === "aprovado"){ ofertaJob = job; history.replaceState(null, "", location.pathname + location.search + "#p=" + encodeURIComponent(job)); }
         carregar();
       }).catch(function(){ ocupado = false; erro.textContent = "Sem conexão. Tente de novo."; erro.hidden = false; b.disabled = false; b.textContent = TEXTOS[tipo][2]; });
     }
@@ -592,6 +701,11 @@
   pagina.addEventListener("focusin", function(ev){
     var t = ev.target; if (!t.id || t.id.indexOf("nome") !== 0 || t.value) return;
     try{ t.value = localStorage.getItem("mbPortalNome") || ""; }catch(e){}
+  });
+  document.addEventListener("keydown", function(ev){
+    if (ev.key !== "Escape" || !dados) return;
+    var j = (dados.jobs || []).filter(function(x){ return x.id === hashJob().job; })[0]; if (!j) return;
+    if (document.querySelector('[data-fundo="oferta"]')) fecharOferta(j); else if (hashJob().e) fecharVideo();
   });
   window.addEventListener("hashchange", function(){ if (dados){ desenhar(); window.scrollTo(0, 0); } });
 
@@ -603,7 +717,7 @@
     }).catch(function(){ pagina.innerHTML = topo + '<p class="cartao">Sem conexão. Atualize a página para tentar de novo.</p>'; });
   }
   // volta para a tela: busca de novo (a Mari pode ter mandado versão nova)
-  document.addEventListener("visibilitychange", function(){ if (document.visibilityState === "visible" && dados && !ocupado && !document.querySelector("[data-form]:not([hidden])")) carregar(); });
+  document.addEventListener("visibilitychange", function(){ if (document.visibilityState === "visible" && dados && !ocupado && !document.querySelector("[data-form]:not([hidden]),[data-form-rq]:not([hidden]),.pv-fundo,[data-form-dia]")) carregar(); });
 
   if (PREVIA || ler()) carregar(); else telaLogin();
 })();
