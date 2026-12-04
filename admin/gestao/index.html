@@ -1466,6 +1466,30 @@
   .job-form-identificacao input,.job-form-identificacao select,.job-form-modal .field input,.job-form-modal .field select,.job-form-modal .esc-prazo input{min-height:42px;border:1px solid #e7dbcf;border-radius:11px;background:#fcfaf7;padding:9px 12px;color:#49372b;font:inherit;font-size:13.5px;}
   .job-form-identificacao input:focus,.job-form-identificacao select:focus,.job-form-modal .field input:focus,.job-form-modal .field select:focus,.job-form-modal .esc-prazo input:focus{outline:none;border-color:#b78365;box-shadow:0 0 0 3px rgba(183,131,101,.13);}
   .job-form-identificacao .job-linha3{grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1.25fr);gap:14px;margin-top:2px;}
+  /* abas do formulário de UGC / Publi (dez/2026) */
+  .job-form-identificacao .job-linha3.job-linha2{grid-template-columns:minmax(0,1fr) minmax(0,1fr);}
+  .job-resumo{position:sticky;top:52px;z-index:11;margin:-6px -4px 0;padding:6px 4px 0;background:rgba(255,253,249,.97);backdrop-filter:blur(10px);display:flex;flex-direction:column;gap:10px;}
+  .job-resumo-linha{display:flex;align-items:center;flex-wrap:wrap;gap:6px 12px;font-size:13.5px;color:#6e5646;}
+  .job-resumo-marca{font-size:15.5px;color:#3d2b20;}
+  .job-resumo-chip{padding:2px 9px;border-radius:999px;background:#f5e9de;color:#8e5d43;font-size:12px;font-weight:600;}
+  .job-resumo-info{display:inline-flex;align-items:center;gap:4px;}
+  .job-resumo-info.atrasado{color:#c5533f;font-weight:600;}
+  .job-resumo-status{margin-left:auto;}
+  .job-resumo-status select{min-height:34px;border:1px solid #e7dbcf;border-radius:999px;background:#fcfaf7;padding:5px 30px 5px 12px;color:#49372b;font:inherit;font-size:13px;font-weight:600;}
+  .job-abas{display:flex;gap:4px;border-bottom:1px solid rgba(107,74,53,.12);overflow-x:auto;scrollbar-width:none;}
+  .job-abas::-webkit-scrollbar{display:none;}
+  .job-aba{display:inline-flex;align-items:center;gap:6px;white-space:nowrap;border:0;background:none;padding:9px 12px 10px;font:inherit;font-size:13.5px;font-weight:600;color:#8a7262;cursor:pointer;border-bottom:2px solid transparent;margin-bottom:-1px;}
+  .job-aba:hover{color:#5a4030;}
+  .job-aba.on{color:#6b4a35;border-bottom-color:#a87058;}
+  .job-aba-ok{font-size:11px;color:#4f7a54;}
+  .job-aba-pend{width:7px;height:7px;border-radius:50%;background:#d9a441;display:inline-block;}
+  .job-form-modal .dica{cursor:help;color:#a87058;font-size:12.5px;font-weight:500;white-space:nowrap;}
+  .esc-add{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:8px;}
+  .job-brief-extra{margin-top:14px;padding-top:14px;border-top:1px solid rgba(107,74,53,.12);display:flex;flex-direction:column;gap:10px;}
+  /* mesmos rótulos em todo o formulário (antes a "Página da marca" tinha letra maior e sem negrito) */
+  .job-form-modal label.field{display:flex;flex-direction:column;gap:6px;color:#755d4d;font-size:12.5px;font-weight:600;}
+  .job-form-modal label.field textarea{font-weight:400;font-size:13.5px;}
+  @media (max-width:700px){ .job-resumo{top:0;} .job-resumo-status{margin-left:0;width:100%;} .job-resumo-status select{width:100%;} .job-form-identificacao .job-linha3.job-linha2{grid-template-columns:1fr 1fr;} }
   .job-form-identificacao .job-linha3 .field{margin-bottom:0;}
   .job-form-identificacao .job-linha3 .icon-btn{width:42px;height:42px;border:1px solid #e7dbcf;border-radius:11px;background:#fcfaf7;}
   .job-form-identificacao .field:nth-of-type(3)>div{display:flex;gap:10px;}
@@ -5456,7 +5480,7 @@ function AprovacaoJob({f, setF}){
       </div>
       {rot && rot.situacao!=="enviado" && (rot.texto || rot.gancho) && <div style={{fontSize:13.5, background:"#f6efe6", borderRadius:10, padding:"9px 11px", whiteSpace:"pre-wrap"}}><b>{rot.por||"Marca"}:</b> {[rot.gancho?("Gancho escolhido: "+rot.gancho):"", rot.texto].filter(Boolean).join("\n")}</div>}
       <Field label="Link do roteiro para a marca (página do Google Doc)"><input value={f.docAba||""} onChange={e=>{ const v = abaDoLinkDoc(e.target.value); setF(p=>({...p, docAba:v})); }} onBlur={salvarAba} placeholder="Cole o link ...exec?r=NOME ou só o nome da aba (ex.: OCA FRIDAY - 02 BF)"/></Field>
-      <div style={{fontSize:12.5, color:"var(--graphite-soft)", marginTop:-4}}>A marca lê, comenta e aprova o roteiro por essa página. Na Área do cliente aparece só o botão "Abrir o roteiro", sem o texto dentro.</div>
+      <div style={{fontSize:12.5, color:"var(--graphite-soft)", marginTop:-4}}>Opcional. <span className="dica" title={'A marca lê, comenta e aprova o roteiro por essa página. Na Área do cliente aparece só o botão "Abrir o roteiro", sem o texto dentro.'}>ⓘ Como funciona</span></div>
       {!docAba && <Field label="Produto (aparece para a marca)"><input value={f.produto||""} onChange={e=>{ const v = e.target.value; setF(p=>({...p, produto:v})); }} placeholder="Ex.: Kit Zip Vácuo"/></Field>}
       {docAba && <>
         <div className="apv-link">{apvLinkDoc(docAba)}</div>
@@ -5480,7 +5504,7 @@ function AprovacaoJob({f, setF}){
       {erro && <div className="apv-erro">{erro}</div>}
       {pasta && <div style={{fontSize:13, background:"#e4eee2", color:"#3f6644", borderRadius:10, padding:"8px 11px"}}>Este job aparece na Área do cliente da {pasta.marca}{pasta.ativo?"":" (acesso desligado)"}. A marca aprova por lá, com o link e a senha dela.</div>}
       {docAba && <div style={{fontSize:13, color:"var(--graphite-soft)"}}>O roteiro fica no Google Doc. Quando a marca comentar ou aprovar pelo link, o status muda aqui sozinho e chega notificação no seu celular.</div>}
-      {!docAba && !ap.token && <div style={{fontSize:13, color:"var(--graphite-soft)"}}>Ao enviar, o painel guarda esta versão do roteiro, cria o link exclusivo deste job e muda o status para Aprovação de Roteiro. Você copia o link e manda para a marca.</div>}
+      {!docAba && !ap.token && <div style={{fontSize:12.5, color:"var(--graphite-soft)"}}><span className="dica" title="Ao enviar, o painel guarda esta versão do roteiro, cria o link exclusivo deste job e muda o status para Aprovação de Roteiro. Você copia o link e manda para a marca.">ⓘ O que acontece ao enviar</span></div>}
       {linhas.length>0 && <div className="apv-hist">{linhas.map((l,i)=><div key={i}><time>{apvQuando(l.em)}</time><span>{l.texto}{l.cita ? <q>{l.cita}</q> : null}</span></div>)}</div>}
     </div>
   );
@@ -5531,10 +5555,11 @@ function ImportarRoteiroJob({f, setF, state}){
           <button type="button" className="btn btn-ghost btn-sm" onClick={async ()=>{ if(await painelDialogo.confirmar("Tirar o roteiro deste job? Se ele veio de Meus roteiros ou do Google Docs, continua salvo lá.", { ok: "Tirar" })) setF(p=>({...p, roteiroConteudo:"", roteiroTitulo:"", roteiroId:"", roteirosIds:[], roteiroBase:"", roteiroDoc:"", roteiroStatus:"Em criação"})); }}>Remover</button>
         </div>
       ) : null}
-      {!f.roteiroDoc && <textarea className="brief-texto" value={f.roteiroConteudo||""} onChange={e=>{ const v=e.target.value; setF(p=>({...vincularIdRoteiroJob(p), roteiroConteudo:v, roteiroStatus: v.trim() ? (p.roteiroStatus==="Em criação" ? "Pronto" : p.roteiroStatus) : "Em criação"})); }} placeholder="Escreva ou cole o roteiro aqui, ou importe do Google Docs ou de Meus roteiros..."/>}
-      <div style={{display:"flex", gap:8, flexWrap:"wrap"}}>
-        <button type="button" className={"btn btn-sm "+(modo==="docs"?"btn-primary":"btn-ghost")} onClick={()=>{ setModo(modo==="docs"?"":"docs"); setErro(""); }}><Icon name="upload_file" size={15}/>{f.roteiroConteudo?"Trocar: ":""}Importar do Google Docs</button>
-        <button type="button" className={"btn btn-sm "+(modo==="aba"?"btn-primary":"btn-ghost")} onClick={()=>{ setModo(modo==="aba"?"":"aba"); setErro(""); }}><Icon name="description" size={15}/>{f.roteiroConteudo?"Trocar: ":""}Importar da aba Roteiros</button>
+      {!f.roteiroDoc && <textarea className="brief-texto" value={f.roteiroConteudo||""} onChange={e=>{ const v=e.target.value; setF(p=>({...vincularIdRoteiroJob(p), roteiroConteudo:v, roteiroStatus: v.trim() ? (p.roteiroStatus==="Em criação" ? "Pronto" : p.roteiroStatus) : "Em criação"})); }} placeholder="Escreva ou cole o roteiro aqui"/>}
+      <div style={{display:"flex", gap:8, flexWrap:"wrap", alignItems:"center"}}>
+        <span style={{fontSize:12.5, color:"var(--graphite-soft)"}}>{f.roteiroConteudo?"Trocar por um de:":"Ou trazer de:"}</span>
+        <button type="button" className={"btn btn-sm "+(modo==="docs"?"btn-primary":"btn-ghost")} onClick={()=>{ setModo(modo==="docs"?"":"docs"); setErro(""); }}><Icon name="upload_file" size={15}/>Outro Google Docs</button>
+        <button type="button" className={"btn btn-sm "+(modo==="aba"?"btn-primary":"btn-ghost")} onClick={()=>{ setModo(modo==="aba"?"":"aba"); setErro(""); }}><Icon name="description" size={15}/>Meus roteiros</button>
       </div>
       {modo==="docs" && (
         <div style={{marginTop:12}}>
@@ -5708,6 +5733,45 @@ const SECOES_JOB = {
   observacoes:{titulo:"Observações", icone:"notes"},
   trafego:{titulo:"Direitos de uso (tráfego pago)", icone:"campaign"}
 };
+// abas do formulário (dez/2026, pedido da Mari: "cheio de informação, eu me perco"): uma aba por momento do job
+const ABAS_JOB = [
+  {k:"job", nome:"Job", icone:"work"},
+  {k:"briefing", nome:"Briefing", icone:"description"},
+  {k:"roteiro", nome:"Roteiro", icone:"edit_note"},
+  {k:"videos", nome:"Vídeos", icone:"movie"},
+  {k:"cliente", nome:"Área do cliente", icone:"storefront"}
+];
+const ABA_DA_SECAO_JOB = {pagamento:"job", briefing:"briefing", observacoes:"briefing", trafego:"briefing", roteiro:"roteiro", materiais:"videos"};
+function abaInicialJob(j){
+  const st = String((j && j.status) || "").toLowerCase();
+  if(!j || !j.marca) return "job";
+  if(/aguardando briefing/.test(st)) return "briefing";
+  if(/roteiriza|aprova[çc][ãa]o de roteiro/.test(st)) return "roteiro";
+  if(/grava|edi[çc][ãa]o|conte[úu]do entregue|aprova[çc][ãa]o do conte|refa[çc]/.test(st)) return "videos";
+  return "job";
+}
+// próximo prazo das entregas ainda abertas (o atrasado mais antigo vem primeiro)
+function proximoPrazoDoJob(f){
+  const hoje = new Date().toISOString().slice(0,10), lista = [];
+  itensDoJobTodos(f).forEach(([i,t])=>{
+    if(i.concluido) return;
+    if(i.prazoRoteiro && t!=="fotos") lista.push({data:i.prazoRoteiro, rotulo:"Roteiro"});
+    if(i.prazoConteudo && !i.semAprovacao) lista.push({data:i.prazoConteudo, rotulo:"Aprovação"});
+    if(i.dataEntrega) lista.push({data:i.dataEntrega, rotulo:"Entrega"});
+    if(i.prazoPostagem) lista.push({data:i.prazoPostagem, rotulo:"Postagem"});
+  });
+  if(!lista.length) return null;
+  lista.sort((a,b)=>a.data<b.data?-1:a.data>b.data?1:0);
+  const x = lista[0];
+  return {...x, atrasado: x.data < hoje};
+}
+// bolinha na aba quando tem algo pendente ou já preenchido
+function selosAbaJob(f, k){
+  if(k==="briefing") return ((f.briefing||"").trim() || (f.briefingArquivos||[]).length) ? <span className="job-aba-ok" title="Briefing preenchido">✓</span> : null;
+  if(k==="roteiro"){ const r = (f.aprovacao||{}).roteiro; if(r && r.situacao==="aprovado") return <span className="job-aba-ok" title="Roteiro aprovado">✓</span>; if(r && r.situacao==="enviado") return <span className="job-aba-pend" title="Com a marca"></span>; return f.roteiroConteudo ? <span className="job-aba-ok">✓</span> : null; }
+  if(k==="cliente") return f.areaCliente ? <span className="job-aba-ok" title="Área do cliente ligada">✓</span> : null;
+  return null;
+}
 const LAYOUT_JOB_VERSAO = 2;
 function layoutJob(l){
   l = l || {};
@@ -5814,6 +5878,8 @@ function EscopoJob({f, setF}){
     });
   }
   const temItens = itensDoJobTodos(f).length > 0;
+  const [addAberto,setAddAberto] = useState(false);
+  const usados = FORMATOS_ESCOPO.filter(fm=>c[fm.k]), livres = FORMATOS_ESCOPO.filter(fm=>!c[fm.k]);
   const sem = valorComum(f, "semAprovacao").v;
   const campoData = (campo, rotulo) => { const {v, misto} = valorComum(f, campo); return (
     <label className="esc-prazo" key={campo}>{rotulo}
@@ -5826,7 +5892,7 @@ function EscopoJob({f, setF}){
         <button type="button" className="esc-min" title={escFechado?"Maximizar":"Minimizar"} aria-label={escFechado?"Maximizar":"Minimizar"}><Icon name={escFechado?"expand_more":"expand_less"} size={20}/></button></div>
       {!escFechado && <>
       <div className="esc-grade">
-        {FORMATOS_ESCOPO.map(fm=>(
+        {(temItens ? usados : FORMATOS_ESCOPO).map(fm=>(
           <div key={fm.k} className={"esc-item"+(c[fm.k]?" on":"")}>
             <span className="esc-nome"><Icon name={fm.icone} size={16}/>{fm.nome}</span>
             <div className="ent-qtd" aria-label={"Quantidade de "+fm.nome}>
@@ -5838,6 +5904,11 @@ function EscopoJob({f, setF}){
           </div>
         ))}
       </div>
+      {temItens && livres.length>0 && <div className="esc-add">
+        {!addAberto ? <button type="button" className="btn btn-ghost btn-sm" onClick={()=>setAddAberto(true)}><Icon name="add" size={14}/>Entregável</button>
+        : <>{livres.map(fm=><button key={fm.k} type="button" className="btn btn-ghost btn-sm" onClick={()=>{ mudarQtd(fm.k, 1); setAddAberto(false); }}><Icon name={fm.icone} size={14}/>{fm.nome}</button>)}
+          <button type="button" className="icon-btn" title="Fechar" onClick={()=>setAddAberto(false)}><Icon name="close" size={15}/></button></>}
+      </div>}
       <div className="esc-prazos">
         {campoData("prazoRoteiro", "Prazo para envio do roteiro")}
         <label className="esc-prazo">Prazo para envio do conteúdo para aprovação
@@ -6033,6 +6104,8 @@ function JobModal({onClose, onSave, onAutosave, initial, state, updateState}){
   const [nichoModal,setNichoModal] = useState(false);
   const [savedTick,setSavedTick] = useState(false);
   const [briefGrande,setBriefGrande] = useState(false);
+  // abas do formulário (dez/2026): abre na aba do momento do job
+  const [aba,setAba] = useState(()=>abaInicialJob(initial));
   const [buscandoCnpj,setBuscandoCnpj] = useState(false);
   const [avisoCnpj,setAvisoCnpj] = useState("");
   const set=(k,v)=>setF(p=>({...p,[k]:v}));
@@ -6068,7 +6141,7 @@ function JobModal({onClose, onSave, onAutosave, initial, state, updateState}){
   const layout = layoutJob(state.jobLayout);
   function mudarLayout(fn){ updateState(s=>({...s, jobLayout: fn(layoutJob(s.jobLayout))})); }
   const secaoVisivel = (id) => !layout.ocultas.includes(id) && !(id==="pagamento" && f.tipoJob==="Permuta");
-  const secoesVisiveis = layout.ordem.filter(id=>secaoVisivel(id));
+  const secoesVisiveis = layout.ordem.filter(id=>secaoVisivel(id) && ABA_DA_SECAO_JOB[id]===aba);
   const arrSecoes = useArrastar((de, para)=>{
     const nova = moverNaLista(secoesVisiveis, de, para);
     mudarLayout(l=>({...l, ordem:[...nova, ...l.ordem.filter(id=>!nova.includes(id))]}));
@@ -6139,10 +6212,37 @@ function JobModal({onClose, onSave, onAutosave, initial, state, updateState}){
   return (
     <Modal title={<span style={{display:"flex", alignItems:"center", gap:10}}>{initial? "Editar UGC / Publi" : "Novo UGC / Publi"}{savedTick && <span style={{fontSize:12.5, fontWeight:600, color:"var(--moss)", display:"flex", alignItems:"center", gap:3}}><Icon name="cloud_done" size={14}/>Salvo</span>}</span>} onClose={onClose} largo classe="job-form-modal" lembrete={f.id ? {tipo:"job", id:String(f.id), titulo:[f.marca, f.categoria].filter(Boolean).join(" · ") || "UGC / Publi"} : null}>
       <div className="job-form-body">
+        <div className="job-resumo">
+          <div className="job-resumo-linha">
+            <strong className="job-resumo-marca">{f.marca || "Sem marca"}</strong>
+            {f.categoria && <span className="job-resumo-chip">{f.categoria}</span>}
+            {resumoEntregas(f) && <span className="job-resumo-info">{resumoEntregas(f)}</span>}
+            {f.tipoJob==="Permuta" ? <span className="job-resumo-info">Permuta</span> : (Number(f.valor)>0 && <span className="job-resumo-info">{fmtMoneyCur(f.valor, f.moeda)}</span>)}
+            {(()=>{ const pz = proximoPrazoDoJob(f); return pz ? <span className={"job-resumo-info"+(pz.atrasado?" atrasado":"")}><Icon name="event" size={14}/>{pz.rotulo} {fmtDataBR(pz.data)}{pz.atrasado?" (atrasado)":""}</span> : null; })()}
+            <label className="job-resumo-status" title="Status do job">
+              <select value={f.status} onChange={async e=>{
+                const v = e.target.value;
+                if(v!=="__novo"){ setF(p=>pagamentoPeloStatus(itensNoStatusDoJob({...p, status:v}, v))); return; }
+                const nome = ((await painelDialogo.texto("Nome do novo status:", ""))||"").trim();
+                if(!nome) return;
+                if(!statusDoJobLista(state).includes(nome)) updateState(s=>({...s, statusJobExtras:[...(s.statusJobExtras||[]), nome]}));
+                set("status", nome);
+              }}>
+                {statusDoJobLista(state, f.status).map(p=><option key={p}>{p}</option>)}
+                <option value="__novo">+ Adicionar outro status</option>
+              </select>
+            </label>
+          </div>
+          <div className="job-abas" role="tablist">
+            {ABAS_JOB.map(a=><button key={a.k} type="button" role="tab" aria-selected={aba===a.k} className={"job-aba"+(aba===a.k?" on":"")} onClick={()=>setAba(a.k)}>
+              <Icon name={a.icone} size={16}/>{a.nome}{selosAbaJob(f, a.k)}
+            </button>)}
+          </div>
+        </div>
+        {aba==="job" && <>
         <section className="job-form-section job-form-identificacao">
-          <div className="job-form-section-heading"><span className="job-form-index">01</span><div><strong>Identificação</strong><small>Marca, modalidade e classificação do trabalho</small></div></div>
+          <div className="job-form-section-heading"><div><strong>Dados do job</strong></div></div>
           <Field label="Marca"><input value={f.marca} onChange={e=>set("marca",e.target.value)} placeholder="Nome da marca"/></Field>
-          <AreaClienteJob f={f} setF={setF}/>
           <CaixaMin chave="origemFechamento" titulo="Origem do fechamento" resumo={({plataforma:"Plataforma",painel:"Painel de marcas",direto:"Direto com a marca"})[f.origemFechamento]||""}>
           <div className="job-origem-fechamento">
             <Field label="Como essa ação foi fechada?">
@@ -6213,7 +6313,7 @@ function JobModal({onClose, onSave, onAutosave, initial, state, updateState}){
           ))}
         </div>
       </Field>
-          <div className="job-linha3">
+          <div className="job-linha3 job-linha2">
         <Field label="Tipo de job">
           <select value={f.tipoJob} onChange={e=>set("tipoJob",e.target.value)}>
             <option>Pago</option><option>Permuta</option>
@@ -6228,25 +6328,18 @@ function JobModal({onClose, onSave, onAutosave, initial, state, updateState}){
             <button type="button" className="icon-btn" title="Editar nichos" onClick={()=>setNichoModal(true)}><Icon name="tune" size={16}/></button>
           </div>
         </Field>
-        <Field label="Status">
-          <select value={f.status} onChange={async e=>{
-            const v = e.target.value;
-            if(v!=="__novo"){ setF(p=>pagamentoPeloStatus(itensNoStatusDoJob({...p, status:v}, v))); return; }
-            const nome = ((await painelDialogo.texto("Nome do novo status:", ""))||"").trim();
-            if(!nome) return;
-            if(!statusDoJobLista(state).includes(nome)) updateState(s=>({...s, statusJobExtras:[...(s.statusJobExtras||[]), nome]}));
-            set("status", nome);
-          }}>
-            {statusDoJobLista(state, f.status).map(p=><option key={p}>{p}</option>)}
-            <option value="__novo">+ Adicionar outro status</option>
-          </select>
-        </Field>
       </div>
         </section>
         <section className="job-form-section job-form-escopo">
-          <div className="job-form-section-heading"><span className="job-form-index">02</span><div><strong>Escopo e cronograma</strong><small>Entregáveis contratados e prazos da campanha</small></div></div>
+          <div className="job-form-section-heading"><div><strong>Escopo e prazos</strong></div></div>
           <EscopoJob f={f} setF={setF}/>
         </section>
+        </>}
+        {aba==="cliente" && <section className="job-form-section">
+          <div className="job-form-section-heading"><div><strong>Área do cliente</strong><small>O que a marca vê na página dela</small></div></div>
+          <AreaClienteJob f={f} setF={setF}/>
+          <PaginaMarcaJob f={f} setF={setF} parte="cliente"/>
+        </section>}
 
       <div ref={arrSecoes.ref} className="job-form-sections">
       {secoesVisiveis.map((id, pos)=>(
@@ -6393,9 +6486,10 @@ function JobModal({onClose, onSave, onAutosave, initial, state, updateState}){
               </div>
             ))}
             <AnexoCampo rotulo="" pasta={`jobs/${f.id||"novos"}/briefing`} onEnviado={(a)=>setF(p=>({...p, briefingArquivos:[...(p.briefingArquivos||[]), a]}))}/>
+            <PaginaMarcaJob f={f} setF={setF} parte="briefing"/>
           </>}
-          {id==="roteiro" && <><RoteiroDoDocJob f={f} setF={setF}/><AprovacaoJob f={f} setF={setF}/><ImportarRoteiroJob f={f} setF={setF} state={state}/></>}
-          {id==="materiais" && <><AprovacaoVideoJob f={f} setF={setF}/><PaginaMarcaJob f={f} setF={setF}/></>}
+          {id==="roteiro" && <><ImportarRoteiroJob f={f} setF={setF} state={state}/><RoteiroDoDocJob f={f} setF={setF}/><AprovacaoJob f={f} setF={setF}/></>}
+          {id==="materiais" && <AprovacaoVideoJob f={f} setF={setF}/>}
           {id==="trafego" && <>
         <div className="row-item" style={{marginBottom: f.trafegoPago.ativo ? 12 : 0}}>
           <strong style={{fontSize:15}}>Adicionar tráfego pago (ads)</strong>
@@ -7299,7 +7393,7 @@ async function apvEnviarVideo(job, arquivo, obs, aoProgresso, titulo, substituir
   if(!PV) throw aviso("Abra o job pelo painel para enviar o vídeo.");
   if(!PV.ehVideo(arquivo)) throw aviso("Escolha um arquivo de vídeo (MP4 ou MOV).");
   const tit = String(titulo||"").trim().slice(0,200);
-  if(!tit) throw aviso("Diga qual vídeo é este (ex.: Vertical sem Black Friday) antes de enviar.");
+  if(!tit) throw aviso("Diga qual vídeo é este (ex.: Reels 1) antes de enviar.");
   const { data: ant } = await supabaseClient.from("aprovacao_envios").select("versao, titulo, situacao, enviado_em").eq("job_id", job.id).eq("tipo", "video").order("versao", {ascending:true});
   const daEntrega = (ant||[]).filter(e=>apvNormTitulo(e.titulo)===apvNormTitulo(tit) && !(substituir && e.versao===substituir.versao));
   const ult = daEntrega.slice(-1)[0];
@@ -7346,11 +7440,15 @@ async function apvEnviarAltaDepois(job, envio, arquivo, aoProgresso){
 function apvSugestoesEntrega(job, entregas){
   const nomes = (entregas||[]).map(x=>x.titulo);
   const NOMES_FMT = {vertical:"Vídeo vertical", horizontal:"Vídeo horizontal", reels:"Reels", tiktok:"TikTok", youtube:"YouTube", shorts:"Shorts"};
-  let cta = 0;
-  ((job.entregaveis||{}).videos||[]).forEach(it=>{
-    const fm = formatoDoItem(it, "videos");
-    if(fm==="cta"){ cta++; nomes.push("CTA extra "+cta); }
-    else if(NOMES_FMT[fm]){ nomes.push(NOMES_FMT[fm]+" sem Black Friday", NOMES_FMT[fm]+" com Black Friday", NOMES_FMT[fm]); }
+  // dez/2026: sem as variações "com/sem Black Friday" (pedido da Mari); com mais de um do mesmo formato, numera
+  const vids = ((job.entregaveis||{}).videos||[]).map(it=>formatoDoItem(it, "videos"));
+  const total = {}, conta = {};
+  vids.forEach(fm=>{ total[fm] = (total[fm]||0) + 1; });
+  vids.forEach(fm=>{
+    conta[fm] = (conta[fm]||0) + 1;
+    const nome = fm==="cta" ? "CTA extra" : NOMES_FMT[fm];
+    if(!nome) return;
+    nomes.push(fm==="cta" || total[fm]>1 ? nome+" "+conta[fm] : nome);
   });
   const vistos = new Set(); return nomes.filter(n=>{ const k = apvNormTitulo(n); if(!k || vistos.has(k)) return false; vistos.add(k); return true; });
 }
@@ -7373,27 +7471,29 @@ async function gravarExtraPortal(jobId, extra){
   // o dia escolhido pela marca fica (quem grava é a página dela)
   await supabaseClient.from("aprovacao_links").update({extra:{...extra, dataPostagem:ant.dataPostagem||"", dataPor:ant.dataPor||"", dataEm:ant.dataEm||""}}).eq("job_id", jobId);
 }
-function PaginaMarcaJob({f, setF}){
+function PaginaMarcaJob({f, setF, parte}){
   const [escolha,setEscolha] = useState(null);
   useEffect(()=>{ if(!f.id) return; supabaseClient.from("aprovacao_links").select("extra").eq("job_id", f.id).maybeSingle().then(({data})=>setEscolha(data&&data.extra&&data.extra.dataPostagem ? data.extra : null)); },[f.id]);
   const r = f.refsMarca || {}, ps = f.pacotesMarca || [];
   const setR = (k,v) => setF(p=>({...p, refsMarca:{...(p.refsMarca||{}), [k]:v}}));
   const setP = (i,k,v) => setF(p=>({...p, pacotesMarca:(p.pacotesMarca||[]).map((x,n)=>n===i?{...x,[k]:v}:x)}));
   const ta = {width:"100%", minHeight:64};
-  return (
-    <div style={{marginTop:16, paddingTop:14, borderTop:"1px solid rgba(107,74,53,.14)", display:"flex", flexDirection:"column", gap:10}}>
-      <strong>Página da marca (Área do cliente)</strong>
-      <span className="muted" style={{fontSize:12.5}}>Aparece na página que a marca abre. Logo vem da marca; o calendário de postagem só aparece em Publi.</span>
-      {escolha && <div style={{background:"#e4eee2", color:"#4f7a54", borderRadius:10, padding:"8px 12px", fontSize:13}}>A marca escolheu postar em <b>{escolha.dataPostagem.split("-").reverse().join("/")}</b>{escolha.dataPor?` (${escolha.dataPor})`:""}.</div>}
-      <label className="field">Observação principal do briefing<textarea style={ta} value={f.obsMarca||""} onChange={e=>setF(p=>({...p, obsMarca:e.target.value}))}/></label>
-      <label className="field">Legenda do post<textarea style={ta} value={f.legendaMarca||""} onChange={e=>setF(p=>({...p, legendaMarca:e.target.value}))}/></label>
+  if(parte==="briefing") return (
+    <div className="job-brief-extra">
+      <label className="field">Observação principal do briefing <span className="dica" title="A marca vê esta observação na página dela (Área do cliente).">ⓘ</span><textarea style={ta} value={f.obsMarca||""} onChange={e=>setF(p=>({...p, obsMarca:e.target.value}))}/></label>
       <label className="field">Referências (links ou imagens, um por linha)<textarea style={ta} value={r.links||""} onChange={e=>setR("links", e.target.value)}/></label>
       <div className="field-row">
         <label className="field">Pode falar (um por linha)<textarea style={ta} value={r.pode||""} onChange={e=>setR("pode", e.target.value)}/></label>
         <label className="field">Não pode falar (um por linha)<textarea style={ta} value={r.naoPode||""} onChange={e=>setR("naoPode", e.target.value)}/></label>
       </div>
-      <strong style={{marginTop:6}}>Mais conteúdos para vender</strong>
-      <span className="muted" style={{fontSize:12.5}}>Aparecem para a marca depois que ela aprova um vídeo. Ela paga pelo Pix e o link só abre depois que você confirmar em Aprovações.</span>
+    </div>
+  );
+  return (
+    <div style={{marginTop:12, display:"flex", flexDirection:"column", gap:10}}>
+      <span className="muted" style={{fontSize:12.5}}>A logo vem da marca; o calendário de postagem só aparece em Publi. Briefing, referências e o que pode ou não falar ficam na aba Briefing.</span>
+      {escolha && <div style={{background:"#e4eee2", color:"#4f7a54", borderRadius:10, padding:"8px 12px", fontSize:13}}>A marca escolheu postar em <b>{escolha.dataPostagem.split("-").reverse().join("/")}</b>{escolha.dataPor?` (${escolha.dataPor})`:""}.</div>}
+      <label className="field">Legenda do post<textarea style={ta} value={f.legendaMarca||""} onChange={e=>setF(p=>({...p, legendaMarca:e.target.value}))}/></label>
+      <strong style={{marginTop:6}}>Mais conteúdos para vender <span className="dica" title="Aparecem para a marca depois que ela aprova um vídeo. Ela paga pelo Pix e o link só abre depois que você confirmar em Aprovações.">ⓘ</span></strong>
       {ps.map((p,i)=>(
         <div key={p.id} style={{border:"1px solid rgba(107,74,53,.14)", borderRadius:12, padding:10, display:"flex", flexDirection:"column", gap:6}}>
           <div className="field-row">
@@ -7489,7 +7589,7 @@ function AprovacaoVideoJob({f, setF}){
   useEffect(()=>{ carregar(); const t = setInterval(()=>{ if(document.visibilityState==="visible") carregar(); }, 30000); return ()=>clearInterval(t); },[f.id]);
   function abrirEscolha(){
     setErro("");
-    if(!titulo.trim()){ setErro("Escreva qual vídeo é este (ex.: Vertical sem Black Friday) antes de escolher o arquivo."); campoTit.current && campoTit.current.focus(); return; }
+    if(!titulo.trim()){ setErro("Escreva qual vídeo é este (ex.: Reels 1) antes de escolher o arquivo."); campoTit.current && campoTit.current.focus(); return; }
     subRef.current = null;
     try{ const PV = window.parent.painelVideos; if(PV && PV.destravar) PV.destravar(); }catch(e){}
     inp.current && inp.current.click();
@@ -7610,7 +7710,7 @@ function AprovacaoVideoJob({f, setF}){
             </div>); })}</div>
         </div>); })}</div>}
       <div style={{borderTop:entregas.length?"1px solid var(--line, rgba(107,74,53,.16))":"0", paddingTop:entregas.length?10:0, display:"flex", flexDirection:"column", gap:8}}>
-        <Field label="Qual vídeo é este? (a marca vê este nome em cima da miniatura)"><input ref={campoTit} type="text" list={"apv-sug-"+f.id} value={titulo} onChange={e=>setTitulo(e.target.value)} placeholder="Ex.: Vertical sem Black Friday"/></Field>
+        <Field label="Qual vídeo é este? (a marca vê este nome em cima da miniatura)"><input ref={campoTit} type="text" list={"apv-sug-"+f.id} value={titulo} onChange={e=>setTitulo(e.target.value)} placeholder="Ex.: Reels 1"/></Field>
         <datalist id={"apv-sug-"+f.id}>{sugestoes.map(n=><option key={n} value={n}/>)}</datalist>
         {sugestoes.length>0 && <div style={{display:"flex", gap:6, flexWrap:"wrap"}}>{sugestoes.slice(0,8).map(n=><button key={n} type="button" className="btn btn-ghost btn-sm" onClick={()=>setTitulo(n)}>{n}</button>)}</div>}
         <Field label="Comentário para a marca (opcional; dá para mudar depois)"><textarea rows="3" value={obs} onChange={e=>setObs(e.target.value)} placeholder="Ex.: fiz algumas alterações nas cenas finais..."/></Field>
@@ -7630,7 +7730,7 @@ function AprovacaoVideoJob({f, setF}){
       {erro && <div className="apv-erro">{erro}</div>}
       {aviso && <div style={{fontSize:13, background:"#e4eee2", color:"#3f6644", borderRadius:10, padding:"8px 11px"}}>{aviso}</div>}
       {googleOk===false && <div style={{fontSize:13, background:"#f7ebcd", color:"#7a5a12", borderRadius:10, padding:"8px 11px"}}>A ligação com o Google está desligada: o vídeo vai para a marca com marca d'água, mas o original em alta não vai para o Drive. <button type="button" className="btn btn-ghost btn-sm" onClick={abrirAjustesGoogle}>Ligar com o Google</button></div>}
-      {!envios.length && <div style={{fontSize:13, color:"var(--graphite-soft)"}}>Cada vídeo do escopo é enviado com um nome (ex.: Vertical sem Black Friday, Vertical com Black Friday). A marca vê todos em miniatura, separados, e aprova um por um. Ela recebe uma cópia em 720p com a sua marca d'água no meio; o original, em alta, vai para o seu Drive (pasta {googleDoPainel() ? googleDoPainel().PASTA_MAE : "Vídeos UGC aprovação"} &gt; cliente) e só é liberado quando ela aprovar.</div>}
+      {!envios.length && <div style={{fontSize:12.5, color:"var(--graphite-soft)"}}>Cada vídeo vai com um nome e a marca aprova um por um. <span className="dica" title={"A marca recebe uma cópia em 720p com a sua marca d'água no meio. O original, em alta, vai para o seu Drive (pasta "+(googleDoPainel() ? googleDoPainel().PASTA_MAE : "Vídeos UGC aprovação")+" > cliente) e só é liberado quando ela aprovar."}>ⓘ Como funciona</span></div>}
     </div>
   );
 }
