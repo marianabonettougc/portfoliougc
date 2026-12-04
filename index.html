@@ -193,6 +193,7 @@
   .faixa-trilho ul{display:flex;gap:30px;list-style:none;margin:0;padding:6px 15px}
   .selo{position:relative;flex:0 0 auto;width:118px;height:118px}
   .selo img{width:100%;height:100%;object-fit:contain;border-radius:50%}
+  .selo img[src^="http"]{background:#fff;padding:14%;box-sizing:border-box}
   .verificado{position:absolute;right:4px;bottom:4px;width:30px;height:30px}
 
   /* =========================================================
@@ -223,6 +224,7 @@
   /* Logo da marca numa bolinha no topo do card */
   .video-logo{position:absolute;top:12px;left:12px;z-index:3;width:50px;height:50px;border-radius:50%;background:#fff;box-shadow:0 2px 10px rgba(0,0,0,.22);pointer-events:none}
   .video-logo img{width:100%;height:100%;border-radius:50%;object-fit:cover;display:block}
+  .video-logo img[src^="http"]{object-fit:contain;padding:6px;box-sizing:border-box}
   /* Nome da marca no topo, em etiqueta */
   .video-marca{position:absolute;top:12px;left:12px;z-index:3;padding:6px 12px;border-radius:999px;background:rgba(255,253,249,.92);color:var(--texto);font-size:.66rem;font-weight:600;letter-spacing:.12em;text-transform:uppercase;line-height:1;pointer-events:none;box-shadow:0 2px 8px rgba(0,0,0,.12)}
   /* Escurecido suave embaixo para o texto aparecer */
@@ -446,6 +448,7 @@
   .parceiros-casa svg{width:36px;height:36px;fill:#9d745e}
   .marcas-grade{display:grid;grid-template-columns:repeat(16,minmax(0,1fr));gap:16px 14px;list-style:none;margin:0 auto;padding:0;max-width:1180px}
   .marcas-grade img{width:100%;height:auto;aspect-ratio:1;border-radius:50%;display:block}
+  .marcas-grade img[src^="http"]{object-fit:contain;background:#fff;padding:16%;box-sizing:border-box}
   .parceiros-frase{margin:32px 0 0;text-align:center;font-family:"Poppins",sans-serif;font-weight:700;font-size:clamp(.95rem,1.5vw,1.4rem);letter-spacing:.01em;text-transform:uppercase;color:#fff}
 
   /* =========================================================
@@ -1116,6 +1119,7 @@ const marcas = [
   { nome: "Zinho",               logo: "logos/parceiros/zinho.webp" },
   // Logo SBP (GuilhermeLL, Wikimedia Commons, CC BY-SA 4.0)
   { nome: "SBP",                 logo: "https://upload.wikimedia.org/wikipedia/commons/c/c3/Logotipo_SBP.png" },
+  { nome: "Coza",                logo: "https://images.tcdn.com.br/files/1212588/themes/344/img/settings/Coza-Logo-novo.png" },
   { nome: "L'Oréal",            logo: "" },
   { nome: "Garnier",            logo: "" },
   { nome: "Tirolez",            logo: "" },
@@ -1191,12 +1195,14 @@ const nichos = ["Cabelo", "Autoestima | Beleza", "Moda", "Tech | Apps | Cursos",
 // link: se tiver link do YouTube, o card vira vídeo (abre no player do site). logo: bolinha da marca. formato: aparece embaixo do card.
 // ================================
 const trabalhos = [
-  // Casa e decoração: seleção atualizada com os 12 vídeos solicitados
+  // Casa e decoração: 13 vídeos, nesta ordem (pedido da Mari, 04/12/2026)
   { nicho: "Casa e decoração", titulo: "Colchão",                formato: "Problema x solução", marca: "Ortobom",      logo: "logos/parceiros/ortobom.webp",      link: "https://youtube.com/shorts/iFCHlL9I5jM" },
-  { nicho: "Casa e decoração", titulo: "Travesseiro",            formato: "Antes x depois", marca: "Ortobom",      logo: "logos/parceiros/ortobom.webp",      link: "https://youtube.com/shorts/TkVSD2o6ftw" },
-  { nicho: "Casa e decoração", titulo: "Proteção contra insetos", formato: "Demonstração + problema x solução", marca: "SBP", logo: "https://upload.wikimedia.org/wikipedia/commons/c/c3/Logotipo_SBP.png", link: "https://youtube.com/shorts/jIxlyq_Grb4" },
+  { nicho: "Casa e decoração", titulo: "Travesseiro",            formato: "Problema x solução", marca: "Ortobom",      logo: "logos/parceiros/ortobom.webp",      link: "https://youtube.com/shorts/TkVSD2o6ftw" },
+  { nicho: "Casa e decoração", titulo: "Proteção contra insetos", formato: "Problema x solução", marca: "SBP",         logo: "https://upload.wikimedia.org/wikipedia/commons/c/c3/Logotipo_SBP.png", link: "https://youtube.com/shorts/jIxlyq_Grb4" },
+  // Logo Coza: imagem oficial do site coza.com.br
+  { nicho: "Casa e decoração", titulo: "Saco a vácuo",           formato: "Problema x solução", marca: "Coza",         logo: "https://images.tcdn.com.br/files/1212588/themes/344/img/settings/Coza-Logo-novo.png", link: "https://youtube.com/shorts/g9LWKph4nRU" },
   { nicho: "Casa e decoração", titulo: "Sabão líquido",          formato: "Educacional",        marca: "Omo",          logo: "logos/parceiros/omo.webp",          link: "https://youtube.com/shorts/gv9PVkXk3nQ" },
-  { nicho: "Casa e decoração", titulo: "Lanchinhos",             formato: "Review + demonstração", marca: "Zinho",      logo: "logos/parceiros/zinho.webp",        link: "https://youtube.com/shorts/Ij4oiSEvM6Y" },
+  { nicho: "Casa e decoração", titulo: "Lanchinhos",             formato: "Storytelling",       marca: "Zinho",        logo: "logos/parceiros/zinho.webp",        link: "https://youtube.com/shorts/Ij4oiSEvM6Y" },
   { nicho: "Casa e decoração", titulo: "Robô aspirador",         formato: "Storytelling",       marca: "WAP",          logo: "logos/parceiros/wap.webp",          link: "https://youtube.com/shorts/biSgvk8Fd60" },
   { nicho: "Casa e decoração", titulo: "Triturador elétrico",    formato: "Problema x solução", marca: "Shopee",       logo: "logos/parceiros/shopee.webp",       link: "https://youtube.com/shorts/7WiVpAIXzrM" },
   { nicho: "Casa e decoração", titulo: "Mini máquina de bolo",   formato: "Problema x solução", marca: "Shopee",       logo: "logos/parceiros/shopee.webp",       link: "https://youtu.be/XyYvVPYbioY" },
@@ -1315,7 +1321,8 @@ const marcasGrade = [
   { nome: "Ortobom", logo: "logos/parceiros/ortobom.webp" },
   // Logo SBP (GuilhermeLL, Wikimedia Commons, CC BY-SA 4.0)
   { nome: "SBP", logo: "https://upload.wikimedia.org/wikipedia/commons/c/c3/Logotipo_SBP.png" },
-  { nome: "Zinho", logo: "logos/parceiros/zinho.webp" }
+  { nome: "Zinho", logo: "logos/parceiros/zinho.webp" },
+  { nome: "Coza", logo: "https://images.tcdn.com.br/files/1212588/themes/344/img/settings/Coza-Logo-novo.png" }
 ];
 
 // ================================
@@ -2409,7 +2416,7 @@ else registrarVisita(false);
     "Revenda Cacau Show": "Cacau Show reselling", "App de moeda digital": "Digital currency app", "Roupa infantil": "Kids' clothing", "Pomada infantil": "Baby ointment", "Brinquedo": "Toy",
     "Livros personalizados": "Personalized books", "Assinatura de suco": "Juice subscription", "Experiência pessoal": "Personal experience", "Óculos kids": "Kids' sunglasses",
     "Demonstração + dica": "Demo + tip", "Livro kids Black Friday": "Kids' book Black Friday", "Produto para cabelo": "Hair product", "Sabão líquido": "Liquid detergent", "Colchão": "Mattress", "Travesseiro": "Pillow", "Lanchinhos": "Snacks", "Perfume": "Perfume", "Antes x depois": "Before x after", "Preparo + degustação": "Prep + tasting", "Robô aspirador": "Robot vacuum",
-    "Triturador elétrico": "Electric chopper", "Mini máquina de bolo": "Mini cake maker", "Pote de armazenamento": "Storage container", "Mini liquidificador": "Mini blender", "Caixa de som": "Speaker",
+    "Triturador elétrico": "Electric chopper", "Mini máquina de bolo": "Mini cake maker", "Pote de armazenamento": "Storage container", "Mini liquidificador": "Mini blender", "Caixa de som": "Speaker", "Saco a vácuo": "Vacuum storage bag", "Proteção contra insetos": "Insect protection",
     "Sabão em pó": "Laundry powder", "Dia dos pais": "Father's Day", "Storytelling achadinhos": "Great-finds storytelling", "Ômega 3": "Omega 3", "Problema e humor": "Problem and humor",
     "Alimentação no inverno": "Winter nutrition",
     "Algumas marcas que já trabalhei": "Some brands I've worked with", "+80 parceiros já testaram e aprovaram meus conteúdos": "80+ partners have tested and approved my content",
