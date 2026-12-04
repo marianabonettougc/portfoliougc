@@ -16,10 +16,10 @@
   // O aplicativo só roda dentro do painel (cada página é uma aba). Aberto sozinho, volta para o painel.
   if (window.top === window.self) location.replace("../#dashboard");
 </script>
-<script src="../../js/banco.js?v=202612041800"></script>
-<script src="../../js/dialogos.js?v=202612041800"></script>
-<script src="../../js/metricool-ig.js?v=202612041800"></script>
-<script src="../../js/corretor.js?v=202612041800"></script>
+<script src="../../js/banco.js?v=202612041950"></script>
+<script src="../../js/dialogos.js?v=202612041950"></script>
+<script src="../../js/metricool-ig.js?v=202612041950"></script>
+<script src="../../js/corretor.js?v=202612041950"></script>
 <script>
   // Usa o mesmo banco e o mesmo login do painel (projeto Admin UGC)
   window.APP_CONFIG = { SUPABASE_URL: window.BANCO_URL, SUPABASE_ANON_KEY: window.BANCO_CHAVE };
@@ -1944,6 +1944,8 @@
   .ba-resumo{background:var(--mx);color:#fff;border-radius:16px;padding:16px 18px;}
   .ba-resumo .ba-rot{color:#f2d9b8;}
   .ba-resumo p{margin:0;font-size:16px;line-height:1.55;}
+  .ba-resumo ul{margin:0;padding-left:18px;display:flex;flex-direction:column;gap:6px;font-size:15.5px;line-height:1.5;}
+  .ba-bloco, .ba-resumo, .ba-chip{min-width:0;overflow-wrap:anywhere;word-break:break-word;}
   .ba-chips{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px;}
   .ba-chip{background:#f6efe6;border-radius:14px;padding:12px 14px;}
   .ba-chip b{font-size:15px;color:var(--mx);}
@@ -3173,17 +3175,92 @@ function imagemReduzida(fonte, max){
     ok(c.toDataURL("image/jpeg", 0.85)); }; img.onerror = () => falhou(new Error("Não consegui abrir essa imagem.")); img.src = fonte; });
 }
 const lerComoDataUrl = (arq) => new Promise((ok, falhou)=>{ const l = new FileReader(); l.onload = () => ok(l.result); l.onerror = falhou; l.readAsDataURL(arq); });
+// (dez/2026) o pdf.js entrega o texto em pedaços; antes cada pedaço ganhava um espaço e o briefing
+// chegava quebrado ("B R I E F I N G", "12 . 12", "compri # a", links partidos)
+// junta os pedaços de texto de uma página do pdf.js pela posição de cada pedaço
+function textoDaPaginaPdf(itens){
+  const linhas = []; let atual = [], ultY = null, ultFim = null;
+  const fecha = () => { if(atual.length) linhas.push(atual); atual = []; };
+  for(const it of itens){
+    const s = String(it.str||""); const t = it.transform||[1,0,0,1,0,0];
+    const fs = Math.hypot(t[2], t[3]) || it.height || 10, x = t[4], y = t[5], w = Number(it.width)||0;
+    if(s === "" ){ if(it.hasEOL){ fecha(); ultY = null; ultFim = null; } continue; }
+    if(ultY !== null && (Math.abs(y-ultY) > fs*0.45 || x < ultFim - fs*1.5)) fecha();
+    atual.push({s, x, fim: x + w, fs});
+    ultY = y; ultFim = x + w;
+    if(it.hasEOL){ fecha(); ultY = null; ultFim = null; }
+  }
+  fecha();
+  return linhas.map(ps => {
+    const cheios = ps.filter(p => p.s.trim());
+    const gaps = [];
+    for(let i=1;i<ps.length;i++) if(ps[i].s.trim() && ps[i-1].s.trim()) gaps.push(ps[i].x - ps[i-1].fim);
+    const umaLetra = cheios.filter(p => p.s.trim().length === 1).length;
+    const fsMed = cheios.length ? cheios.map(p=>p.fs).sort((a,b)=>a-b)[Math.floor(cheios.length/2)] : 10;
+    // letras espaçadas (cada letra é um pedaço): o espaço normal entre letras não é espaço entre palavras
+    const g = gaps.slice().sort((a,b)=>a-b), med = g.length ? g[Math.floor(g.length/2)] : 0;
+    const limite = (cheios.length >= 4 && umaLetra/cheios.length >= 0.6 ? Math.max(0, med) : 0) + fsMed*0.17;
+    let out = "";
+    ps.forEach((p, i) => {
+      if(i > 0){
+        const a = ps[i-1];
+        if(!/\s$/.test(out) && !/^\s/.test(p.s) && a.s.trim() && p.x - a.fim > limite) out += " ";
+      }
+      out += p.s;
+    });
+    return out.replace(/\s+/g, " ").trim();
+  }).filter(Boolean);
+}
+// conserta o texto tirado do PDF: ligadura "tt" que vira # ou !, números separados, links quebrados, linha repetida
+function limparTextoBriefing(texto){
+  let t = String(texto||"").replace(/\r/g, "").replace(/\u00a0/g, " ").replace(/[ \t]+/g, " ");
+  // ligadura tt de fontes como as do Canva: compri#a, le ! erings, h # ps
+  t = t.replace(/([A-Za-zÀ-ÿ])[#!]([a-zà-ÿ])/g, "$1tt$2").replace(/([A-Za-zÀ-ÿ]) [#!] ([a-zà-ÿ])/g, "$1tt$2");
+  // números e sinais com espaço no meio: 12 . 12, 09 / 12, 21 x, # 1 . 1, ( 1 )
+  for(let k=0;k<3;k++) t = t.replace(/(\d) ([.,:\/]) (?=\d)/g, "$1$2").replace(/(\d) ([.,\/])(?=\d)/g, "$1$2");
+  t = t.replace(/(\d) x\b/g, "$1x").replace(/# (\d)/g, "#$1").replace(/\( (\d+) \)/g, "($1)").replace(/(\d) \.(\s|$)/g, "$1.$2");
+  const URLISH = /^[\w\-.~\/?#=&%:+@]+$/, NO_FIM = /https?:\/\/[^ \n]*(?: [\w\-.~\/?#=&%:+@]+)*$/;
+  // link que continua na linha de baixo
+  const linhas = t.split("\n"), juntas = [];
+  for(let i=0;i<linhas.length;i++){
+    let l = linhas[i];
+    while(i+1 < linhas.length && NO_FIM.test(l)){
+      const prox = linhas[i+1].trim(), m = prox.match(/^[\w\-.~\/?#=&%:+@]+/);
+      if(!m) break;
+      const fimEspecial = /[-\/?=&_.]$/.test(l), urlish = /[\/?=&_#%]/.test(m[0]) || /\d/.test(m[0]);
+      if(!(fimEspecial || urlish)) break;
+      if(/^[A-ZÀ-Ú]?[a-zà-ú]{3,}$/.test(m[0]) && !/-$/.test(l)) break;
+      l = (/-$/.test(l) ? l.slice(0, -1) : l + " ") + prox;
+      i++;
+    }
+    juntas.push(l);
+  }
+  // dentro de link não existe espaço
+  const so = (x) => /^\d+$/.test(x || "");
+  t = juntas.join("\n").replace(/https?:\/\/[^\n]*/g, (m) => {
+    const p = m.split(" "); let url = p.shift(), i = 0;
+    while(i < p.length && URLISH.test(p[i]) && (/[\/?=&_#%.\-]/.test(p[i]) || /\d/.test(p[i]) || p[i].length <= 3 || so(p[i-1]) || (i === 0 && /\d$/.test(url)) || so(p[i+1]))) url += p[i++];
+    return [url, ...p.slice(i)].join(" ");
+  });
+  // mesma frase repetida na virada de página: fica só a completa
+  const sem = [];
+  t.split("\n").forEach((l) => {
+    const a = l.trim(); let k = sem.length - 1; while(k >= 0 && !sem[k].trim()) k--;
+    if(k >= 0 && sem[k].trim().length > 20 && a.startsWith(sem[k].trim())) sem.length = k;
+    sem.push(l);
+  });
+  return sem.join("\n").replace(/\n{3,}/g, "\n\n").trim();
+}
 async function briefingDoPdf(arq){
   await carregarScriptApp(PDFJS_APP);
   window.pdfjsLib.GlobalWorkerOptions.workerSrc = PDFJS_APP.replace("pdf.min.js", "pdf.worker.min.js");
   const doc = await window.pdfjsLib.getDocument({ data: await arq.arrayBuffer() }).promise;
   const total = Math.min(doc.numPages, 25); const textos = [];
   for(let i=1; i<=total; i++){
-    const pg = await doc.getPage(i); const linhas = []; let ultimoY = null, linha = "";
-    (await pg.getTextContent()).items.forEach(it=>{ const y = Math.round(it.transform[5]); if(ultimoY!==null && Math.abs(y-ultimoY)>3){ linhas.push(linha); linha = ""; } linha += (linha && !linha.endsWith(" ") ? " " : "") + it.str; ultimoY = y; });
-    linhas.push(linha); textos.push(linhas.map(l=>l.trim()).filter(Boolean).join("\n"));
+    const pg = await doc.getPage(i);
+    textos.push(textoDaPaginaPdf((await pg.getTextContent()).items).join("\n"));
   }
-  const texto = textos.join("\n\n").trim();
+  const texto = limparTextoBriefing(textos.join("\n\n"));
   // PDF escaneado (quase sem texto): as páginas vão como imagem para a IA ler
   if(texto.replace(/\s/g,"").length >= 60 * Math.min(total, 3)) return { texto, imagens: [], paginas: doc.numPages };
   const imagens = [];
@@ -3208,7 +3285,7 @@ async function lerBriefingAnexado(arquivos){
     } else if(/^image\//.test(arq.type) || /\.(png|jpe?g|webp|heic)$/i.test(nome)){
       imagens.push(await imagemReduzida(await lerComoDataUrl(arq), 1600)); nomes.push(nome);
     } else if(/^text\//.test(arq.type) || /\.(txt|md|csv|rtf)$/i.test(nome)){
-      textos.push(`[${nome}]\n${await arq.text()}`); nomes.push(nome);
+      textos.push(`[${nome}]\n${limparTextoBriefing(await arq.text())}`); nomes.push(nome);
     } else if(/\.(docx?|pages|odt)$/i.test(nome)){
       throw new Error(`"${nome}" é um arquivo do Word. Salve como PDF (Arquivo > Salvar como > PDF) ou copie e cole o texto.`);
     } else throw new Error(`Não sei ler "${nome}". Envie PDF, imagem (print) ou texto.`);
@@ -7689,10 +7766,19 @@ function BriefingAnaliseJob({f, setF}){
   async function analisar(arquivo){
     setErro("");
     try{
-      let d;
+      let d, limpo = null;
+      // texto que veio de um PDF anexado: lê o arquivo de novo (o texto antigo podia estar quebrado)
+      const atual = String(fRef.current.briefing||"").trim();
+      const pdfAnexo = !arquivo && (fRef.current.briefingArquivos||[]).find(x=>/\.pdf$/i.test(x.nome||"") && atual.startsWith(`[${x.nome}]`));
+      if(pdfAnexo){
+        setLendo(`Lendo ${pdfAnexo.nome}...`);
+        const { data: blob, error: eBaixar } = await supabaseClient.storage.from("anexos").download(pdfAnexo.caminho);
+        if(eBaixar || !blob) throw new Error("Não consegui abrir o PDF do briefing agora. Tente de novo.");
+        arquivo = new File([blob], pdfAnexo.nome, {type:"application/pdf"});
+      }
       if(arquivo){ setLendo(`Lendo ${arquivo.name}...`); d = await lerBriefingAnexado([arquivo]); }
       else {
-        const texto = String(fRef.current.briefing||"").trim();
+        const texto = limparTextoBriefing(atual); limpo = texto;
         if(texto.length < 40){ setErro("Cole o briefing ou anexe o arquivo primeiro."); return; }
         setLendo("Analisando o briefing...");
         const r = await supabaseClient.functions.invoke("ler-briefing", {body:{texto, imagens:[]}});
@@ -7703,7 +7789,7 @@ function BriefingAnaliseJob({f, setF}){
       }
       const campos = d.campos || {};
       setF(p=>({...p, ...camposMarcaDaAnalise(campos),
-        briefing: String(p.briefing||"").trim() ? p.briefing : (d.texto || p.briefing || ""),
+        briefing: (!String(p.briefing||"").trim() || (pdfAnexo && d.texto)) ? (d.texto || p.briefing || "") : (limpo && String(p.briefing||"").trim()===atual ? limpo : p.briefing),
         briefingAnalise: {campos, em: new Date().toISOString(), fonte: arquivo ? arquivo.name : "texto colado"}}));
     }catch(e){ setErro(String(e.message||e)); }
     setLendo("");
@@ -7718,7 +7804,7 @@ function BriefingAnaliseJob({f, setF}){
       </div>
       {erro && <div className="apv-erro">{erro}</div>}
       {temAlgo && <>
-        {c.resumo && <div className="ba-resumo"><span className="ba-rot">Resumo</span><p>{c.resumo}</p></div>}
+        {c.resumo && <div className="ba-resumo"><span className="ba-rot">Resumo</span>{(()=>{ const itens = String(c.resumo).split(/\n+|\s+-\s+(?=[A-ZÀ-Ú])/).map(x=>x.replace(/^\s*[-•*]\s*/,"").trim()).filter(Boolean); return itens.length>1 ? <ul>{itens.map((x,i)=><li key={i}>{x}</li>)}</ul> : <p>{itens[0]||c.resumo}</p>; })()}</div>}
         {(c.produto || c.objetivo || c.publico || c.tom) && <div className="ba-chips">
           {[["Produto",c.produto],["Objetivo",c.objetivo],["Público",c.publico],["Tom",c.tom]].filter(x=>x[1]).map(([r,v])=><div key={r} className="ba-chip"><span className="ba-rot">{r}</span><b>{v}</b></div>)}
         </div>}
@@ -7726,7 +7812,7 @@ function BriefingAnaliseJob({f, setF}){
           {BRIEF_BLOCOS.filter(([k])=>(c[k]||[]).length).map(([k,rot,ic])=>(
             <div key={k} className={"ba-bloco ba-"+k}><span className="ba-rot"><Icon name={ic} size={15}/>{rot}</span><ul>{c[k].map((x,i)=><li key={i}>{x}</li>)}</ul></div>
           ))}
-          {(c.entregaveis || c.prazos) && <div className="ba-bloco"><span className="ba-rot"><Icon name="event" size={15}/>Entregas e prazos do briefing</span><ul>{c.entregaveis && <li>{c.entregaveis}</li>}{c.prazos && <li>{c.prazos}</li>}</ul></div>}
+          {(c.entregaveis || c.prazos) && <div className="ba-bloco"><span className="ba-rot"><Icon name="event" size={15}/>Entregas e prazos do briefing</span><ul>{[c.entregaveis, c.prazos].filter(Boolean).flatMap(x=>String(x).split(/\s*[;\n]\s*/)).filter(Boolean).map((x,i)=><li key={i}>{x}</li>)}</ul></div>}
         </div>
       </>}
     </div>
