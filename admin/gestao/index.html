@@ -7358,11 +7358,12 @@ function apvSugestoesEntrega(job, entregas){
 // logo, publi, legenda, observação do briefing, referências, dias ocupados (postagens dos outros jobs) e pacotes extras
 const linhasDe = (t) => String(t||"").split("\n").map(x=>x.trim()).filter(Boolean);
 function extraDoJob(j, jobs, logos){
-  const info = infoLogo(j.marca||"", logos||{}), logo = (candidatosLogo(info)||[])[0] || "";
+  const info = infoLogo(j.marca||"", logos||{}), cands = (candidatosLogo(info)||[]).filter(u=>!(/^data:/.test(u) && u.length > 60000)), logo = cands[0] || "";
   const r = j.refsMarca || {};
   const hoje = new Date().toISOString().slice(0,10);
   const ocupados = [...new Set((jobs||[]).filter(o=>o.id!==j.id && !/cancelado/i.test(o.status||"")).flatMap(o=>postagensDoJob(o)).filter(d=>d>=hoje))].sort().slice(0,200);
-  return { logo: /^data:/.test(logo) && logo.length > 60000 ? "" : logo, publi: j.categoria==="Publi", legenda: String(j.legendaMarca||""), obs: String(j.obsMarca||""),
+  // logos: todas as opções, a página da marca usa a primeira nítida (logo fica pelo cliente antigo)
+  return { logo, logos: cands.slice(0,4), publi: j.categoria==="Publi", legenda: String(j.legendaMarca||""), obs: String(j.obsMarca||""),
     refs: {links: linhasDe(r.links), pode: linhasDe(r.pode), naoPode: linhasDe(r.naoPode)}, ocupados,
     pacotes: (j.pacotesMarca||[]).filter(p=>p.nome && Number(p.valor)>0).map(p=>({id:p.id, nome:p.nome, descricao:p.descricao||"", valor:Number(p.valor), link:p.link||""})) };
 }
