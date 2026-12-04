@@ -233,6 +233,7 @@
     baixar: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m0 0-4.5-4.5M12 15l4.5-4.5M5 19.5h14" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>',
     olho: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12Z" fill="none" stroke="currentColor" stroke-width="1.6"/><circle cx="12" cy="12" r="3" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>',
     ok: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+    link: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 14a4.5 4.5 0 0 0 6.4 0l3-3a4.5 4.5 0 0 0-6.4-6.4l-1 1M14 10a4.5 4.5 0 0 0-6.4 0l-3 3a4.5 4.5 0 0 0 6.4 6.4l1-1" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>',
     lapis: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16v4Z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>'
   };
   // player do vídeo: prévia no Google Drive (não usa o Supabase) ou link assinado antigo
@@ -261,7 +262,8 @@
   var RQ_SEC = /^(ideia do v[ií]deo|ideia|no set|lettering|tempo|pra confirmar com a marca|para confirmar com a marca|observa[cç][oõ]es|obs|objetivo|cta|chamada final|m[uú]sica|trilha)\s*(?::\s*(.*))?$/i;
   var RQ_GANCHO = /^[\s☐□✅•*\-]*(?:gancho|op[cç][aã]o)\s*(\d+)\s*[:.)\-·–]*\s*(.*)$/i;
   var RQ_CENA = /^(cena|etapa|parte|bloco)\s*(\d+)\s*(?:[·:\-–|]\s*(.*))?$/i;
-  var ROT_CAMPO = /^(cena|imagem|cena \/ imagem|[âa]ngulo|enquadramento|texto na tela|lettering|fala|voz|[aá]udio|voice ?over|b-?roll|a[çc][ãa]o|obs(?:erva[çc][ãa]o)?)\s*[:\-]\s*(.*)$/i;
+  var ROT_CAMPO = /^(cena|imagem|cena \/ imagem|[âa]ngulo|enquadramento|texto na tela|lettering|fala|voz|[aá]udio|voice ?over|b-?roll|a[çc][ãa]o|refer[eê]ncia|ref|obs(?:erva[çc][ãa]o)?)\s*[:\-]\s*(.*)$/i;
+  var URL_RQ = /^https?:\/\/\S+$/i;
   function semAspas(t){ return String(t || "").trim().replace(/^["“”']+|["“”']+$/g, "").trim(); }
   function lerRoteiro(linhas){
     var r = { info: [], secs: [], ganchos: [], cenas: [], intro: [] }, modo = "", g = null, c = null, s = null;
@@ -279,13 +281,14 @@
       }
       if ((m = t.match(ROT_CAMPO)) && m[2]){
         var k = m[1].toLowerCase(), alvo = c || null;
-        var campo = /fala|voz|[aá]udio|voice/.test(k) ? "fala" : /texto|lettering/.test(k) ? "tela" : /obs/.test(k) ? "obs" : "cena";
+        var campo = /fala|voz|[aá]udio|voice/.test(k) ? "fala" : /texto|lettering/.test(k) ? "tela" : /^ref/.test(k) ? "ref" : /obs/.test(k) ? "obs" : "cena";
         var txt = (/[âa]ngulo|enquadramento|b-?roll/.test(k) ? m[1] + ": " : "") + (campo === "fala" ? semAspas(m[2]) : m[2].trim());
         if (alvo){ poe(alvo, campo, txt); modo = campo === "fala" ? "fala" : "img"; }
         else r.intro.push(m[1] + ": " + m[2].trim());
         return;
       }
       if ((m = t.match(RQ_SEC)) && t.length < 60){ s = { rot: m[1], txt: (m[2] || "").trim() }; r.secs.push(s); modo = "sec"; c = null; return; }
+      if (URL_RQ.test(t) && (c || g) && (modo === "fala" || modo === "img" || modo === "gancho")){ poe(modo === "gancho" ? g : c, "ref", t); return; }
       if (modo === "gancho" && g){ if (!g.fala) g.fala = semAspas(t); else poe(g, "cena", t); return; }
       if (c && (modo === "fala" || modo === "img")){
         if (/^["“]/.test(t)) poe(c, "fala", semAspas(t));
@@ -323,6 +326,19 @@
   function comsHtml(lista){
     return lista.length ? '<div class="rq-coms">' + lista.map(function(c){ return '<p><span class="rq-com-quem">' + esc(c.autor || "Marca") + " · " + quando(c.em) + "</span>" + esc(textoCom(c)) + "</p>"; }).join("") + "</div>" : "";
   }
+  // referência da cena: link de imagem (ou arquivo do Drive) vira miniatura; outro link vira botão; texto vira etiqueta
+  function driveId(u){ var m = String(u).match(/drive\.google\.com\/(?:file\/d\/|open\?id=|uc\?(?:export=\w+&)?id=|thumbnail\?id=)([\w-]{20,})/); return m ? m[1] : ""; }
+  function refsHtml1(texto){
+    var itens = String(texto || "").split(/\n+/).map(function(x){ return x.trim(); }).filter(Boolean);
+    if (!itens.length) return '<span class="rq-vazio">—</span>';
+    return '<div class="rq-refs">' + itens.map(function(u){
+      if (!URL_RQ.test(u)) return '<span class="rq-ref">' + esc(u) + "</span>";
+      var id = driveId(u), img = /\.(png|jpe?g|webp|gif|avif)(\?|$)/i.test(u) ? u : id ? "https://drive.google.com/thumbnail?id=" + id + "&sz=w600" : "";
+      if (img) return '<a class="rq-ref-img" href="' + esc(u) + '" target="_blank" rel="noopener"><img src="' + esc(img) + '" alt="Referência" loading="lazy" referrerpolicy="no-referrer" onerror="this.parentNode.classList.add(\'falhou\');this.remove()"><span>Abrir referência</span></a>';
+      var dom = u.replace(/^https?:\/\/(www\.)?/, "").split("/")[0];
+      return '<a class="rq-ref-link" href="' + esc(u) + '" target="_blank" rel="noopener">' + IC.link + "<span>" + esc(/instagram/.test(dom) ? "Ver no Instagram" : /tiktok/.test(dom) ? "Ver no TikTok" : /youtu/.test(dom) ? "Ver no YouTube" : dom) + "</span></a>";
+    }).join("") + "</div>";
+  }
   function linhasP(t){ return esc(t).split(/\n+/).map(function(x){ return "<span>" + x + "</span>"; }).join(""); }
   function quadroRoteiro(j, env, r, aberto, varios){
     var evs = j.historico.filter(function(x){ return x.envio_id === env.id && String(x.parte || "") === r.n; });
@@ -351,20 +367,22 @@
       h += '<div class="rq-ganchos">' + r.ganchos.map(function(g, k){
         var marcado = esc0 ? esc0 === g.fala : k === 0;
         return '<label class="rq-g"><input type="radio" name="g' + env.id + "-" + r.n + '" value="' + esc(g.fala) + '"' + (marcado ? " checked" : "") + (aprTudo ? " disabled" : "") + '><span class="rq-g-op">Opção ' + esc(g.n) + '</span><span class="rq-fala">“' + esc(g.fala) + "”</span>" +
-          (g.cena ? '<span class="rq-g-cena"><small>Cena</small>' + linhasP(g.cena) + "</span>" : "") + "</label>";
+          (g.cena ? '<span class="rq-g-cena"><small>Cena</small>' + linhasP(g.cena) + "</span>" : "") + (g.ref ? '<span class="rq-g-cena"><small>Referência</small>' + refsHtml1(g.ref) + "</span>" : "") + "</label>";
       }).join("") + "</div>";
       h += '<div class="rq-linha-g" data-cena="Ganchos">' + comsHtml(comG) + (pode ? '<button type="button" class="rq-aj" data-cena-com>' + IC.lapis + "Pedir ajuste nos ganchos</button>" : "") + "</div>";
     }
     if (r.cenas.length){
-      h += '<div class="rq-passo"><span class="rq-num">' + (++passo) + '</span><div><h3>Revise cena por cena</h3><p>Na esquerda, o que aparece no vídeo. Na direita, o que eu falo. Se algo precisar mudar, peça na própria cena.</p></div></div>';
-      h += '<div class="rq-tab"><div class="rq-tab-cab" aria-hidden="true"><span>Cena</span><span>Voz</span></div>' + r.cenas.map(function(c){
+      h += '<div class="rq-passo"><span class="rq-num">' + (++passo) + '</span><div><h3>Revise cena por cena</h3><p>O que aparece, o que eu falo, o texto na tela e a referência de cada cena. Se algo precisar mudar, peça na própria cena.</p></div></div>';
+      h += '<div class="rq-tab"><div class="rq-tab-cab" aria-hidden="true"><span>Cena</span><span>Voz</span><span>Lettering</span><span>Referência</span></div>' + r.cenas.map(function(c){
         var rot = c.rotulo, comC = coms.filter(function(x){ return daCena(x, rot); }); usados = usados.concat(comC);
         return '<div class="rq-cena' + (comC.length ? " tem-aj" : "") + '" data-cena="' + esc(rot) + '">' +
           '<div class="rq-cena-top"><span class="rq-cena-n">' + esc(String(c.n).padStart(2, "0")) + "</span><b>" + esc(c.nome || (c.tipo.charAt(0).toUpperCase() + c.tipo.slice(1).toLowerCase() + " " + c.n)) + "</b>" +
           (comC.length ? '<span class="pill aj">Ajuste pedido</span>' : "") + (pode ? '<button type="button" class="rq-aj" data-cena-com>' + IC.lapis + "Pedir ajuste</button>" : "") + "</div>" +
-          '<div class="rq-cena-g"><div class="rq-img"><span class="rq-rot">Cena</span>' + (c.cena ? '<p class="pg-tx" tabindex="0">' + linhasP(c.cena) + "</p>" : '<p class="meta">—</p>') +
-          (c.tela ? '<p class="rq-tela"><small>Texto na tela</small>' + linhasP(c.tela) + "</p>" : "") + (c.obs ? '<p class="rq-tela"><small>Obs.</small>' + linhasP(c.obs) + "</p>" : "") + (c.ref ? '<span class="rq-ref">' + esc(c.ref) + "</span>" : "") + "</div>" +
-          '<div class="rq-voz"><span class="rq-rot">Voz</span>' + (c.fala ? '<p class="rq-fala pg-tx" tabindex="0">“' + linhasP(c.fala) + "”</p>" : '<p class="meta">Sem fala nesta cena.</p>') + "</div></div>" +
+          '<div class="rq-cena-g">' +
+          '<div class="rq-col rq-img"><span class="rq-rot">Cena</span>' + (c.cena ? '<p class="pg-tx" tabindex="0">' + linhasP(c.cena) + "</p>" : '<span class="rq-vazio">—</span>') + (c.obs ? '<p class="rq-obs-c"><small>Obs.</small>' + linhasP(c.obs) + "</p>" : "") + "</div>" +
+          '<div class="rq-col rq-voz"><span class="rq-rot">Voz</span>' + (c.fala ? '<p class="rq-fala pg-tx" tabindex="0">“' + linhasP(c.fala) + "”</p>" : '<span class="rq-vazio">Sem fala nesta cena</span>') + "</div>" +
+          '<div class="rq-col rq-let' + (c.tela ? '' : ' vazia') + '"><span class="rq-rot">Lettering</span>' + (c.tela ? '<p class="pg-tx" tabindex="0">' + linhasP(c.tela) + "</p>" : '<span class="rq-vazio">—</span>') + "</div>" +
+          '<div class="rq-col rq-refc' + (c.ref ? '' : ' vazia') + '"><span class="rq-rot">Referência</span>' + refsHtml1(c.ref) + "</div></div>" +
           comsHtml(comC) + "</div>";
       }).join("") + "</div>";
     }
@@ -508,6 +526,23 @@
     }).join("");
     return h + "</div>";
   }
+  // nome da marca sem campanha/mês ("SBP · Outubro" -> SBP)
+  function marcaLimpa(m){ var t = String(m || "").split(/\s+[·|]\s+|\s+[-–]\s+/)[0]; return t.replace(/^(promo[çc][ãa]o|campanha|a[çc][ãa]o)\s+/i, "").trim() || String(m || ""); }
+  // logos para tentar: as que o painel mandou e, se faltar, o ícone do site da marca pelo nome
+  function logosDe(j){
+    var x = j.extra || {}, l = [].concat(x.logos || [], x.logo ? [x.logo] : []);
+    var base = marcaLimpa(j.marca || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]/g, "");
+    if (base.length > 1 && !/^teste/.test(base)) ["com.br", "com"].forEach(function(d){ l.push("https://www.google.com/s2/favicons?domain=" + base + "." + d + "&sz=256"); });
+    var vistos = {}; return l.filter(function(u){ if (!u || vistos[u]) return false; vistos[u] = 1; return true; });
+  }
+  // a primeira logo nítida fica; imagem que não abre ou menor que 48 px passa para a próxima
+  function ligarLogo(){
+    var im = pagina.querySelector(".pg-logo"); if (!im) return;
+    function proxima(){ var r = (im.dataset.logos || "").split(" ").filter(Boolean); if (r.length){ im.dataset.logos = r.slice(1).join(" "); im.src = r[0]; } else { im.nextSibling.hidden = false; im.remove(); } }
+    im.addEventListener("error", proxima);
+    im.addEventListener("load", function(){ if (im.naturalWidth < 48) proxima(); });
+    if (im.complete && im.naturalWidth && im.naturalWidth < 48) proxima();
+  }
   function telaJob(j, abertoId){
     var x = j.extra || {}, temAprov = j.envios.some(function(e){ return e.atual && e.situacao === "aprovado" && e.tipo === "video"; });
     var temMais = (x.pacotes || []).length && temAprov;
@@ -517,7 +552,8 @@
     document.body.classList.add("branco");
     var nomeProj = j.produto || j.marca || "Seu projeto";
     var sub = [j.marca && j.marca !== nomeProj ? j.marca : "", j.resumo].filter(Boolean).join(" · ");
-    var h = '<header class="pg-topo"><div class="pg-topo-e">' + (x.logo ? '<img class="pg-logo" src="' + esc(x.logo) + '" alt="' + esc(j.marca || "") + '" onload="if(this.naturalWidth<48){this.nextSibling.hidden=false;this.remove()}" onerror="this.nextSibling.hidden=false;this.remove()"><b class="pg-marca" hidden>' + esc(j.marca || dados.marca || "") + "</b>" : '<b class="pg-marca">' + esc(j.marca || dados.marca || "") + "</b>") + "</div>" +
+    var logos = logosDe(j);
+    var h = '<header class="pg-topo"><div class="pg-topo-e">' + (logos.length ? '<img class="pg-logo" src="' + esc(logos[0]) + '" data-logos="' + esc(logos.slice(1).join(" ")) + '" alt="' + esc(j.marca || "") + '" referrerpolicy="no-referrer"><b class="pg-marca" hidden>' + esc(marcaLimpa(j.marca || dados.marca || "")) + "</b>" : '<b class="pg-marca">' + esc(marcaLimpa(j.marca || dados.marca || "")) + "</b>") + "</div>" +
       '<nav class="pg-abas" aria-label="Partes do projeto"><button type="button" data-aba="roteiro"' + (aba === "roteiro" ? ' class="on" aria-current="page"' : "") + '>Roteiro</button><button type="button" data-aba="videos"' + (aba === "videos" ? ' class="on" aria-current="page"' : "") + ">Vídeos</button>" +
       (temMais ? '<button type="button" data-aba="mais"' + (aba === "mais" ? ' class="on" aria-current="page"' : "") + ">Mais conteúdos</button>" : "") + "</nav>" +
       '<div class="pg-topo-d"><button type="button" class="pg-voltar" data-voltar>‹ Projetos</button></div></header>';
@@ -534,6 +570,7 @@
     else if ((x.pacotes || []).length && temAprov && (ofertaJob === j.id || !ofertaVista(j)) && aba !== "mais") modal = modalOferta(j);
     pagina.innerHTML = h + modal;
     document.body.classList.toggle("travado", !!modal);
+    ligarLogo();
     pintarQr();
   }
   // QR do Pix (biblioteca qrcode-generator, carregada só quando precisa)
