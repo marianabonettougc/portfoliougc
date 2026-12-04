@@ -16,10 +16,10 @@
   // O aplicativo só roda dentro do painel (cada página é uma aba). Aberto sozinho, volta para o painel.
   if (window.top === window.self) location.replace("../#dashboard");
 </script>
-<script src="../../js/banco.js?v=202612041200"></script>
-<script src="../../js/dialogos.js?v=202612041200"></script>
-<script src="../../js/metricool-ig.js?v=202612041200"></script>
-<script src="../../js/corretor.js?v=202612041200"></script>
+<script src="../../js/banco.js?v=202612041610"></script>
+<script src="../../js/dialogos.js?v=202612041610"></script>
+<script src="../../js/metricool-ig.js?v=202612041610"></script>
+<script src="../../js/corretor.js?v=202612041610"></script>
 <script>
   // Usa o mesmo banco e o mesmo login do painel (projeto Admin UGC)
   window.APP_CONFIG = { SUPABASE_URL: window.BANCO_URL, SUPABASE_ANON_KEY: window.BANCO_CHAVE };
@@ -1903,6 +1903,101 @@
     .job-linha .job-datas>span{min-width:0}
   }
 
+
+  /* ===== Job v3 (dez/2026, pedido da Mari: letras maiores, destaque marrom escuro) ===== */
+  .job-form-modal{--mx:#4a3226;}
+  .job-form-modal .modal-head h3{font-size:26px!important;color:var(--mx);}
+  .job-resumo::before{content:"";position:absolute;left:-40px;right:-40px;bottom:100%;height:70px;background:#fffdf9;}
+  .job-resumo-linha{font-size:15px!important;gap:8px 14px;}
+  .job-resumo-marca{font-size:21px!important;font-weight:800;color:var(--mx)!important;letter-spacing:-.02em;}
+  .job-resumo-chip{font-size:13px!important;background:var(--mx)!important;color:#fff!important;padding:3px 11px!important;}
+  .job-resumo-info.atrasado{background:#fbe8e2;padding:4px 11px;border-radius:999px;}
+  .job-resumo-status select{appearance:none;-webkit-appearance:none;min-height:40px!important;font-size:14.5px!important;font-weight:700!important;background:var(--mx) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%23fff' stroke-width='2' fill='none'/%3E%3C/svg%3E") no-repeat right 14px center!important;color:#fff!important;border-color:var(--mx)!important;padding:8px 38px 8px 16px!important;}
+  .job-resumo-status select option{color:#3d2b20;background:#fff;}
+  .job-aba{font-size:15.5px!important;padding:12px 15px 13px!important;}
+  .job-aba.on{color:var(--mx)!important;border-bottom:3px solid var(--mx)!important;}
+  .job-form-section-heading strong,.job-secao-titulo,.apv-topo strong{font-size:18px!important;color:var(--mx)!important;font-weight:800!important;}
+  .job-form-section-heading small{font-size:14px!important;}
+  .job-form-modal .field>label,.job-form-modal label.field,.job-form-modal .esc-prazo{font-size:14px!important;color:#5a4030!important;}
+  .job-form-modal input,.job-form-modal select,.job-form-modal textarea{font-size:15px!important;}
+  .job-form-modal .field input,.job-form-modal .field select,.job-form-modal .esc-prazo input,.job-form-identificacao input,.job-form-identificacao select{min-height:46px!important;}
+  .job-form-modal .btn-sm{font-size:14px!important;padding:9px 15px!important;}
+  .job-form-modal .dica,.job-form-modal .apv-linha,.job-form-modal .muted{font-size:13.5px!important;}
+  .job-form-modal .brief-texto{line-height:1.6;}
+  .job-form-modal .brief-topo span{font-size:15px;font-weight:700;color:var(--mx);}
+  /* prazos: todos do mesmo tamanho, alinhados */
+  .job-form-escopo .esc-prazos{grid-template-columns:repeat(auto-fit,minmax(190px,1fr))!important;gap:14px!important;padding:18px!important;align-items:start;}
+  .job-form-modal .esc-prazo{display:grid!important;grid-template-rows:auto 46px auto;gap:8px!important;}
+  .esc-prazo-rot{font-size:14.5px;font-weight:700;color:var(--mx);}
+  .job-form-modal .esc-prazo input,.job-form-modal .ent-sem-aprov{width:100%;height:46px;box-sizing:border-box;display:flex;align-items:center;}
+  .job-form-modal .ent-sem-aprov{padding:0 12px;border-radius:11px;background:#efe6dc;color:#6e5646;font-weight:600;}
+  .job-form-modal .ent-check-linha{font-size:13.5px;font-weight:500;display:flex;gap:6px;align-items:center;}
+  /* cartões dentro de cartões viram blocos separados por linha */
+  .job-form-modal .job-secao .apv{border:0!important;border-top:1px solid #eee3d8!important;border-radius:0!important;padding:18px 0 4px!important;background:transparent!important;margin-top:8px!important;gap:12px!important;}
+  .job-form-modal .apv-botoes{gap:8px;}
+  /* análise do briefing */
+  .ba{margin-top:16px;padding-top:16px;border-top:1px solid #eee3d8;display:flex;flex-direction:column;gap:14px;}
+  .ba-topo{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;}
+  .ba-topo strong{display:block;font-size:18px;color:var(--mx);font-weight:800;}
+  .ba-topo small{font-size:13.5px;color:#887363;}
+  .ba-rot{display:flex;align-items:center;gap:6px;font-size:12.5px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:#a87058;margin-bottom:6px;}
+  .ba-resumo{background:var(--mx);color:#fff;border-radius:16px;padding:16px 18px;}
+  .ba-resumo .ba-rot{color:#f2d9b8;}
+  .ba-resumo p{margin:0;font-size:16px;line-height:1.55;}
+  .ba-chips{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px;}
+  .ba-chip{background:#f6efe6;border-radius:14px;padding:12px 14px;}
+  .ba-chip b{font-size:15px;color:var(--mx);}
+  .ba-grade{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px;}
+  .ba-bloco{border:1px solid #eee3d8;border-radius:14px;padding:14px 16px;background:#fff;}
+  .ba-bloco ul{margin:0;padding-left:18px;display:flex;flex-direction:column;gap:6px;font-size:15px;line-height:1.45;color:#3d2b20;}
+  .ba-obrigatorias{border-left:4px solid #4f7a54;} .ba-proibicoes{border-left:4px solid #c5533f;} .ba-mensagens_chave{border-left:4px solid var(--mx);}
+  /* Área do cliente: pacotes */
+  .job-pacote{border:1px solid #eee3d8;border-radius:14px;padding:14px;background:#fcfaf7;display:flex;flex-direction:column;gap:10px;}
+
+  /* ===== UGC's & Publis em tabela (dez/2026) ===== */
+  .jt-pilulas{display:flex;flex-wrap:wrap;gap:8px;align-items:center;}
+  .jt-pil{display:inline-flex;align-items:center;gap:7px;border:1px solid rgba(107,74,53,.16);background:#fffdf9;color:#5a4030;border-radius:999px;padding:7px 14px;font:inherit;font-size:14px;font-weight:600;cursor:pointer;}
+  .jt-pil b{font-weight:700;color:#a87058;font-size:13px;}
+  .jt-pil.on{background:#4a3226;border-color:#4a3226;color:#fff;} .jt-pil.on b{color:#f2d9b8;}
+  .jt-pil.on2{border-color:#a87058;color:#a87058;}
+  .jt-caixa{background:#fffdf9;border:1px solid rgba(107,74,53,.14);border-radius:18px;overflow:auto;box-shadow:0 6px 20px rgba(107,74,53,.06);}
+  .jt{width:100%;border-collapse:collapse;font-size:14.5px;color:#3d2b20;}
+  .jt th{position:sticky;top:0;background:#f6efe6;text-align:left;font-size:12px;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:#8a634b;padding:13px 14px;border-bottom:1px solid rgba(107,74,53,.14);cursor:pointer;white-space:nowrap;user-select:none;}
+  .jt th:hover{color:#4a3226;} .jt-seta{margin-left:5px;font-size:10px;color:#a87058;}
+  .jt td{padding:13px 14px;border-bottom:1px solid rgba(107,74,53,.08);vertical-align:middle;}
+  .jt tbody tr{cursor:pointer;transition:background .12s;} .jt tbody tr:hover{background:#faf4ec;}
+  .jt tbody tr:last-child td{border-bottom:0;}
+  .jt-camp strong{font-size:15.5px;color:#4a3226;margin-right:6px;} .jt-camp small{display:block;font-size:13px;color:#8a7262;margin-top:2px;}
+  .jt-camp .material-symbols-outlined{color:#a87058;vertical-align:-2px;}
+  .jt-num{text-align:right;} .jt th.jt-num{text-align:right;}
+  .jt-valor{font-weight:700;color:#4a3226;white-space:nowrap;}
+  .jt-tipo{display:inline-block;padding:4px 11px;border-radius:999px;font-size:13px;font-weight:600;white-space:nowrap;}
+  .jt-tipo.publi{background:#fceea8;color:#6b4a35;} .jt-tipo.ugc{background:#efe3d3;color:#6b4a35;} .jt-tipo.perm{background:#ece6df;color:#7a6a5c;}
+  .jt-status{display:inline-flex;align-items:center;gap:7px;padding:3px 6px 3px 11px;border-radius:999px;background:color-mix(in srgb,var(--cor) 15%,#fff);border:1px solid color-mix(in srgb,var(--cor) 30%,#fff);}
+  .jt-status i{width:8px;height:8px;border-radius:50%;background:var(--cor);flex:none;}
+  .jt-status select{border:0;background:transparent;font:inherit;font-size:13.5px;font-weight:600;color:#3d2b20;padding:2px 2px;cursor:pointer;max-width:190px;}
+  .jt-pg{display:inline-block;padding:4px 11px;border-radius:999px;font-size:13px;font-weight:600;white-space:nowrap;}
+  .jt-pg.pago{background:#e4eee2;color:#3f6644;} .jt-pg.aberto{background:#f6ead9;color:#8e5d43;} .jt-pg.neutro{background:#ece6df;color:#7a6a5c;}
+  .jt-prazo{white-space:nowrap;font-weight:600;} .jt-prazo small{display:block;font-size:12.5px;font-weight:500;color:#8a7262;}
+  .jt-prazo.atrasado,.jt-prazo.atrasado small{color:#c5533f;}
+  .jt-vazio{color:#b3a090;font-weight:500;}
+  .jt tr.jt-atrasado{background:#fbeee9;} .jt tr.jt-atrasado:hover{background:#f8e5de;}
+  .jt tr.jt-atrasado td:first-child{box-shadow:inset 4px 0 0 #c5533f;}
+  .jt-acoes{white-space:nowrap;text-align:right;width:1%;}
+  .jt-acoes .icon-btn{opacity:.55;} .jt tr:hover .jt-acoes .icon-btn{opacity:1;}
+  @media(max-width:760px){
+    .jt-caixa{background:transparent;border:0;box-shadow:none;overflow:visible;}
+    .jt thead{display:none;} .jt,.jt tbody{display:block;}
+    .jt tbody tr{display:grid;grid-template-columns:1fr 1fr;gap:8px 12px;background:#fffdf9;border:1px solid rgba(107,74,53,.14);border-radius:16px;padding:14px;margin-bottom:10px;}
+    .jt tr.jt-atrasado{background:#fbeee9;}
+    .jt td{padding:0;border:0;} .jt td[data-r]::before{content:attr(data-r);display:block;font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:#a08a78;margin-bottom:3px;}
+    .jt-camp,.jt-acoes{grid-column:1/-1;} .jt-num{text-align:left;} .jt-acoes{text-align:left;} .jt-acoes .icon-btn{opacity:1;}
+    .jt tr.jt-atrasado td:first-child{box-shadow:none;}
+  }
+
+  .page-head.jb-head{background:#4a3226;border-radius:20px;padding:22px 26px;color:#fff;margin-bottom:16px;align-items:center;}
+  .page-head.jb-head .page-title{color:#fff;} .page-head.jb-head .jb-sobre{color:#f2d9b8;} .page-head.jb-head .jb-frase{color:#eadccd;} .page-head.jb-head .jb-frase b{color:#fff;}
+  .page-head.jb-head .btn-primary{background:#fffdf9;color:#4a3226;border-color:#fffdf9;}
 </style>
 </head>
 <body>
@@ -5882,7 +5977,7 @@ function EscopoJob({f, setF}){
   const usados = FORMATOS_ESCOPO.filter(fm=>c[fm.k]), livres = FORMATOS_ESCOPO.filter(fm=>!c[fm.k]);
   const sem = valorComum(f, "semAprovacao").v;
   const campoData = (campo, rotulo) => { const {v, misto} = valorComum(f, campo); return (
-    <label className="esc-prazo" key={campo}>{rotulo}
+    <label className="esc-prazo" key={campo}><span className="esc-prazo-rot">{rotulo}</span>
       <input type="date" value={v||""} onChange={e=>mudarPrazo(campo, e.target.value)}/>
       {misto && <small>cada entrega tem uma data; escolher aqui põe a mesma em todas</small>}
     </label>); };
@@ -5910,13 +6005,13 @@ function EscopoJob({f, setF}){
           <button type="button" className="icon-btn" title="Fechar" onClick={()=>setAddAberto(false)}><Icon name="close" size={15}/></button></>}
       </div>}
       <div className="esc-prazos">
-        {campoData("prazoRoteiro", "Prazo para envio do roteiro")}
-        <label className="esc-prazo">Prazo para envio do conteúdo para aprovação
+        {campoData("prazoRoteiro", "Envio do roteiro")}
+        <label className="esc-prazo"><span className="esc-prazo-rot">Envio para aprovação</span>
           {sem ? <span className="ent-sem-aprov">Sem aprovação</span> : <input type="date" value={valorComum(f,"prazoConteudo").v||""} onChange={e=>mudarPrazo("prazoConteudo", e.target.value)}/>}
           <span className="ent-check-linha"><input type="checkbox" checked={!!sem} onChange={e=>mudarPrazo("semAprovacao", e.target.checked)}/>Não tem aprovação</span>
         </label>
-        {campoData("dataEntrega", "Prazo para entrega do conteúdo final")}
-        {publi && campoData("prazoPostagem", "Data prevista para publicação")}
+        {campoData("dataEntrega", "Entrega do conteúdo final")}
+        {publi && campoData("prazoPostagem", "Publicação")}
       </div>
       </>}
     </div>
@@ -6140,7 +6235,7 @@ function JobModal({onClose, onSave, onAutosave, initial, state, updateState}){
   // partes do formulário: ordem, nome, minimizadas e ocultas ficam guardadas (state.jobLayout) e valem para todos os jobs
   const layout = layoutJob(state.jobLayout);
   function mudarLayout(fn){ updateState(s=>({...s, jobLayout: fn(layoutJob(s.jobLayout))})); }
-  const secaoVisivel = (id) => !layout.ocultas.includes(id) && !(id==="pagamento" && f.tipoJob==="Permuta");
+  const secaoVisivel = (id) => !layout.ocultas.includes(id) && !(id==="pagamento" && f.tipoJob==="Permuta") && !(id==="observacoes" && !(f.observacoes||"").trim());
   const secoesVisiveis = layout.ordem.filter(id=>secaoVisivel(id) && ABA_DA_SECAO_JOB[id]===aba);
   const arrSecoes = useArrastar((de, para)=>{
     const nova = moverNaLista(secoesVisiveis, de, para);
@@ -6211,7 +6306,7 @@ function JobModal({onClose, onSave, onAutosave, initial, state, updateState}){
 
   return (
     <Modal title={<span style={{display:"flex", alignItems:"center", gap:10}}>{initial? "Editar UGC / Publi" : "Novo UGC / Publi"}{savedTick && <span style={{fontSize:12.5, fontWeight:600, color:"var(--moss)", display:"flex", alignItems:"center", gap:3}}><Icon name="cloud_done" size={14}/>Salvo</span>}</span>} onClose={onClose} largo classe="job-form-modal" lembrete={f.id ? {tipo:"job", id:String(f.id), titulo:[f.marca, f.categoria].filter(Boolean).join(" · ") || "UGC / Publi"} : null}>
-      <div className="job-form-body">
+      <div className={"job-form-body aba-"+aba}>
         <div className="job-resumo">
           <div className="job-resumo-linha">
             <strong className="job-resumo-marca">{f.marca || "Sem marca"}</strong>
@@ -6474,10 +6569,10 @@ function JobModal({onClose, onSave, onAutosave, initial, state, updateState}){
           </>}
           {id==="briefing" && <>
             <div className="brief-topo">
-              <span>Cole aqui o briefing que a marca mandou</span>
+              <span>Cole o briefing ou anexe o arquivo: a IA separa tudo sozinha</span>
               <button type="button" className="btn btn-ghost btn-sm" onClick={()=>setBriefGrande(g=>!g)}><Icon name={briefGrande?"close_fullscreen":"open_in_full"} size={14}/>{briefGrande?"Diminuir":"Expandir"}</button>
             </div>
-            <textarea className={"brief-texto"+(briefGrande?" grande":"")} value={f.briefing||""} onChange={e=>set("briefing",e.target.value)} placeholder="Escreva ou cole o briefing da marca..."/>
+            <textarea className={"brief-texto"+(briefGrande?" grande":"")} value={f.briefing||""} onChange={e=>set("briefing",e.target.value)} onPaste={e=>{ const t = e.clipboardData && e.clipboardData.getData("text"); if(t && t.trim().length>150) setTimeout(()=>window.dispatchEvent(new CustomEvent("brief:analisar")), 300); }} placeholder="Cole aqui o briefing que a marca mandou..."/>
             {(f.briefingArquivos||[]).map((a,k)=>(
               <div key={a.caminho||k} className="job-arquivo">
                 <Icon name="attach_file" size={15}/><span>{a.nome}</span>
@@ -6485,8 +6580,8 @@ function JobModal({onClose, onSave, onAutosave, initial, state, updateState}){
                 <button type="button" className="icon-btn" title="Tirar o arquivo" onClick={async ()=>{ if(await painelDialogo.confirmar(`Tirar "${a.nome}" do briefing?`, { ok: "Tirar" })) setF(p=>({...p, briefingArquivos:(p.briefingArquivos||[]).filter((_,i)=>i!==k)})); }}><Icon name="delete" size={15}/></button>
               </div>
             ))}
-            <AnexoCampo rotulo="" pasta={`jobs/${f.id||"novos"}/briefing`} onEnviado={(a)=>setF(p=>({...p, briefingArquivos:[...(p.briefingArquivos||[]), a]}))}/>
-            <PaginaMarcaJob f={f} setF={setF} parte="briefing"/>
+            <AnexoCampo rotulo="" pasta={`jobs/${f.id||"novos"}/briefing`} aoEscolher={(arq)=>{ window.dispatchEvent(new CustomEvent("brief:analisar", {detail:{arquivo:arq}})); }} onEnviado={(a)=>setF(p=>({...p, briefingArquivos:[...(p.briefingArquivos||[]), a]}))}/>
+            <BriefingAnaliseJob f={f} setF={setF}/>
           </>}
           {id==="roteiro" && <><ImportarRoteiroJob f={f} setF={setF} state={state}/><RoteiroDoDocJob f={f} setF={setF}/><AprovacaoJob f={f} setF={setF}/></>}
           {id==="materiais" && <AprovacaoVideoJob f={f} setF={setF}/>}
@@ -6677,6 +6772,63 @@ function JobCard({j, onEdit, onDelete, onMarkPaid, onDuplicate, draggable, onDra
   );
 }
 
+// UGC's & Publis em tabela, estilo CRM (dez/2026, pedido da Mari com o painel da Lara como exemplo; paleta dela)
+function JobsTabela({list, colunasStatus, onEdit, setStatus, markPaid, duplicate, remove}){
+  const [ordem,setOrdem] = useState(()=>{ try{ return JSON.parse(localStorage.getItem("jbOrdem")||"null") || {k:"prazo", d:1}; }catch(e){ return {k:"prazo", d:1}; } });
+  const hoje = todayISO();
+  const linhas = list.map(j=>{
+    const pz = proximoPrazoDoJob(j);
+    const pago = j.pagamento && j.pagamento.status==="Pago";
+    return {j, pz, pago, qtd: itensDoJobTodos(j).length, valor: j.tipoJob==="Permuta" ? -1 : (Number(j.valor)||0)};
+  });
+  const cmp = {
+    campanha:(a,b)=>String(a.j.marca||"").localeCompare(String(b.j.marca||""), "pt"),
+    tipo:(a,b)=>String(a.j.categoria||"").localeCompare(String(b.j.categoria||"")),
+    status:(a,b)=>colunasStatus.indexOf(a.j.status)-colunasStatus.indexOf(b.j.status),
+    qtd:(a,b)=>a.qtd-b.qtd, valor:(a,b)=>a.valor-b.valor,
+    pagamento:(a,b)=>(a.pago?1:0)-(b.pago?1:0),
+    prazo:(a,b)=>String(a.pz?a.pz.data:"9999").localeCompare(String(b.pz?b.pz.data:"9999")),
+  }[ordem.k] || (()=>0);
+  linhas.sort((a,b)=>cmp(a,b)*ordem.d);
+  function ordenar(k){ const n = {k, d: ordem.k===k ? -ordem.d : 1}; setOrdem(n); try{ localStorage.setItem("jbOrdem", JSON.stringify(n)); }catch(e){} }
+  const Th = ({k, children, cls}) => <th className={cls} onClick={()=>ordenar(k)}>{children}{ordem.k===k && <span className="jt-seta">{ordem.d>0?"▲":"▼"}</span>}</th>;
+  const br = (iso) => iso ? iso.split("-").reverse().slice(0,2).join("/") : "";
+  return (
+    <div className="jt-caixa">
+      <table className="jt">
+        <thead><tr>
+          <Th k="campanha" cls="jt-camp">Campanha</Th><Th k="tipo">Tipo</Th><Th k="status">Status</Th><Th k="qtd" cls="jt-num">Qtd</Th>
+          <Th k="valor" cls="jt-num">Valor</Th><Th k="pagamento">Pagamento</Th><Th k="prazo">Próximo prazo</Th><th className="jt-acoes"></th>
+        </tr></thead>
+        <tbody>
+          {linhas.map(({j, pz, pago, qtd})=>{
+            const atrasado = pz && pz.atrasado;
+            const cor = KANBAN_COLORS[j.status] || "#8a634b";
+            return (
+              <tr key={j.id} className={atrasado?"jt-atrasado":""} onClick={()=>onEdit(j)}>
+                <td className="jt-camp"><strong>{j.marca}</strong>{j.recorrente && <Icon name="repeat" size={13}/>}<small>{[resumoEntregas(j), j.nicho].filter(Boolean).join(" · ")}</small></td>
+                <td data-r="Tipo"><span className={"jt-tipo "+(j.tipoJob==="Permuta"?"perm":(j.categoria==="Publi"?"publi":"ugc"))}>{j.tipoJob==="Permuta" ? (j.categoria||"")+" · Permuta" : (j.categoria||"Sem tipo")}</span></td>
+                <td data-r="Status" onClick={e=>e.stopPropagation()}>
+                  <label className="jt-status" style={{"--cor":cor}}><i></i>
+                    <select value={j.status} onChange={e=>setStatus(j.id, e.target.value)}>{[...new Set([...colunasStatus, j.status])].map(st=><option key={st}>{st}</option>)}</select>
+                  </label>
+                </td>
+                <td data-r="Qtd" className="jt-num">{qtd || "-"}</td>
+                <td data-r="Valor" className="jt-num jt-valor">{j.tipoJob==="Permuta" ? "-" : fmtMoneyCur(j.valor, j.moeda)}</td>
+                <td data-r="Pagamento">{j.tipoJob==="Permuta" ? <span className="jt-pg neutro">Permuta</span> : <span className={"jt-pg "+(pago?"pago":"aberto")}>{pago ? "Pago" : "A receber"}</span>}</td>
+                <td data-r="Prazo" className={atrasado?"jt-prazo atrasado":"jt-prazo"}>{pz ? <>{br(pz.data)}<small>{pz.rotulo}{atrasado?" · atrasado":""}</small></> : <span className="jt-vazio">sem prazo</span>}</td>
+                <td className="jt-acoes" onClick={e=>e.stopPropagation()}>
+                  {j.tipoJob!=="Permuta" && <button className="icon-btn" title={pago?"Desmarcar pago":"Marcar pago"} onClick={()=>markPaid(j.id)}><Icon name={pago?"cancel":"check_circle"} size={17}/></button>}
+                  <button className="icon-btn" title="Duplicar" onClick={()=>duplicate(j)}><Icon name="content_copy" size={16}/></button>
+                  <button className="icon-btn" title="Excluir" onClick={async()=>{ if(await painelDialogo.confirmar(`Excluir o job "${j.marca}"?`, {ok:"Excluir", perigo:true})) remove(j.id); }}><Icon name="delete" size={17}/></button>
+                </td>
+              </tr>);
+          })}
+        </tbody>
+      </table>
+    </div>
+  );
+}
 function Jobs({state, updateState}){
   // "Nova campanha" no Dashboard abre o formulário de novo job direto
   const [modal,setModal] = useState(()=>{ if(window.__abrirNovoJob){ window.__abrirNovoJob = false; return true; } return false; });
@@ -6710,6 +6862,7 @@ function Jobs({state, updateState}){
   }
   const [showFilter,setShowFilter] = useState(false);
   const [filterStatus,setFilterStatus] = useState("Todos");
+  const [filtroTipo,setFiltroTipo] = useState("Todos");
   const [confirmPagoId,setConfirmPagoId] = useState(null);
   // "Virar job" da aba Propostas do painel: abre o job novo já com a marca e o briefing do e-mail (vale 10 min)
   useEffect(()=>{
@@ -6787,6 +6940,10 @@ function Jobs({state, updateState}){
   if(tab==="Arquivados") list = list.filter(j=>isHistorico(j));
   if(query) list = list.filter(j => (j.marca+(j.tipo||"")+(j.observacoes||"")+(j.nicho||"")).toLowerCase().includes(query.toLowerCase()));
   if(filterStatus!=="Todos") list = list.filter(j=>j.status===filterStatus);
+  const tipoDe = (j) => j.tipoJob==="Permuta" ? "Permuta" : (j.categoria || "Outro");
+  const contTipo = (t) => list.filter(j=>tipoDe(j)===t).length;
+  const listaAntesTipo = list;
+  if(filtroTipo!=="Todos") list = list.filter(j=>tipoDe(j)===filtroTipo);
   // em ordem de fechamento da ação: a que fechou primeiro fica em cima (empate: a cadastrada primeiro), na lista e na grade
   list = list.map((j,i)=>[j,i]).sort((a,b)=>String(dataFechamentoJob(a[0])||"9999").localeCompare(String(dataFechamentoJob(b[0])||"9999")) || a[1]-b[1]).map(x=>x[0]);
 
@@ -6869,7 +7026,11 @@ function Jobs({state, updateState}){
 
       {tab!=="Organize" && (
         <div style={{marginBottom:16}}>
-          <button className="btn btn-ghost btn-sm" onClick={()=>setShowFilter(v=>!v)}><Icon name="tune" size={15}/>Filtrar</button>
+          <div className="jt-pilulas">
+            {["Todos","Publi","UGC","Permuta"].map(t=>{ const n = t==="Todos" ? listaAntesTipo.length : contTipo(t); if(t!=="Todos" && !n) return null;
+              return <button key={t} type="button" className={"jt-pil"+(filtroTipo===t?" on":"")} onClick={()=>setFiltroTipo(t)}>{t==="Todos"?"Todos os tipos":t}<b>{n}</b></button>; })}
+            <button className={"jt-pil"+(showFilter||filterStatus!=="Todos"?" on2":"")} onClick={()=>setShowFilter(v=>!v)}><Icon name="tune" size={15}/>Status{filterStatus!=="Todos" && <b>1</b>}</button>
+          </div>
           {showFilter && (
             <div style={{marginTop:10, display:"flex", gap:10, alignItems:"center"}}>
               <select value={filterStatus} onChange={e=>setFilterStatus(e.target.value)} style={{maxWidth:220}}>
@@ -6920,36 +7081,7 @@ function Jobs({state, updateState}){
           <EmptyState icon="videocam" title="Nenhum job por aqui" sub="Crie seu primeiro job para começar a acompanhar." cta="Novo Job" onClick={()=>setModal(true)}/>
         )
       ) : view==="Lista" ? (
-        <div>
-          {list.map(j=>(
-            <div className="row-item job-linha jb-linha" key={j.id} onClick={()=>setEditing(j)}>
-              <div className="job-linha-nome jb-nome">
-                <div className="jb-nome-txt">
-                <div style={{display:"flex", alignItems:"center", gap:6}}>
-                  <strong>{j.marca}</strong>
-                  {j.recorrente && <span title="Job recorrente" style={{display:"inline-flex"}}><Icon name="repeat" size={14} style={{color:"var(--wine)"}}/></span>}
-                </div>
-                <div style={{fontSize:14.5, color:"var(--graphite-soft)"}}>{[resumoEntregas(j), j.nicho].filter(Boolean).join(" · ")}</div>
-                </div>
-              </div>
-              <DatasJob j={j}/>
-              <div className="job-linha-valor">{j.tipoJob==="Permuta" ? "Permuta" : fmtMoneyCur(j.valor, j.moeda)}</div>
-              <div className="job-linha-status"><span className="jb-status" style={{"--cor":KANBAN_COLORS[j.status]||"#8a634b"}}><i></i>{j.status}</span></div>
-              <div className="job-linha-acoes" onClick={e=>e.stopPropagation()}>
-                {j.tipoJob!=="Permuta" ? (
-                  (j.pagamento && j.pagamento.status==="Pago") ? (
-                    <button className="icon-btn" title="Desmarcar pago" onClick={()=>markPaid(j.id)}><Icon name="cancel" size={17}/></button>
-                  ) : (
-                    <button className="icon-btn" title="Marcar pago" onClick={()=>markPaid(j.id)}><Icon name="check_circle" size={17} style={{color:"var(--moss)"}}/></button>
-                  )
-                ) : <span className="icon-btn-vazio" aria-hidden="true"></span>}
-                <button className="icon-btn" onClick={()=>setEditing(j)}><Icon name="edit" size={18}/></button>
-                <button className="icon-btn" onClick={()=>duplicate(j)}><Icon name="content_copy" size={17}/></button>
-                <button className="icon-btn" onClick={()=>remove(j.id)}><Icon name="delete" size={18}/></button>
-              </div>
-            </div>
-          ))}
-        </div>
+        <JobsTabela list={list} colunasStatus={colunasStatus} onEdit={setEditing} setStatus={setStatus} markPaid={markPaid} duplicate={duplicate} remove={remove}/>
       ) : (
         <div className="grid grid-3">
           {list.map(j=><JobCard key={j.id} j={j} onEdit={setEditing} onDelete={remove} onMarkPaid={markPaid} onDuplicate={duplicate} draggable={false}/>)}
@@ -7471,6 +7603,66 @@ async function gravarExtraPortal(jobId, extra){
   // o dia escolhido pela marca fica (quem grava é a página dela)
   await supabaseClient.from("aprovacao_links").update({extra:{...extra, dataPostagem:ant.dataPostagem||"", dataPor:ant.dataPor||"", dataEm:ant.dataEm||""}}).eq("job_id", jobId);
 }
+// Análise do briefing (dez/2026, pedido da Mari): ela cola ou anexa e a IA separa; os campos manuais saíram
+const BRIEF_BLOCOS = [
+  ["mensagens_chave","Mensagens-chave","campaign"], ["obrigatorias","Precisa falar","check_circle"], ["proibicoes","Não pode falar","block"],
+  ["cenas","Cenas pedidas","movie"], ["mencoes","Menções, links e cupom","alternate_email"]
+];
+function camposMarcaDaAnalise(c){
+  const lista = (x) => (x||[]).filter(Boolean);
+  return { obsMarca: c.resumo || "", refsMarca: { links: lista(c.mencoes).filter(m=>/https?:\/\//i.test(m)).join("\n"),
+    pode: [...lista(c.obrigatorias), ...lista(c.mensagens_chave)].join("\n"), naoPode: lista(c.proibicoes).join("\n") } };
+}
+function BriefingAnaliseJob({f, setF}){
+  const [lendo,setLendo] = useState(""), [erro,setErro] = useState("");
+  const fRef = useRef(f); fRef.current = f;
+  const a = f.briefingAnalise, c = (a && a.campos) || {};
+  async function analisar(arquivo){
+    setErro("");
+    try{
+      let d;
+      if(arquivo){ setLendo(`Lendo ${arquivo.name}...`); d = await lerBriefingAnexado([arquivo]); }
+      else {
+        const texto = String(fRef.current.briefing||"").trim();
+        if(texto.length < 40){ setErro("Cole o briefing ou anexe o arquivo primeiro."); return; }
+        setLendo("Analisando o briefing...");
+        const r = await supabaseClient.functions.invoke("ler-briefing", {body:{texto, imagens:[]}});
+        let msg = r.data && r.data.error;
+        if(r.error){ try{ msg = (await r.error.context.json()).error; }catch(x){} msg = msg || "Não consegui analisar agora. Tente de novo em instantes."; }
+        if(msg) throw new Error(msg);
+        d = r.data;
+      }
+      const campos = d.campos || {};
+      setF(p=>({...p, ...camposMarcaDaAnalise(campos),
+        briefing: String(p.briefing||"").trim() ? p.briefing : (d.texto || p.briefing || ""),
+        briefingAnalise: {campos, em: new Date().toISOString(), fonte: arquivo ? arquivo.name : "texto colado"}}));
+    }catch(e){ setErro(String(e.message||e)); }
+    setLendo("");
+  }
+  useEffect(()=>{ const h = (e)=>analisar(e.detail && e.detail.arquivo); window.addEventListener("brief:analisar", h); return ()=>window.removeEventListener("brief:analisar", h); },[]);
+  const temAlgo = a && (c.resumo || BRIEF_BLOCOS.some(([k])=>(c[k]||[]).length) || c.tom || c.entregaveis || c.prazos);
+  return (
+    <div className="ba">
+      <div className="ba-topo">
+        <div><strong>Análise do briefing</strong><small>{a ? `Feita a partir de ${a.fonte} · a marca vê o resumo, o que pode e o que não pode falar` : "A IA lê o briefing e separa resumo, o que falar, o que não falar e referências"}</small></div>
+        <button type="button" className="btn btn-primary btn-sm" disabled={!!lendo} onClick={()=>analisar()}><Icon name="auto_awesome" size={15}/>{lendo || (a ? "Analisar de novo" : "Analisar briefing")}</button>
+      </div>
+      {erro && <div className="apv-erro">{erro}</div>}
+      {temAlgo && <>
+        {c.resumo && <div className="ba-resumo"><span className="ba-rot">Resumo</span><p>{c.resumo}</p></div>}
+        {(c.produto || c.objetivo || c.publico || c.tom) && <div className="ba-chips">
+          {[["Produto",c.produto],["Objetivo",c.objetivo],["Público",c.publico],["Tom",c.tom]].filter(x=>x[1]).map(([r,v])=><div key={r} className="ba-chip"><span className="ba-rot">{r}</span><b>{v}</b></div>)}
+        </div>}
+        <div className="ba-grade">
+          {BRIEF_BLOCOS.filter(([k])=>(c[k]||[]).length).map(([k,rot,ic])=>(
+            <div key={k} className={"ba-bloco ba-"+k}><span className="ba-rot"><Icon name={ic} size={15}/>{rot}</span><ul>{c[k].map((x,i)=><li key={i}>{x}</li>)}</ul></div>
+          ))}
+          {(c.entregaveis || c.prazos) && <div className="ba-bloco"><span className="ba-rot"><Icon name="event" size={15}/>Entregas e prazos do briefing</span><ul>{c.entregaveis && <li>{c.entregaveis}</li>}{c.prazos && <li>{c.prazos}</li>}</ul></div>}
+        </div>
+      </>}
+    </div>
+  );
+}
 function PaginaMarcaJob({f, setF, parte}){
   const [escolha,setEscolha] = useState(null);
   useEffect(()=>{ if(!f.id) return; supabaseClient.from("aprovacao_links").select("extra").eq("job_id", f.id).maybeSingle().then(({data})=>setEscolha(data&&data.extra&&data.extra.dataPostagem ? data.extra : null)); },[f.id]);
@@ -7490,12 +7682,12 @@ function PaginaMarcaJob({f, setF, parte}){
   );
   return (
     <div style={{marginTop:12, display:"flex", flexDirection:"column", gap:10}}>
-      <span className="muted" style={{fontSize:12.5}}>A logo vem da marca; o calendário de postagem só aparece em Publi. Briefing, referências e o que pode ou não falar ficam na aba Briefing.</span>
+      <span className="muted" style={{fontSize:12.5}}>A logo vem da marca; o calendário de postagem só aparece em Publi. Observação, referências e o que pode ou não falar vêm da análise do briefing (aba Briefing).</span>
       {escolha && <div style={{background:"#e4eee2", color:"#4f7a54", borderRadius:10, padding:"8px 12px", fontSize:13}}>A marca escolheu postar em <b>{escolha.dataPostagem.split("-").reverse().join("/")}</b>{escolha.dataPor?` (${escolha.dataPor})`:""}.</div>}
       <label className="field">Legenda do post<textarea style={ta} value={f.legendaMarca||""} onChange={e=>setF(p=>({...p, legendaMarca:e.target.value}))}/></label>
       <strong style={{marginTop:6}}>Mais conteúdos para vender <span className="dica" title="Aparecem para a marca depois que ela aprova um vídeo. Ela paga pelo Pix e o link só abre depois que você confirmar em Aprovações.">ⓘ</span></strong>
       {ps.map((p,i)=>(
-        <div key={p.id} style={{border:"1px solid rgba(107,74,53,.14)", borderRadius:12, padding:10, display:"flex", flexDirection:"column", gap:6}}>
+        <div key={p.id} className="job-pacote">
           <div className="field-row">
             <label className="field">Nome<input value={p.nome||""} placeholder="Ex.: Teste A/B com outro gancho" onChange={e=>setP(i,"nome",e.target.value)}/></label>
             <label className="field" style={{maxWidth:140}}>Valor (R$)<input type="number" min="0" step="0.01" value={p.valor||""} onChange={e=>setP(i,"valor",e.target.value)}/></label>
