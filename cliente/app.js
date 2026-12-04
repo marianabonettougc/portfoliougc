@@ -234,6 +234,7 @@
     olho: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12Z" fill="none" stroke="currentColor" stroke-width="1.6"/><circle cx="12" cy="12" r="3" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>',
     ok: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg>',
     link: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 14a4.5 4.5 0 0 0 6.4 0l3-3a4.5 4.5 0 0 0-6.4-6.4l-1 1M14 10a4.5 4.5 0 0 0-6.4 0l-3 3a4.5 4.5 0 0 0 6.4 6.4l1-1" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>',
+    balao: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5h16v10H9l-5 4v-14Z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>',
     lapis: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16v4Z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>'
   };
   // player do vídeo: prévia no Google Drive (não usa o Supabase) ou link assinado antigo
@@ -250,7 +251,8 @@
   }
   var abaAtual = {}; // job -> aba
   var escolhaDia = {}; // job -> dia escolhido antes de confirmar
-  var ofertaJob = ""; // job que acabou de ter vídeo aprovado (abre o popup dos pacotes)
+  var ofertaJob = "";
+  var vistos = {}; // envios que a marca já abriu nesta página (para o aviso "abriu") // job que acabou de ter vídeo aprovado (abre o popup dos pacotes)
   function brl(v){ return "R$ " + Number(v || 0).toFixed(2).replace(".", ",").replace(/\B(?=(\d{3})+(?!\d))/g, "."); }
   function dataBR(iso){ return iso ? iso.split("-").reverse().join("/") : ""; }
   function nomeSalvo(){ try{ return localStorage.getItem("mbPortalNome") || ""; }catch(e){ return ""; } }
@@ -323,8 +325,19 @@
   // comentários de uma cena: o trecho começa com o rótulo dela ("Cena 2 · Prova")
   function daCena(c, rot){ var t = String(c.texto || ""); return t.indexOf('Sobre "' + rot + '"') === 0 || t.indexOf('Sobre "' + rot + " · ") === 0; }
   function textoCom(c){ return String(c.texto || "").replace(/^Sobre "[^"]*":\s*/, ""); }
-  function comsHtml(lista){
-    return lista.length ? '<div class="rq-coms">' + lista.map(function(c){ return '<p><span class="rq-com-quem">' + esc(c.autor || "Marca") + " · " + quando(c.em) + "</span>" + esc(textoCom(c)) + "</p>"; }).join("") + "</div>" : "";
+  function inicial(n){ return esc(String(n || "?").trim().charAt(0).toUpperCase() || "?"); }
+  function comsHtml(lista, j){
+    if (!lista.length) return "";
+    var resp = ((j && j.historico) || []).filter(function(x){ return x.resposta_a; });
+    return '<div class="rq-coms">' + lista.map(function(c){
+      var sug = c.tipo === "sugestao", rs = resp.filter(function(r){ return r.resposta_a === c.id; });
+      return '<div class="rq-com' + (sug ? " sug" : "") + '">' +
+        '<div class="rq-com-cab"><span class="rq-av">' + inicial(c.autor) + '</span><b>' + esc(c.autor || "Marca") + "</b><span>" + (sug ? "sugeriu uma mudança" : "comentou") + " · " + quando(c.em) + "</span></div>" +
+        (sug ? '<p class="rq-sug-txt"><small>Como deveria ficar</small>' + linhasP(textoCom(c)) + "</p>" : "<p>" + linhasP(textoCom(c)) + "</p>") +
+        rs.map(function(r){ var mari = /^mari$/i.test(String(r.autor || "").trim());
+          return '<div class="rq-resp"><div class="rq-com-cab"><span class="rq-av' + (mari ? " mari" : "") + '">' + inicial(r.autor) + "</span><b>" + esc(mari ? "Mari Bonetto" : r.autor || "Marca") + "</b><span>" + quando(r.em) + "</span></div><p>" + linhasP(r.texto) + "</p></div>"; }).join("") +
+        (c.id ? '<button type="button" class="rq-responder" data-responder="' + c.id + '">Responder</button>' : "") + "</div>";
+    }).join("") + "</div>";
   }
   // referência da cena: link de imagem (ou arquivo do Drive) vira miniatura; outro link vira botão; texto vira etiqueta
   function driveId(u){ var m = String(u).match(/drive\.google\.com\/(?:file\/d\/|open\?id=|uc\?(?:export=\w+&)?id=|thumbnail\?id=)([\w-]{20,})/); return m ? m[1] : ""; }
@@ -344,7 +357,7 @@
     var evs = j.historico.filter(function(x){ return x.envio_id === env.id && String(x.parte || "") === r.n; });
     var apr = evs.filter(function(x){ return x.tipo === "aprovado"; })[0];
     var aprTudo = env.situacao === "aprovado" && !apr && roteirosDe(env.conteudo).length === 1 ? j.historico.filter(function(x){ return x.envio_id === env.id && x.tipo === "aprovado"; })[0] : apr;
-    var coms = evs.filter(function(x){ return x.tipo === "comentario"; }), usados = [];
+    var coms = evs.filter(function(x){ return (x.tipo === "comentario" || x.tipo === "sugestao") && !x.resposta_a; }), usados = [];
     var pode = !aprTudo && env.situacao !== "ajustes";
     var nAj = coms.length;
     var pil = aprTudo ? '<span class="pill ok">Aprovado</span>' : nAj ? '<span class="pill aj">' + nAj + (nAj > 1 ? " ajustes pedidos" : " ajuste pedido") + "</span>" : '<span class="pill">Para aprovar</span>';
@@ -369,7 +382,7 @@
         return '<label class="rq-g"><input type="radio" name="g' + env.id + "-" + r.n + '" value="' + esc(g.fala) + '"' + (marcado ? " checked" : "") + (aprTudo ? " disabled" : "") + '><span class="rq-g-op">Opção ' + esc(g.n) + '</span><span class="rq-fala">“' + esc(g.fala) + "”</span>" +
           (g.cena ? '<span class="rq-g-cena"><small>Cena</small>' + linhasP(g.cena) + "</span>" : "") + (g.ref ? '<span class="rq-g-cena"><small>Referência</small>' + refsHtml1(g.ref) + "</span>" : "") + "</label>";
       }).join("") + "</div>";
-      h += '<div class="rq-linha-g" data-cena="Ganchos">' + comsHtml(comG) + (pode ? '<button type="button" class="rq-aj" data-cena-com>' + IC.lapis + "Pedir ajuste nos ganchos</button>" : "") + "</div>";
+      h += '<div class="rq-linha-g" data-cena="Ganchos">' + comsHtml(comG, j) + (pode ? '<div class="rq-bts"><button type="button" class="rq-aj" data-cena-sug>' + IC.lapis + 'Sugerir mudança</button><button type="button" class="rq-aj" data-cena-com>' + IC.balao + "Comentar</button></div>" : "") + "</div>";
     }
     if (r.cenas.length){
       h += '<div class="rq-passo"><span class="rq-num">' + (++passo) + '</span><div><h3>Revise cena por cena</h3><p>O que aparece, o que eu falo, o texto na tela e a referência de cada cena. Se algo precisar mudar, peça na própria cena.</p></div></div>';
@@ -377,20 +390,20 @@
         var rot = c.rotulo, comC = coms.filter(function(x){ return daCena(x, rot); }); usados = usados.concat(comC);
         return '<div class="rq-cena' + (comC.length ? " tem-aj" : "") + '" data-cena="' + esc(rot) + '">' +
           '<div class="rq-cena-top"><span class="rq-cena-n">' + esc(String(c.n).padStart(2, "0")) + "</span><b>" + esc(c.nome || (c.tipo.charAt(0).toUpperCase() + c.tipo.slice(1).toLowerCase() + " " + c.n)) + "</b>" +
-          (comC.length ? '<span class="pill aj">Ajuste pedido</span>' : "") + (pode ? '<button type="button" class="rq-aj" data-cena-com>' + IC.lapis + "Pedir ajuste</button>" : "") + "</div>" +
+          (comC.length ? '<span class="pill aj">Ajuste pedido</span>' : "") + (pode ? '<span class="rq-bts"><button type="button" class="rq-aj" data-cena-sug>' + IC.lapis + 'Sugerir mudança</button><button type="button" class="rq-aj" data-cena-com>' + IC.balao + "Comentar</button></span>" : "") + "</div>" +
           '<div class="rq-cena-g">' +
           '<div class="rq-col rq-img"><span class="rq-rot">Cena</span>' + (c.cena ? '<p class="pg-tx" tabindex="0">' + linhasP(c.cena) + "</p>" : '<span class="rq-vazio">—</span>') + (c.obs ? '<p class="rq-obs-c"><small>Obs.</small>' + linhasP(c.obs) + "</p>" : "") + "</div>" +
           '<div class="rq-col rq-voz"><span class="rq-rot">Voz</span>' + (c.fala ? '<p class="rq-fala pg-tx" tabindex="0">“' + linhasP(c.fala) + "”</p>" : '<span class="rq-vazio">Sem fala nesta cena</span>') + "</div>" +
           '<div class="rq-col rq-let' + (c.tela ? '' : ' vazia') + '"><span class="rq-rot">Lettering</span>' + (c.tela ? '<p class="pg-tx" tabindex="0">' + linhasP(c.tela) + "</p>" : '<span class="rq-vazio">—</span>') + "</div>" +
           '<div class="rq-col rq-refc' + (c.ref ? '' : ' vazia') + '"><span class="rq-rot">Referência</span>' + refsHtml1(c.ref) + "</div></div>" +
-          comsHtml(comC) + "</div>";
+          comsHtml(comC, j) + "</div>";
       }).join("") + "</div>";
     }
     var resto = r.secs.filter(function(s){ return base.indexOf(s) < 0 && s.txt; });
     if (resto.length) h += '<div class="rq-det">' + resto.map(function(s){ return '<div><span class="pg-eyebrow">' + esc(s.rot) + "</span><p>" + linhasP(s.txt) + "</p></div>"; }).join("") + "</div>";
     var gerais = coms.filter(function(c){ return usados.indexOf(c) < 0; });
     h += '<div class="rq-fim" data-final-rq>';
-    if (gerais.length) h += '<div class="rq-gerais"><span class="pg-eyebrow">Comentários gerais</span>' + comsHtml(gerais) + "</div>";
+    if (gerais.length) h += '<div class="rq-gerais"><span class="pg-eyebrow">Comentários gerais</span>' + comsHtml(gerais, j) + "</div>";
     if (pode){
       h += '<div class="rq-passo"><span class="rq-num">' + (++passo) + '</span><div><h3>Tudo certo?</h3><p>Aprove o roteiro para eu seguir para a gravação. Se preferir, deixe um comentário geral.</p></div></div>';
       h += '<div class="pg-form" data-form-rq hidden><strong data-ft></strong><p class="pg-trecho" data-trecho-sel hidden></p>' +
@@ -563,7 +576,7 @@
     h += '<div class="pg-titulo"><span class="pg-eyebrow">' + esc(nomeEtapa(j)) + (x.publi ? " · Publi" : " · UGC") + '</span><h1 class="pg-h1">' + esc(nomeProj) + "</h1>" + (sub ? '<p class="meta">' + esc(sub) + "</p>" : "") + "</div>";
     h += aba === "roteiro" ? abaRoteiro(j) : aba === "mais" ? abaMais(j) : abaVideos(j);
     h += '<details class="pg-det pg-and"><summary>Andamento do projeto</summary>' + barraHtml(j, true) + (j.historico.length ? '<div class="hist">' + j.historico.slice().reverse().map(function(y){
-      var oque = y.tipo === "data" ? "escolheu o dia " + dataBR(y.texto) : y.tipo === "comentario" ? "comentou o roteiro" + (y.parte ? " " + y.parte : "") : (FRASE[y.tipo] || y.tipo) + " · " + (y.de === "video" ? (y.titulo ? "vídeo " + y.titulo : "vídeo") : "roteiro" + (y.parte ? " " + y.parte : ""));
+      var oque = y.tipo === "data" ? "escolheu o dia " + dataBR(y.texto) : y.tipo === "comentario" ? "comentou o roteiro" + (y.parte ? " " + y.parte : "") : y.tipo === "sugestao" ? "sugeriu uma mudança no roteiro" + (y.parte ? " " + y.parte : "") : y.tipo === "resposta" ? "respondeu um comentário" : (FRASE[y.tipo] || y.tipo) + " · " + (y.de === "video" ? (y.titulo ? "vídeo " + y.titulo : "vídeo") : "roteiro" + (y.parte ? " " + y.parte : ""));
       return "<div><time>" + quando(y.em) + "</time>" + esc(y.autor || "Marca") + " " + esc(oque) + (y.gancho ? "<q>Gancho: " + esc(y.gancho) + "</q>" : "") + (y.texto && y.tipo !== "data" ? "<q>" + esc(y.texto) + "</q>" : "") + "</div>";
     }).join("") + "</div>" : "") + "</details>";
     h += '<p class="pe">Mari Bonetto · UGC Creator</p>';
@@ -573,6 +586,10 @@
     pagina.innerHTML = h + modal;
     document.body.classList.toggle("travado", !!modal);
     ligarLogo();
+    if (!PREVIA){
+      var vis = aba === "roteiro" ? j.envios.filter(function(e){ return e.tipo === "roteiro" && e.atual && String(e.conteudo || "").trim(); })[0] : (abertoId && aba === "videos" ? { id: abertoId } : null);
+      if (vis && !vistos[vis.id]){ vistos[vis.id] = 1; chamar({ acao: "vi", job: j.id, envio: vis.id }).catch(function(){}); }
+    }
     pintarQr();
   }
   // QR do Pix (biblioteca qrcode-generator, carregada só quando precisa)
@@ -612,6 +629,24 @@
     }
     var box = b.closest(".rq");
     if (b.hasAttribute("data-cena-com")){ var ln = b.closest("[data-cena]"); if (!PREVIA && box) abrirFormRq(box, "com", ln.dataset.cena, ln); return true; }
+    if (b.hasAttribute("data-cena-sug")){ var ls = b.closest("[data-cena]"); if (!PREVIA && box) abrirFormRq(box, "sug", ls.dataset.cena, ls, textoDaCena(ls)); return true; }
+    // responder um comentário: a marca pela página, a Mari pela prévia
+    if (b.dataset.responder){
+      var cx = b.closest(".rq-com"); if (!cx || cx.querySelector("[data-form-resp]")) return true;
+      var fr = document.createElement("div"); fr.className = "pg-form rq-form-resp"; fr.setAttribute("data-form-resp", b.dataset.responder);
+      fr.innerHTML = '<label>Sua resposta<textarea data-resp-txt maxlength="2000"></textarea></label>' + (PREVIA ? "" : campoNome("nr-" + b.dataset.responder)) +
+        '<p class="erro" data-erro hidden></p><div class="dupla"><button type="button" data-cancelar-resp>Voltar</button><button type="button" class="pri" data-enviar-resp>' + (PREVIA ? "Responder como Mari" : "Enviar resposta") + "</button></div>";
+      b.hidden = true; cx.appendChild(fr); fr.querySelector("textarea").focus(); return true;
+    }
+    if (b.hasAttribute("data-cancelar-resp")){ var f0 = b.closest("[data-form-resp]"), c0 = f0.closest(".rq-com"); f0.remove(); var rb = c0.querySelector("[data-responder]"); if (rb) rb.hidden = false; return true; }
+    if (b.hasAttribute("data-enviar-resp")){
+      var fx = b.closest("[data-form-resp]"), ex = fx.querySelector("[data-erro]"), tx2 = fx.querySelector("[data-resp-txt]").value.trim();
+      if (!tx2){ ex.textContent = "Escreva a resposta."; ex.hidden = false; return true; }
+      if (PREVIA) return enviar(b, { acao: "mari_responde", evento: Number(fx.dataset.formResp), texto: tx2 }, { job: j.id }, ex);
+      var nr = fx.querySelector("input[type=text]").value.trim(); if (!nr){ ex.textContent = "Escreva seu nome."; ex.hidden = false; return true; }
+      var envR = j.envios.filter(function(e){ return e.tipo === "roteiro" && e.atual; })[0], rqR = b.closest(".rq");
+      guardaNome(nr); return enviar(b, { acao: "comentar", texto: tx2, resposta_a: Number(fx.dataset.formResp) }, { job: j.id, envio: envR ? envR.id : 0, parte: rqR ? rqR.dataset.rq : "", nome: nr }, ex);
+    }
     if (b.hasAttribute("data-rq-com")){ if (!PREVIA) abrirFormRq(box, "com", ""); return true; }
     if (b.hasAttribute("data-rq-apr")){ if (!PREVIA) abrirFormRq(box, "apr", ""); return true; }
     if (b.hasAttribute("data-cancelar-rq")){ box.querySelector("[data-form-rq]").hidden = true; box.querySelector("[data-acoes-rq]").hidden = false; box.querySelectorAll(".editando").forEach(function(x){ x.classList.remove("editando"); }); return true; }
@@ -620,8 +655,8 @@
       var f = box.querySelector("[data-form-rq]"), n = box.dataset.rq, nome = f.querySelector('input[type=text]').value.trim(), er = f.querySelector("[data-erro]");
       var g = box.querySelector('input[type=radio]:checked'), com = f.querySelector("[data-com]").value.trim();
       if (!nome){ er.textContent = "Escreva seu nome."; er.hidden = false; return true; }
-      if (f.dataset.modo === "com" && com.length < 2){ er.textContent = "Escreva o comentário."; er.hidden = false; return true; }
-      guardaNome(nome); return enviar(b, f.dataset.modo === "com" ? { acao: "comentar", texto: com, trecho: f.dataset.trecho || "" } : { acao: "aprovar_parte", gancho: g ? g.value : "" }, { job: j.id, envio: env.id, parte: n, nome: nome }, er);
+      if (f.dataset.modo !== "apr" && com.length < 2){ er.textContent = f.dataset.modo === "sug" ? "Escreva como deveria ficar." : "Escreva o comentário."; er.hidden = false; return true; }
+      guardaNome(nome); return enviar(b, f.dataset.modo !== "apr" ? { acao: "comentar", texto: com, trecho: f.dataset.trecho || "", modo: f.dataset.modo === "sug" ? "sugestao" : "" } : { acao: "aprovar_parte", gancho: g ? g.value : "" }, { job: j.id, envio: env.id, parte: n, nome: nome }, er);
     }
     if (b.hasAttribute("data-confirmar-dia")){
       var nd = document.getElementById("n-dia").value.trim(), e2 = b.parentNode.querySelector("[data-erro]");
@@ -650,20 +685,25 @@
   // o mesmo formulário vai para baixo da cena (ajuste daquela parte) ou fica no fim (comentário geral / aprovar)
   function fecharVideo(){ var hj = hashJob(); history.replaceState(null, "", location.pathname + location.search + "#p=" + encodeURIComponent(hj.job)); desenhar(); }
   function fecharOferta(j, semDesenhar){ ofertaJob = ""; try{ localStorage.setItem(chaveOferta(j), "1"); }catch(e){} if (!semDesenhar) desenhar(); }
-  function abrirFormRq(box, modo, trecho, onde){
+  // texto atual da cena (a fala; sem fala, o que aparece) para a marca editar na sugestão
+  function textoDaCena(ln){ var v = ln.querySelector(".rq-voz .rq-fala") || ln.querySelector(".rq-fala") || ln.querySelector(".rq-img .pg-tx"); return v ? v.innerText.replace(/^[“"]+|[”"]+$/g, "").trim() : ""; }
+  function abrirFormRq(box, modo, trecho, onde, inicialTxt){
     var f = box.querySelector("[data-form-rq]"); if (!f) return;
     var fim = box.querySelector("[data-final-rq]"), ac = box.querySelector("[data-acoes-rq]");
     if (onde) onde.appendChild(f); else if (fim && ac) fim.insertBefore(f, ac);
     box.querySelectorAll(".rq-cena.editando,.rq-linha-g.editando").forEach(function(x){ x.classList.remove("editando"); });
     if (onde) onde.classList.add("editando");
     f.dataset.modo = modo; f.dataset.trecho = trecho || "";
-    f.querySelector("[data-ft]").textContent = modo === "com" ? (trecho ? "Pedir ajuste: " + trecho : "Comentário geral") : "Confirmar aprovação deste roteiro";
+    f.querySelector("[data-ft]").textContent = modo === "sug" ? "Sugerir mudança: " + trecho : modo === "com" ? (trecho ? "Comentar: " + trecho : "Comentário geral") : "Confirmar aprovação deste roteiro";
+    var lc = f.querySelector("[data-campo-com]"), ta = f.querySelector("[data-com]");
+    lc.firstChild.textContent = modo === "sug" ? "Como deveria ficar" : "Seu comentário";
+    ta.value = modo === "sug" ? (inicialTxt || "") : "";
     var ts = f.querySelector("[data-trecho-sel]"); ts.hidden = true;
-    f.querySelector("[data-campo-com]").hidden = modo !== "com";
-    f.querySelector("[data-enviar-rq]").textContent = modo === "com" ? "Enviar comentário" : "Aprovar roteiro";
+    lc.hidden = modo === "apr";
+    f.querySelector("[data-enviar-rq]").textContent = modo === "sug" ? "Enviar sugestão" : modo === "com" ? "Enviar comentário" : "Aprovar roteiro";
     f.querySelector("[data-erro]").hidden = true; f.hidden = false; if (ac) ac.hidden = !!(modo === "apr" || !onde);
     f.scrollIntoView({ behavior: "smooth", block: "nearest" });
-    if (modo === "com") f.querySelector("[data-com]").focus();
+    if (modo !== "apr"){ ta.focus(); if (modo === "sug") ta.setSelectionRange(ta.value.length, ta.value.length); }
   }
   function enviar(b, corpo, base, er, depois){
     if (ocupado) return true;

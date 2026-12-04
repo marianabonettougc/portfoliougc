@@ -16,6 +16,9 @@
 // traz logo, publi, legenda, observação do briefing, referências, dias ocupados e pacotes extras. Pacote: a marca compra,
 // recebe o Pix (BR Code com a chave de configuracoes "pix") e o link do pacote só aparece depois que a Mari confirma o pagamento.
 // Ações novas: comentar, aprovar_parte, data, comprar, paguei.
+// v12 (04/12/2026, pedido da Mari, igual ao da Lara): avisos com emoji (👀 abriu, 💬 comentou, ✏️ sugeriu mudança, ✅ aprovou),
+// "vi" registra cada abertura (no máximo uma a cada 30 min; aviso só na primeira), sugestão de mudança (tipo "sugestao"),
+// respostas em conversa (aprovacao_eventos.resposta_a): a marca responde pela página e a Mari pela prévia (mari_responde).
 // =========================================================
 import { createClient } from "jsr:@supabase/supabase-js@2";
 
@@ -129,7 +132,7 @@ async function montarPasta(adm: Adm, marcaId: string, registrar: boolean) {
   const ids = ls.map((l: Adm) => l.job_id);
   const [{ data: envios }, { data: eventos }, { data: compras }] = await Promise.all([
     adm.from("aprovacao_envios").select("id, job_id, tipo, versao, titulo, conteudo, video, situacao, enviado_em, respondido_em").in("job_id", ids).order("enviado_em", { ascending: true }),
-    adm.from("aprovacao_eventos").select("envio_id, job_id, tipo, autor, texto, gancho, parte, criado_em").in("job_id", ids).order("criado_em", { ascending: true }),
+    adm.from("aprovacao_eventos").select("id, envio_id, job_id, tipo, autor, texto, gancho, parte, resposta_a, criado_em").in("job_id", ids).order("criado_em", { ascending: true }),
     adm.from("portal_compras").select("id, job_id, pacote_id, situacao, pagador, criado_em").eq("portal_marca_id", marcaId).order("criado_em", { ascending: true }),
   ]);
   const todos = envios || [], evs = eventos || [];
@@ -148,12 +151,7 @@ async function montarPasta(adm: Adm, marcaId: string, registrar: boolean) {
     // roteiro dentro da página (v11); o link do Doc só serve quando o envio é o aviso "Roteiro no Google Doc"
     const rotAtual = lista.filter((e: Adm) => e.tipo === "roteiro").slice(-1)[0];
     const soDoc = !!doDoc && (!rotAtual || PLACEHOLDER.test(String(rotAtual.conteudo || "")));
-    if (registrar) {
-      for (const e of lista.filter((x: Adm) => ultDaEntrega(x).id === x.id)) {
-        if (e.situacao === "enviado" && !evs.some((x: Adm) => x.envio_id === e.id && x.tipo === "abriu"))
-          await adm.from("aprovacao_eventos").insert({ envio_id: e.id, job_id: l.job_id, tipo: "abriu", aplicado: true }).then(() => null, () => null);
-      }
-    }
+    void registrar;
     jobs.push({
       id: l.job_id, marca: l.marca, produto: l.produto, resumo: l.resumo || "", etapa: l.etapa || "", etapa_em: l.etapa_em || null,
       extra: extraParaMarca(l.extra, (compras || []).filter((c: Adm) => c.job_id === l.job_id)),
@@ -164,12 +162,16 @@ async function montarPasta(adm: Adm, marcaId: string, registrar: boolean) {
         enviado_em: e.enviado_em, respondido_em: e.respondido_em, atual: ultDaEntrega(e).id === e.id })),
       historico: evs.filter((x: Adm) => x.job_id === l.job_id && x.tipo !== "abriu").map((x: Adm) => {
         const e = lista.find((y: Adm) => y.id === x.envio_id);
-        return { tipo: x.tipo === "refacao" ? "ajustes" : x.tipo, autor: x.autor, texto: x.texto, gancho: x.gancho, parte: x.parte || "", em: x.criado_em, de: e ? e.tipo : "roteiro", versao: e ? e.versao : 1, titulo: e ? e.titulo || "" : "", envio_id: x.envio_id };
+        return { id: x.id, resposta_a: x.resposta_a || null, tipo: x.tipo === "refacao" ? "ajustes" : x.tipo, autor: x.autor, texto: x.texto, gancho: x.gancho, parte: x.parte || "", em: x.criado_em, de: e ? e.tipo : "roteiro", versao: e ? e.versao : 1, titulo: e ? e.titulo || "" : "", envio_id: x.envio_id };
       }),
     });
   }
   return jobs;
 }
+
+// aviso para a Mari (celular e e-mail, pelo cron disparar-lembretes)
+const avisarJa = (adm: Adm, titulo: string, detalhe: string, id: string, quando: string) => adm.from("lembretes").insert({ item_tipo: "aprovacao", item_id: id, titulo: titulo.slice(0, 120),
+  detalhe: detalhe.slice(0, 600), url: "https://marianabonetto.com.br/admin/#aprovacoes", quando }).then(() => null, () => null);
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: CORS });
@@ -188,6 +190,20 @@ Deno.serve(async (req) => {
       const { data: m } = await adm.from("portal_marcas").select("id, marca").eq("id", txt(corpo.marca_id, 60)).maybeSingle();
       if (!m) return resposta({ error: "Acesso não encontrado." }, 404);
       return resposta({ marca: m.marca, previa: true, jobs: await montarPasta(adm, m.id, false) });
+    }
+
+    // ---------- a Mari responde um comentário pela prévia (mesma checagem da dona) ----------
+    if (acao === "mari_responde") {
+      const jwt = (req.headers.get("authorization") || "").replace(/^Bearer\s+/i, "");
+      const eu = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_ANON_KEY")!, { global: { headers: { Authorization: "Bearer " + jwt } } });
+      const { data: dona } = await eu.rpc("e_a_dona");
+      if (dona !== true) return resposta({ error: "Só a Mari responde por aqui." }, 403);
+      const texto = txt(corpo.texto, 2000);
+      if (texto.length < 1) return resposta({ error: "Escreva a resposta." }, 400);
+      const { data: pai } = await adm.from("aprovacao_eventos").select("id, envio_id, job_id, parte").eq("id", Number(corpo.evento)).maybeSingle();
+      if (!pai) return resposta({ error: "Comentário não encontrado." }, 404);
+      await adm.from("aprovacao_eventos").insert({ envio_id: pai.envio_id, job_id: pai.job_id, tipo: "resposta", autor: "Mari", texto, parte: pai.parte, resposta_a: pai.id, aplicado: true });
+      return resposta({ ok: true });
     }
 
     // ---------- nome da marca do link (para a tela de senha dizer de quem é a área) ----------
@@ -238,11 +254,22 @@ Deno.serve(async (req) => {
     }
 
     // ---------- ações novas da página (v11) ----------
-    if (["comentar", "aprovar_parte", "data", "comprar", "paguei"].includes(acao)) {
+    if (["comentar", "aprovar_parte", "data", "comprar", "paguei", "vi"].includes(acao)) {
       const jobId = txt(corpo.job, 80);
       const { data: link } = await adm.from("aprovacao_links").select("job_id, marca, extra").eq("job_id", jobId).eq("portal_marca_id", m.id).eq("ativo", true).maybeSingle();
       if (!link) return resposta({ error: "Não encontrei este projeto na sua pasta." }, 404);
       const nome = txt(corpo.nome, 80), agora = new Date().toISOString(), quem = m.marca || link.marca || "A marca";
+      // abriu o roteiro ou o vídeo: registra no máximo uma vez a cada 30 min; o aviso vai só na primeira vez
+      if (acao === "vi") {
+        const { data: env } = await adm.from("aprovacao_envios").select("id, tipo, titulo").eq("id", Number(corpo.envio)).eq("job_id", jobId).maybeSingle();
+        if (!env) return resposta({ ok: true });
+        const { data: abs } = await adm.from("aprovacao_eventos").select("criado_em").eq("envio_id", env.id).eq("tipo", "abriu").order("criado_em", { ascending: false }).limit(1);
+        const ult = (abs || [])[0];
+        if (ult && Date.now() - new Date(ult.criado_em).getTime() < 30 * 60000) return resposta({ ok: true });
+        await adm.from("aprovacao_eventos").insert({ envio_id: env.id, job_id: jobId, tipo: "abriu", aplicado: true }).then(() => null, () => null);
+        if (!ult) await avisarJa(adm, `👀 ${quem} abriu ${env.tipo === "video" ? (env.titulo ? `o vídeo "${env.titulo}"` : "o vídeo") : "o roteiro"}`, "Primeira vez que a marca abriu.", "v" + env.id, agora);
+        return resposta({ ok: true });
+      }
       if (!nome) return resposta({ error: "Escreva seu nome." }, 400);
       const avisar = (titulo: string, detalhe: string, id: string) => adm.from("lembretes").insert({ item_tipo: "aprovacao", item_id: id, titulo: titulo.slice(0, 120),
         detalhe: detalhe.slice(0, 600), url: "https://marianabonetto.com.br/admin/#aprovacoes", quando: agora }).then(() => null, () => null);
@@ -254,10 +281,20 @@ Deno.serve(async (req) => {
       if (acao === "comentar") {
         const env = await pegaEnvio(); if (!env) return resposta({ error: "A Mari já mandou uma versão nova. Atualize a página.", versaoNova: true }, 409);
         const texto = txt(corpo.texto, 2000), trecho = txt(corpo.trecho, 400), parte = txt(corpo.parte, 40);
+        const sug = txt(corpo.modo, 20) === "sugestao";
         if (texto.length < 2) return resposta({ error: "Escreva o comentário." }, 400);
-        const t2 = (trecho ? `Sobre "${trecho}": ` : "") + texto;
-        const { data: ev } = await adm.from("aprovacao_eventos").insert({ envio_id: env.id, job_id: jobId, tipo: "comentario", autor: nome, texto: t2, parte: parte || null, aplicado: true }).select("id").single();
-        await avisar(`${quem} comentou o roteiro${parte ? " " + parte : ""}`, `${nome}: ${t2}`, "c" + (ev?.id || Date.now()));
+        // resposta numa conversa: o comentário de cima precisa ser deste projeto
+        let paiId: number | null = null;
+        if (corpo.resposta_a) {
+          const { data: pai } = await adm.from("aprovacao_eventos").select("id, job_id").eq("id", Number(corpo.resposta_a)).maybeSingle();
+          if (!pai || pai.job_id !== jobId) return resposta({ error: "Comentário não encontrado." }, 404);
+          paiId = pai.id;
+        }
+        const t2 = (trecho && !paiId ? `Sobre "${trecho}": ` : "") + texto;
+        const { data: ev, error: erroEv } = await adm.from("aprovacao_eventos").insert({ envio_id: env.id, job_id: jobId, tipo: paiId ? "resposta" : sug ? "sugestao" : "comentario", autor: nome, texto: t2, parte: parte || null, resposta_a: paiId, aplicado: true }).select("id").single();
+        if (erroEv) { console.error("comentar", erroEv); return resposta({ error: "Não consegui guardar agora. Tente de novo em instantes." }, 500); }
+        const titulo = paiId ? `💬 ${nome} respondeu no roteiro ${quem}` : sug ? `✏️ ${nome} sugeriu uma mudança` : `💬 ${nome} comentou no roteiro ${quem}`;
+        await avisar(titulo, `${nome}: ${t2}`, "c" + (ev?.id || Date.now()));
         return resposta({ ok: true });
       }
       if (acao === "aprovar_parte") {
@@ -271,7 +308,7 @@ Deno.serve(async (req) => {
         if (fim) await adm.from("aprovacao_envios").update({ situacao: "aprovado", respondido_em: agora }).eq("id", env.id);
         // só a última aprovação vai para o painel (aplicado false): aí o job anda para Gravação
         const { data: ev } = await adm.from("aprovacao_eventos").insert({ envio_id: env.id, job_id: jobId, tipo: "aprovado", autor: nome, gancho: gancho || null, parte, aplicado: !fim }).select("id").single();
-        await avisar(fim ? `${quem} aprovou ${total > 1 ? "todos os roteiros" : "o roteiro"}` : `${quem} aprovou o roteiro ${parte}`, `Por ${nome}.` + (gancho ? ` Gancho: ${gancho}` : ""), "a" + (ev?.id || Date.now()));
+        await avisar(fim ? `✅ ${nome} aprovou ${total > 1 ? "todos os roteiros" : "o roteiro"} ${quem}` : `✅ ${nome} aprovou o roteiro ${parte} ${quem}`, `Por ${nome}.` + (gancho ? ` Gancho: ${gancho}` : ""), "a" + (ev?.id || Date.now()));
         return resposta({ ok: true, fim });
       }
       if (acao === "data") {
@@ -334,7 +371,7 @@ Deno.serve(async (req) => {
       }
       const oque = envio.tipo === "video" ? (envio.titulo ? `o vídeo "${envio.titulo}"` : "o vídeo") : "o roteiro";
       const quem = m.marca || link.marca || "A marca";
-      const titulo = tipo === "aprovado" ? `${quem} aprovou ${oque}` : `${quem} ${FRASE[tipo]} n${oque}`;
+      const titulo = tipo === "aprovado" ? `✅ ${nome} aprovou ${oque} ${quem}` : `✏️ ${nome} ${FRASE[tipo]} n${oque} ${quem}`;
       await adm.from("lembretes").insert({ item_tipo: "aprovacao", item_id: String(ev?.id || envio.id + "-" + tipo), titulo: titulo.slice(0, 120),
         detalhe: (texto ? `${nome}: ${texto}` : `Por ${nome}.`).slice(0, 600), url: "https://marianabonetto.com.br/admin/#aprovacoes", quando: agora }).then(() => null, () => null);
       return resposta({ ok: true, situacao: tipo, em: agora });
