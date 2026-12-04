@@ -17,6 +17,7 @@
   const limpo = (s) => String(s || "video").normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/\.[^.]+$/, "").replace(/[^a-zA-Z0-9]+/g, "-").replace(/^-|-$/g, "").toLowerCase().slice(0, 50) || "video";
 
   // marca d'água de aprovação v2 (dez/2026, pedido da Mari: mais bonita, com as fontes dela):
+  // (04/12/2026: mais transparente, 24%, para a marca ver cenas e legendas)
   // "Mari Bonetto" em DM Serif Display itálica no meio, fio fino e "UGC CREATOR · VERSÃO DE APROVAÇÃO" em Poppins
   // espaçada embaixo; branco translúcido com sombra suave (sem contorno duro). Fica gravada na imagem.
   let fontesProntas = null;
@@ -43,20 +44,20 @@
     let t = Math.round(base * 0.15);
     x.font = `italic 400 ${t}px "DM Serif Display", Georgia, serif`;
     const larg = x.measureText(texto).width || 1;
-    t = Math.max(20, Math.round(t * Math.min(1.5, (W * 0.74) / larg)));
+    t = Math.max(20, Math.round(t * Math.min(1.5, (W * 0.62) / larg)));
     x.font = `italic 400 ${t}px "DM Serif Display", Georgia, serif`;
-    x.shadowColor = "rgba(43,32,26,.45)"; x.shadowBlur = Math.round(t * 0.18); x.shadowOffsetY = Math.round(t * 0.03);
-    x.fillStyle = "rgba(255,253,249,.42)";
+    x.shadowColor = "rgba(43,32,26,.22)"; x.shadowBlur = Math.round(t * 0.12); x.shadowOffsetY = 0;
+    x.fillStyle = "rgba(255,253,249,.24)";
     x.fillText(texto, cx, cy - t * 0.12);
     // fio e assinatura
-    const s = Math.max(9, Math.round(t * 0.16));
+    const s = Math.max(9, Math.round(t * 0.15));
     x.font = `600 ${s}px Poppins, Arial, sans-serif`;
     if ("letterSpacing" in x) x.letterSpacing = `${Math.round(s * 0.32)}px`;
     const linha = "UGC CREATOR  ·  VERSÃO DE APROVAÇÃO";
     const ly = cy + t * 0.55;
     const lw = Math.min(W * 0.62, x.measureText(linha).width + s * 2);
     x.shadowBlur = Math.round(s * 0.6); x.shadowOffsetY = 0;
-    x.fillStyle = "rgba(255,253,249,.5)";
+    x.fillStyle = "rgba(255,253,249,.3)";
     x.fillRect(cx - lw / 2, ly - s * 1.25, lw, Math.max(1, Math.round(s * 0.09)));
     x.fillText(linha, cx, ly);
     x.restore();
