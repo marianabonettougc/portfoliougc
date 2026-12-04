@@ -16,19 +16,49 @@
   const extDoTipo = (t) => (/mp4/.test(t) ? "mp4" : /webm/.test(t) ? "webm" : /quicktime/.test(t) ? "mov" : "mp4");
   const limpo = (s) => String(s || "video").normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/\.[^.]+$/, "").replace(/[^a-zA-Z0-9]+/g, "-").replace(/^-|-$/g, "").toLowerCase().slice(0, 50) || "video";
 
-  // marca d'água de aprovação (nov/2026, pedido da Mari): o nome dela no meio, mais apagado, gravado na imagem
+  // marca d'água de aprovação v2 (dez/2026, pedido da Mari: mais bonita, com as fontes dela):
+  // "Mari Bonetto" em DM Serif Display itálica no meio, fio fino e "UGC CREATOR · VERSÃO DE APROVAÇÃO" em Poppins
+  // espaçada embaixo; branco translúcido com sombra suave (sem contorno duro). Fica gravada na imagem.
+  let fontesProntas = null;
+  function prepararFontes() {
+    if (fontesProntas) return fontesProntas;
+    if (!document.querySelector("link[data-fontes-marca]")) {
+      const l = document.createElement("link");
+      l.rel = "stylesheet"; l.dataset.fontesMarca = "1";
+      l.href = "https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=Poppins:wght@500;600&display=swap";
+      document.head.appendChild(l);
+    }
+    const carregar = Promise.all([
+      document.fonts.load('italic 400 64px "DM Serif Display"'),
+      document.fonts.load('600 24px "Poppins"'),
+    ]).catch(() => {});
+    fontesProntas = comLimite(carregar, 4000, "fontes").catch(() => {});
+    return fontesProntas;
+  }
   function marcaDagua(x, W, H, texto) {
+    const cx = W / 2, cy = H / 2, base = Math.min(W, H);
     x.save();
-    let t = Math.round(Math.min(W, H) * 0.14);
-    x.font = `700 ${t}px Poppins, Arial, sans-serif`;
-    const larg = x.measureText(texto).width || 1;
-    t = Math.max(18, Math.round(t * Math.min(1.6, (W * 0.78) / larg)));
-    x.font = `700 ${t}px Poppins, Arial, sans-serif`;
     x.textAlign = "center"; x.textBaseline = "middle";
-    x.globalAlpha = 0.34;
-    x.lineWidth = Math.max(2, Math.round(t * 0.045)); x.lineJoin = "round";
-    x.strokeStyle = "rgba(0,0,0,.55)"; x.strokeText(texto, W / 2, H / 2);
-    x.fillStyle = "#ffffff"; x.fillText(texto, W / 2, H / 2);
+    // nome
+    let t = Math.round(base * 0.15);
+    x.font = `italic 400 ${t}px "DM Serif Display", Georgia, serif`;
+    const larg = x.measureText(texto).width || 1;
+    t = Math.max(20, Math.round(t * Math.min(1.5, (W * 0.74) / larg)));
+    x.font = `italic 400 ${t}px "DM Serif Display", Georgia, serif`;
+    x.shadowColor = "rgba(43,32,26,.45)"; x.shadowBlur = Math.round(t * 0.18); x.shadowOffsetY = Math.round(t * 0.03);
+    x.fillStyle = "rgba(255,253,249,.42)";
+    x.fillText(texto, cx, cy - t * 0.12);
+    // fio e assinatura
+    const s = Math.max(9, Math.round(t * 0.16));
+    x.font = `600 ${s}px Poppins, Arial, sans-serif`;
+    if ("letterSpacing" in x) x.letterSpacing = `${Math.round(s * 0.32)}px`;
+    const linha = "UGC CREATOR  ·  VERSÃO DE APROVAÇÃO";
+    const ly = cy + t * 0.55;
+    const lw = Math.min(W * 0.62, x.measureText(linha).width + s * 2);
+    x.shadowBlur = Math.round(s * 0.6); x.shadowOffsetY = 0;
+    x.fillStyle = "rgba(255,253,249,.5)";
+    x.fillRect(cx - lw / 2, ly - s * 1.25, lw, Math.max(1, Math.round(s * 0.09)));
+    x.fillText(linha, cx, ly);
     x.restore();
   }
 
@@ -50,6 +80,7 @@
   async function reduzir(arq, aoProgresso, marca) {
     const tipo = tipoGravador();
     if (!tipo) throw new Error("Este navegador não consegue preparar o vídeo. Use o Chrome, o Edge ou o Safari atualizado.");
+    if (marca) await prepararFontes(); // a marca d'água usa DM Serif itálica e Poppins
     const url = URL.createObjectURL(arq);
     const v = vComum || document.createElement("video"); vComum = null;
     v.removeAttribute("src"); v.muted = false;
