@@ -11,6 +11,11 @@
 // v9 (23/11/2026): vários vídeos por projeto. Cada vídeo é uma ENTREGA (título, ex. "Vertical sem Black Friday") com
 // versões próprias; "atual" = o envio mais novo da mesma entrega. Pedir refação saiu: é tudo "ajustes".
 // v10 (28/11/2026): vídeo com video.previa (prévia no Drive) vai como drive/driveId; sem path, não assina link do bucket.
+// v11 (04/12/2026, pedido da Mari): o roteiro volta para dentro da página (cada roteiro num quadro, ganchos para escolher,
+// comentar qualquer trecho, aprovar cada roteiro com nome, gancho, dia e hora). aprovacao_links.extra (gravado pelo painel)
+// traz logo, publi, legenda, observação do briefing, referências, dias ocupados e pacotes extras. Pacote: a marca compra,
+// recebe o Pix (BR Code com a chave de configuracoes "pix") e o link do pacote só aparece depois que a Mari confirma o pagamento.
+// Ações novas: comentar, aprovar_parte, data, comprar, paguei.
 // =========================================================
 import { createClient } from "jsr:@supabase/supabase-js@2";
 
@@ -51,6 +56,42 @@ const DIAS_SESSAO = 30, MAX_FALHAS = 5, MIN_BLOQUEIO = 15;
 // deno-lint-ignore no-explicit-any
 type Adm = any;
 
+// ---------- Pix (BR Code estático com valor) ----------
+const asc = (t: unknown, n: number) => String(t || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^A-Za-z0-9 .\-@+]/g, "").trim().slice(0, n);
+const emv = (id: string, v: string) => id + String(v.length).padStart(2, "0") + v;
+function crc16(s: string) {
+  let c = 0xffff;
+  for (let i = 0; i < s.length; i++) { c ^= s.charCodeAt(i) << 8; for (let k = 0; k < 8; k++) c = c & 0x8000 ? ((c << 1) ^ 0x1021) & 0xffff : (c << 1) & 0xffff; }
+  return c.toString(16).toUpperCase().padStart(4, "0");
+}
+function pixPayload(chave: string, nome: string, cidade: string, valor: number, txid: string) {
+  const p = emv("00", "01") + emv("26", emv("00", "br.gov.bcb.pix") + emv("01", chave.trim())) + emv("52", "0000") + emv("53", "986") +
+    emv("54", valor.toFixed(2)) + emv("58", "BR") + emv("59", asc(nome, 25) || "Mari Bonetto") + emv("60", asc(cidade, 15) || "BRASIL") +
+    emv("62", emv("05", (txid.replace(/[^A-Za-z0-9]/g, "") || "***").slice(0, 25))) + "6304";
+  return p + crc16(p);
+}
+async function lerConfig(adm: Adm, chave: string) {
+  const { data } = await adm.from("configuracoes").select("valor").eq("chave", chave).maybeSingle();
+  try { return data && data.valor ? (typeof data.valor === "string" ? JSON.parse(data.valor) : data.valor) : null; } catch (_) { return null; }
+}
+const totalRoteiros = (t: string) => Math.max(1, (String(t || "").match(/^roteiro\s*\d+/gim) || []).length);
+const PLACEHOLDER = /^Roteiro no Google Doc/i;
+// o que vai para a marca do extra: pacote sem o link (só depois de pago)
+function extraParaMarca(x: Adm, compras: Adm[]) {
+  const e = x || {};
+  return {
+    logo: txt(e.logo, 600), publi: !!e.publi, legenda: txt(e.legenda, 4000), obs: txt(e.obs, 2000),
+    refs: { links: (e.refs?.links || []).slice(0, 20).map((l: unknown) => txt(l, 600)), pode: (e.refs?.pode || []).slice(0, 30).map((l: unknown) => txt(l, 300)), naoPode: (e.refs?.naoPode || []).slice(0, 30).map((l: unknown) => txt(l, 300)) },
+    ocupados: (e.ocupados || []).slice(0, 200), dataPostagem: txt(e.dataPostagem, 10),
+    pacotes: (e.pacotes || []).slice(0, 12).map((p: Adm) => {
+      const c = compras.filter((y: Adm) => y.pacote_id === p.id && y.situacao !== "cancelado").slice(-1)[0];
+      return { id: p.id, nome: txt(p.nome, 120), descricao: txt(p.descricao, 600), valor: Number(p.valor) || 0,
+        compra: c ? { id: c.id, situacao: c.situacao, pagador: c.pagador || "", em: c.criado_em } : null,
+        link: c && c.situacao === "pago" ? txt(p.link, 600) : "" };
+    }),
+  };
+}
+
 // vídeo em alta (nov/2026): fica no Drive da Mari; quando a marca aprova, o Apps Script dela (configuracoes
 // "google_ponte" = {url, segredo}) libera o arquivo para quem tem o link, e o link aparece na pasta da marca.
 async function liberarNoDrive(adm: Adm, arquivo: string) {
@@ -81,14 +122,15 @@ const normT = (t: unknown) => String(t || "").normalize("NFD").replace(/[\u0300-
 const chaveEntrega = (e: Adm) => e.tipo === "roteiro" ? "roteiro" : "video:" + normT(e.titulo);
 
 async function montarPasta(adm: Adm, marcaId: string, registrar: boolean) {
-  const { data: links } = await adm.from("aprovacao_links").select("job_id, marca, produto, resumo, doc_aba, doc_tab, etapa, etapa_em, criado_em")
+  const { data: links } = await adm.from("aprovacao_links").select("job_id, marca, produto, resumo, doc_aba, doc_tab, etapa, etapa_em, criado_em, extra")
     .eq("portal_marca_id", marcaId).eq("ativo", true).order("criado_em", { ascending: false });
   const ls = links || [];
   if (!ls.length) return [];
   const ids = ls.map((l: Adm) => l.job_id);
-  const [{ data: envios }, { data: eventos }] = await Promise.all([
+  const [{ data: envios }, { data: eventos }, { data: compras }] = await Promise.all([
     adm.from("aprovacao_envios").select("id, job_id, tipo, versao, titulo, conteudo, video, situacao, enviado_em, respondido_em").in("job_id", ids).order("enviado_em", { ascending: true }),
-    adm.from("aprovacao_eventos").select("envio_id, job_id, tipo, autor, texto, gancho, criado_em").in("job_id", ids).order("criado_em", { ascending: true }),
+    adm.from("aprovacao_eventos").select("envio_id, job_id, tipo, autor, texto, gancho, parte, criado_em").in("job_id", ids).order("criado_em", { ascending: true }),
+    adm.from("portal_compras").select("id, job_id, pacote_id, situacao, pagador, criado_em").eq("portal_marca_id", marcaId).order("criado_em", { ascending: true }),
   ]);
   const todos = envios || [], evs = eventos || [];
   // vídeos para aprovar: link assinado de 6 horas do bucket privado "videos" (a marca nunca vê o caminho)
@@ -103,6 +145,9 @@ async function montarPasta(adm: Adm, marcaId: string, registrar: boolean) {
     const ultDaEntrega = (e: Adm) => lista.filter((x: Adm) => chaveEntrega(x) === chaveEntrega(e)).slice(-1)[0];
     // roteiro sempre pela página de aprovação do Doc (nome da aba ou o código t.xxxx que o painel guarda); o texto nunca vai para o portal
     const doDoc = String(l.doc_aba || "").trim() || String(l.doc_tab || "").trim();
+    // roteiro dentro da página (v11); o link do Doc só serve quando o envio é o aviso "Roteiro no Google Doc"
+    const rotAtual = lista.filter((e: Adm) => e.tipo === "roteiro").slice(-1)[0];
+    const soDoc = !!doDoc && (!rotAtual || PLACEHOLDER.test(String(rotAtual.conteudo || "")));
     if (registrar) {
       for (const e of lista.filter((x: Adm) => ultDaEntrega(x).id === x.id)) {
         if (e.situacao === "enviado" && !evs.some((x: Adm) => x.envio_id === e.id && x.tipo === "abriu"))
@@ -111,14 +156,15 @@ async function montarPasta(adm: Adm, marcaId: string, registrar: boolean) {
     }
     jobs.push({
       id: l.job_id, marca: l.marca, produto: l.produto, resumo: l.resumo || "", etapa: l.etapa || "", etapa_em: l.etapa_em || null,
-      doc: doDoc ? DOC_APROVACAO_URL + "?r=" + encodeURIComponent(doDoc) : "",
-      envios: lista.map((e: Adm) => ({ id: e.id, tipo: e.tipo, versao: e.versao, titulo: e.titulo, conteudo: e.tipo === "roteiro" ? "" : e.conteudo, situacao: e.situacao === "refacao" ? "ajustes" : e.situacao,
+      extra: extraParaMarca(l.extra, (compras || []).filter((c: Adm) => c.job_id === l.job_id)),
+      doc: soDoc ? DOC_APROVACAO_URL + "?r=" + encodeURIComponent(doDoc) : "",
+      envios: lista.map((e: Adm) => ({ id: e.id, tipo: e.tipo, versao: e.versao, titulo: e.titulo, conteudo: e.tipo === "roteiro" && PLACEHOLDER.test(String(e.conteudo || "")) ? "" : e.conteudo, situacao: e.situacao === "refacao" ? "ajustes" : e.situacao,
         entrega: chaveEntrega(e),
         ...videoParaMarca(e, assinados[e.id]),
         enviado_em: e.enviado_em, respondido_em: e.respondido_em, atual: ultDaEntrega(e).id === e.id })),
       historico: evs.filter((x: Adm) => x.job_id === l.job_id && x.tipo !== "abriu").map((x: Adm) => {
         const e = lista.find((y: Adm) => y.id === x.envio_id);
-        return { tipo: x.tipo === "refacao" ? "ajustes" : x.tipo, autor: x.autor, texto: x.texto, gancho: x.gancho, em: x.criado_em, de: e ? e.tipo : "roteiro", versao: e ? e.versao : 1, titulo: e ? e.titulo || "" : "", envio_id: x.envio_id };
+        return { tipo: x.tipo === "refacao" ? "ajustes" : x.tipo, autor: x.autor, texto: x.texto, gancho: x.gancho, parte: x.parte || "", em: x.criado_em, de: e ? e.tipo : "roteiro", versao: e ? e.versao : 1, titulo: e ? e.titulo || "" : "", envio_id: x.envio_id };
       }),
     });
   }
@@ -191,6 +237,73 @@ Deno.serve(async (req) => {
       return resposta({ marca: m.marca, jobs: await montarPasta(adm, m.id, true) });
     }
 
+    // ---------- ações novas da página (v11) ----------
+    if (["comentar", "aprovar_parte", "data", "comprar", "paguei"].includes(acao)) {
+      const jobId = txt(corpo.job, 80);
+      const { data: link } = await adm.from("aprovacao_links").select("job_id, marca, extra").eq("job_id", jobId).eq("portal_marca_id", m.id).eq("ativo", true).maybeSingle();
+      if (!link) return resposta({ error: "Não encontrei este projeto na sua pasta." }, 404);
+      const nome = txt(corpo.nome, 80), agora = new Date().toISOString(), quem = m.marca || link.marca || "A marca";
+      if (!nome) return resposta({ error: "Escreva seu nome." }, 400);
+      const avisar = (titulo: string, detalhe: string, id: string) => adm.from("lembretes").insert({ item_tipo: "aprovacao", item_id: id, titulo: titulo.slice(0, 120),
+        detalhe: detalhe.slice(0, 600), url: "https://marianabonetto.com.br/admin/#aprovacoes", quando: agora }).then(() => null, () => null);
+      const pegaEnvio = async () => {
+        const { data: envs } = await adm.from("aprovacao_envios").select("id, tipo, versao, situacao, conteudo").eq("job_id", jobId).eq("tipo", "roteiro").order("enviado_em", { ascending: true });
+        const ult = (envs || []).slice(-1)[0];
+        return ult && ult.id === Number(corpo.envio) ? ult : null;
+      };
+      if (acao === "comentar") {
+        const env = await pegaEnvio(); if (!env) return resposta({ error: "A Mari já mandou uma versão nova. Atualize a página.", versaoNova: true }, 409);
+        const texto = txt(corpo.texto, 2000), trecho = txt(corpo.trecho, 400), parte = txt(corpo.parte, 40);
+        if (texto.length < 2) return resposta({ error: "Escreva o comentário." }, 400);
+        const t2 = (trecho ? `Sobre "${trecho}": ` : "") + texto;
+        const { data: ev } = await adm.from("aprovacao_eventos").insert({ envio_id: env.id, job_id: jobId, tipo: "comentario", autor: nome, texto: t2, parte: parte || null, aplicado: true }).select("id").single();
+        await avisar(`${quem} comentou o roteiro${parte ? " " + parte : ""}`, `${nome}: ${t2}`, "c" + (ev?.id || Date.now()));
+        return resposta({ ok: true });
+      }
+      if (acao === "aprovar_parte") {
+        const env = await pegaEnvio(); if (!env) return resposta({ error: "A Mari já mandou uma versão nova. Atualize a página.", versaoNova: true }, 409);
+        if (env.situacao === "aprovado") return resposta({ ok: true, repetido: true });
+        const parte = txt(corpo.parte, 40) || "1", gancho = txt(corpo.gancho, 600);
+        const { data: feitos } = await adm.from("aprovacao_eventos").select("parte").eq("envio_id", env.id).eq("tipo", "aprovado");
+        const ja = new Set((feitos || []).map((x: Adm) => String(x.parte || "")));
+        if (ja.has(parte)) return resposta({ ok: true, repetido: true });
+        const total = totalRoteiros(env.conteudo), fim = ja.size + 1 >= total;
+        if (fim) await adm.from("aprovacao_envios").update({ situacao: "aprovado", respondido_em: agora }).eq("id", env.id);
+        // só a última aprovação vai para o painel (aplicado false): aí o job anda para Gravação
+        const { data: ev } = await adm.from("aprovacao_eventos").insert({ envio_id: env.id, job_id: jobId, tipo: "aprovado", autor: nome, gancho: gancho || null, parte, aplicado: !fim }).select("id").single();
+        await avisar(fim ? `${quem} aprovou ${total > 1 ? "todos os roteiros" : "o roteiro"}` : `${quem} aprovou o roteiro ${parte}`, `Por ${nome}.` + (gancho ? ` Gancho: ${gancho}` : ""), "a" + (ev?.id || Date.now()));
+        return resposta({ ok: true, fim });
+      }
+      if (acao === "data") {
+        const d = txt(corpo.data, 10);
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(d)) return resposta({ error: "Escolha um dia." }, 400);
+        if ((link.extra?.ocupados || []).includes(d)) return resposta({ error: "Este dia não está livre. Escolha outro." }, 400);
+        await adm.from("aprovacao_links").update({ extra: { ...(link.extra || {}), dataPostagem: d, dataPor: nome, dataEm: agora } }).eq("job_id", jobId);
+        const { data: env } = await adm.from("aprovacao_envios").select("id").eq("job_id", jobId).order("enviado_em", { ascending: false }).limit(1).maybeSingle();
+        if (env) await adm.from("aprovacao_eventos").insert({ envio_id: env.id, job_id: jobId, tipo: "data", autor: nome, texto: d, aplicado: true }).then(() => null, () => null);
+        const br = d.split("-").reverse().join("/");
+        await avisar(`${quem} escolheu ${br} para postar`, `Por ${nome}.`, "d" + jobId + d);
+        return resposta({ ok: true });
+      }
+      if (acao === "comprar") {
+        const p = (link.extra?.pacotes || []).find((x: Adm) => x.id === txt(corpo.pacote, 60));
+        if (!p || !(Number(p.valor) > 0)) return resposta({ error: "Pacote não encontrado." }, 404);
+        const pix = await lerConfig(adm, "pix");
+        if (!pix || !pix.chave) return resposta({ error: "A Mari ainda não cadastrou o Pix. Fale com ela." }, 400);
+        let { data: c } = await adm.from("portal_compras").select("id, situacao").eq("job_id", jobId).eq("pacote_id", p.id).neq("situacao", "cancelado").maybeSingle();
+        if (!c) ({ data: c } = await adm.from("portal_compras").insert({ job_id: jobId, portal_marca_id: m.id, pacote_id: p.id, nome: txt(p.nome, 120), valor: Number(p.valor), pagador: nome }).select("id, situacao").single());
+        return resposta({ ok: true, compra: c.id, situacao: c.situacao, valor: Number(p.valor), chave: pix.chave, favorecido: pix.nome || "Mari Bonetto",
+          pix: pixPayload(pix.chave, pix.nome || "Mari Bonetto", pix.cidade || "", Number(p.valor), "MB" + c.id) });
+      }
+      if (acao === "paguei") {
+        const { data: c } = await adm.from("portal_compras").select("id, nome, valor, situacao").eq("id", Number(corpo.compra)).eq("job_id", jobId).maybeSingle();
+        if (!c) return resposta({ error: "Compra não encontrada." }, 404);
+        await adm.from("portal_compras").update({ pagador: nome }).eq("id", c.id);
+        await avisar(`${quem} pagou ${c.nome} (R$ ${Number(c.valor).toFixed(2).replace(".", ",")})`, `Por ${nome}. Confira o Pix e confirme em Aprovações para liberar o download.`, "p" + c.id);
+        return resposta({ ok: true });
+      }
+    }
+
     if (acao === "responder") {
       const jobId = txt(corpo.job, 80);
       const { data: link } = await adm.from("aprovacao_links").select("job_id, marca, doc_aba, doc_tab").eq("job_id", jobId).eq("portal_marca_id", m.id).eq("ativo", true).maybeSingle();
@@ -201,7 +314,6 @@ Deno.serve(async (req) => {
       const lista = envios || [];
       const envio = lista.find((e: Adm) => e.id === Number(corpo.envio));
       if (!envio) return resposta({ error: "Não encontrei este envio." }, 404);
-      if (envio.tipo === "roteiro") return resposta({ error: "Este roteiro é aprovado pela página do roteiro. Use o botão Abrir o roteiro." }, 400);
       const ult = lista.filter((e: Adm) => chaveEntrega(e) === chaveEntrega(envio)).slice(-1)[0];
       if (ult.id !== envio.id) return resposta({ error: "A Mari já enviou uma versão mais nova. Atualize a página para ver.", versaoNova: true }, 409);
       if (envio.situacao !== "enviado") return resposta({ ok: true, repetido: true, situacao: envio.situacao });

@@ -16,10 +16,10 @@
   // O aplicativo só roda dentro do painel (cada página é uma aba). Aberto sozinho, volta para o painel.
   if (window.top === window.self) location.replace("../#dashboard");
 </script>
-<script src="../../js/banco.js?v=202612011350"></script>
-<script src="../../js/dialogos.js?v=202612011350"></script>
-<script src="../../js/metricool-ig.js?v=202612011350"></script>
-<script src="../../js/corretor.js?v=202612011350"></script>
+<script src="../../js/banco.js?v=202612041200"></script>
+<script src="../../js/dialogos.js?v=202612041200"></script>
+<script src="../../js/metricool-ig.js?v=202612041200"></script>
+<script src="../../js/corretor.js?v=202612041200"></script>
 <script>
   // Usa o mesmo banco e o mesmo login do painel (projeto Admin UGC)
   window.APP_CONFIG = { SUPABASE_URL: window.BANCO_URL, SUPABASE_ANON_KEY: window.BANCO_CHAVE };
@@ -5183,7 +5183,7 @@ function aplicarRespostaNoJob(job, r, lido){
 // respostas que chegaram com o painel fechado: aplica nos jobs e marca como aplicadas
 // Área do cliente: a etapa de cada job (status) vai para aprovacao_links.etapa; a marca vê Roteirização, Gravação, Edição...
 // ref.current = {job_id: {etapa, resumo} já gravados}; null = reler os links (job novo na pasta)
-async function sincronizarEtapasPortal(jobs, ref){
+async function sincronizarEtapasPortal(jobs, ref, logos){
   try{
     if(!ref.current || Date.now() - (ref.lido||0) > 600000){
       const { data, error } = await supabaseClient.from("aprovacao_links").select("job_id, etapa, resumo, doc_tab"); if(error) return;
@@ -5198,8 +5198,11 @@ async function sincronizarEtapasPortal(jobs, ref){
       // roteiro puxado do Doc: a marca abre pela página de aprovação (exec?r=<código da aba>), nunca o texto no portal
       const tab = String((j.docTab && j.docTab.id) || "");
       if(tab && tab !== ant.tab) muda.doc_tab = tab;
+      // página da marca (dez/2026): logo, legenda, referências, dias ocupados e pacotes
+      const ex = extraDoJob(j, jobs, logos), exS = JSON.stringify(ex);
+      if(exS !== ant.ex){ ant.ex = exS; await gravarExtraPortal(j.id, ex); }
       if(!Object.keys(muda).length) continue;
-      ref.current[j.id] = {etapa: st || ant.etapa, resumo, tab: tab || ant.tab};
+      ref.current[j.id] = {etapa: st || ant.etapa, resumo, tab: tab || ant.tab, ex: ant.ex};
       await supabaseClient.from("aprovacao_links").update(muda).eq("job_id", j.id);
     }
   }catch(e){ console.warn("etapas da área do cliente", e); }
@@ -6392,7 +6395,7 @@ function JobModal({onClose, onSave, onAutosave, initial, state, updateState}){
             <AnexoCampo rotulo="" pasta={`jobs/${f.id||"novos"}/briefing`} onEnviado={(a)=>setF(p=>({...p, briefingArquivos:[...(p.briefingArquivos||[]), a]}))}/>
           </>}
           {id==="roteiro" && <><RoteiroDoDocJob f={f} setF={setF}/><AprovacaoJob f={f} setF={setF}/><ImportarRoteiroJob f={f} setF={setF} state={state}/></>}
-          {id==="materiais" && <AprovacaoVideoJob f={f} setF={setF}/>}
+          {id==="materiais" && <><AprovacaoVideoJob f={f} setF={setF}/><PaginaMarcaJob f={f} setF={setF}/></>}
           {id==="trafego" && <>
         <div className="row-item" style={{marginBottom: f.trafegoPago.ativo ? 12 : 0}}>
           <strong style={{fontSize:15}}>Adicionar tráfego pago (ads)</strong>
@@ -7351,6 +7354,98 @@ function apvSugestoesEntrega(job, entregas){
   });
   const vistos = new Set(); return nomes.filter(n=>{ const k = apvNormTitulo(n); if(!k || vistos.has(k)) return false; vistos.add(k); return true; });
 }
+// ---------- Página da marca (dez/2026): o que vai para aprovacao_links.extra ----------
+// logo, publi, legenda, observação do briefing, referências, dias ocupados (postagens dos outros jobs) e pacotes extras
+const linhasDe = (t) => String(t||"").split("\n").map(x=>x.trim()).filter(Boolean);
+function extraDoJob(j, jobs, logos){
+  const info = infoLogo(j.marca||"", logos||{}), logo = (candidatosLogo(info)||[])[0] || "";
+  const r = j.refsMarca || {};
+  const hoje = new Date().toISOString().slice(0,10);
+  const ocupados = [...new Set((jobs||[]).filter(o=>o.id!==j.id && !/cancelado/i.test(o.status||"")).flatMap(o=>postagensDoJob(o)).filter(d=>d>=hoje))].sort().slice(0,200);
+  return { logo: /^data:/.test(logo) && logo.length > 60000 ? "" : logo, publi: j.categoria==="Publi", legenda: String(j.legendaMarca||""), obs: String(j.obsMarca||""),
+    refs: {links: linhasDe(r.links), pode: linhasDe(r.pode), naoPode: linhasDe(r.naoPode)}, ocupados,
+    pacotes: (j.pacotesMarca||[]).filter(p=>p.nome && Number(p.valor)>0).map(p=>({id:p.id, nome:p.nome, descricao:p.descricao||"", valor:Number(p.valor), link:p.link||""})) };
+}
+async function gravarExtraPortal(jobId, extra){
+  const { data } = await supabaseClient.from("aprovacao_links").select("extra").eq("job_id", jobId).maybeSingle();
+  const ant = (data && data.extra) || {};
+  // o dia escolhido pela marca fica (quem grava é a página dela)
+  await supabaseClient.from("aprovacao_links").update({extra:{...extra, dataPostagem:ant.dataPostagem||"", dataPor:ant.dataPor||"", dataEm:ant.dataEm||""}}).eq("job_id", jobId);
+}
+function PaginaMarcaJob({f, setF}){
+  const [escolha,setEscolha] = useState(null);
+  useEffect(()=>{ if(!f.id) return; supabaseClient.from("aprovacao_links").select("extra").eq("job_id", f.id).maybeSingle().then(({data})=>setEscolha(data&&data.extra&&data.extra.dataPostagem ? data.extra : null)); },[f.id]);
+  const r = f.refsMarca || {}, ps = f.pacotesMarca || [];
+  const setR = (k,v) => setF(p=>({...p, refsMarca:{...(p.refsMarca||{}), [k]:v}}));
+  const setP = (i,k,v) => setF(p=>({...p, pacotesMarca:(p.pacotesMarca||[]).map((x,n)=>n===i?{...x,[k]:v}:x)}));
+  const ta = {width:"100%", minHeight:64};
+  return (
+    <div style={{marginTop:16, paddingTop:14, borderTop:"1px solid rgba(107,74,53,.14)", display:"flex", flexDirection:"column", gap:10}}>
+      <strong>Página da marca (Área do cliente)</strong>
+      <span className="muted" style={{fontSize:12.5}}>Aparece na página que a marca abre. Logo vem da marca; o calendário de postagem só aparece em Publi.</span>
+      {escolha && <div style={{background:"#e4eee2", color:"#4f7a54", borderRadius:10, padding:"8px 12px", fontSize:13}}>A marca escolheu postar em <b>{escolha.dataPostagem.split("-").reverse().join("/")}</b>{escolha.dataPor?` (${escolha.dataPor})`:""}.</div>}
+      <label className="field">Observação principal do briefing<textarea style={ta} value={f.obsMarca||""} onChange={e=>setF(p=>({...p, obsMarca:e.target.value}))}/></label>
+      <label className="field">Legenda do post<textarea style={ta} value={f.legendaMarca||""} onChange={e=>setF(p=>({...p, legendaMarca:e.target.value}))}/></label>
+      <label className="field">Referências (links ou imagens, um por linha)<textarea style={ta} value={r.links||""} onChange={e=>setR("links", e.target.value)}/></label>
+      <div className="field-row">
+        <label className="field">Pode falar (um por linha)<textarea style={ta} value={r.pode||""} onChange={e=>setR("pode", e.target.value)}/></label>
+        <label className="field">Não pode falar (um por linha)<textarea style={ta} value={r.naoPode||""} onChange={e=>setR("naoPode", e.target.value)}/></label>
+      </div>
+      <strong style={{marginTop:6}}>Mais conteúdos para vender</strong>
+      <span className="muted" style={{fontSize:12.5}}>Aparecem para a marca depois que ela aprova um vídeo. Ela paga pelo Pix e o link só abre depois que você confirmar em Aprovações.</span>
+      {ps.map((p,i)=>(
+        <div key={p.id} style={{border:"1px solid rgba(107,74,53,.14)", borderRadius:12, padding:10, display:"flex", flexDirection:"column", gap:6}}>
+          <div className="field-row">
+            <label className="field">Nome<input value={p.nome||""} placeholder="Ex.: Teste A/B com outro gancho" onChange={e=>setP(i,"nome",e.target.value)}/></label>
+            <label className="field" style={{maxWidth:140}}>Valor (R$)<input type="number" min="0" step="0.01" value={p.valor||""} onChange={e=>setP(i,"valor",e.target.value)}/></label>
+          </div>
+          <label className="field">Descrição<input value={p.descricao||""} onChange={e=>setP(i,"descricao",e.target.value)}/></label>
+          <label className="field">Link do arquivo (Drive), liberado depois do pagamento<input value={p.link||""} onChange={e=>setP(i,"link",e.target.value)}/></label>
+          <button type="button" className="btn btn-ghost btn-sm" style={{alignSelf:"flex-start"}} onClick={()=>setF(q=>({...q, pacotesMarca:(q.pacotesMarca||[]).filter((_,n)=>n!==i)}))}>Tirar este pacote</button>
+        </div>
+      ))}
+      <button type="button" className="btn btn-ghost btn-sm" style={{alignSelf:"flex-start"}} onClick={()=>setF(q=>({...q, pacotesMarca:[...(q.pacotesMarca||[]), {id:"pk"+Date.now().toString(36), nome:"", valor:"", descricao:"", link:""}]}))}>+ Pacote</button>
+    </div>
+  );
+}
+// Compras dos pacotes (Pix) e a chave Pix, na página Aprovações
+function ComprasPortal({jobs}){
+  const [lista,setLista] = useState([]);
+  const [pix,setPix] = useState({chave:"", nome:"", cidade:""});
+  const [msg,setMsg] = useState("");
+  const ler = async () => {
+    const { data } = await supabaseClient.from("portal_compras").select("*").neq("situacao","cancelado").order("criado_em", {ascending:false}).limit(30);
+    setLista(data||[]);
+    const { data: c } = await supabaseClient.from("configuracoes").select("valor").eq("chave","pix").maybeSingle();
+    if(c && c.valor){ try{ setPix(typeof c.valor==="string" ? JSON.parse(c.valor) : c.valor); }catch(e){} }
+  };
+  useEffect(()=>{ ler(); },[]);
+  const salvarPix = async () => { const { error } = await supabaseClient.from("configuracoes").upsert({chave:"pix", valor:JSON.stringify(pix)}, {onConflict:"chave"}); setMsg(error ? "Não consegui salvar: "+error.message : "Pix salvo."); };
+  const mudar = async (c, situacao) => { await supabaseClient.from("portal_compras").update({situacao, pago_em: situacao==="pago" ? new Date().toISOString() : null}).eq("id", c.id); ler(); };
+  const marcaDe = (id) => ((jobs||[]).find(j=>j.id===id)||{}).marca || "";
+  return (
+    <div className="card" style={{marginBottom:16, display:"flex", flexDirection:"column", gap:10}}>
+      <strong>Vendas de mais conteúdos (Pix)</strong>
+      {lista.length===0 && <span className="muted" style={{fontSize:13}}>Nenhuma compra ainda.</span>}
+      {lista.map(c=>(
+        <div key={c.id} style={{display:"flex", gap:10, alignItems:"center", flexWrap:"wrap", borderTop:"1px solid rgba(107,74,53,.1)", paddingTop:8}}>
+          <span style={{flex:1, minWidth:180}}><b>{c.nome}</b> · {marcaDe(c.job_id)} · {fmtMoney(Number(c.valor))}<br/><span className="muted" style={{fontSize:12}}>{c.pagador ? `Avisou que pagou: ${c.pagador}` : "Gerou o Pix, ainda não avisou"} · {new Date(c.criado_em).toLocaleString("pt-BR")}</span></span>
+          {c.situacao==="pago" ? <><span style={{color:"#4f7a54", fontWeight:600}}>Pago, link liberado</span><button className="btn btn-ghost btn-sm" onClick={()=>mudar(c,"aguardando")}>Desfazer</button></>
+            : <><button className="btn btn-primary btn-sm" onClick={()=>mudar(c,"pago")}>Confirmar pagamento</button><button className="btn btn-ghost btn-sm" onClick={()=>mudar(c,"cancelado")}>Cancelar</button></>}
+        </div>
+      ))}
+      <details>
+        <summary style={{cursor:"pointer", fontSize:13}}>Minha chave Pix (para o QR code)</summary>
+        <div className="field-row" style={{marginTop:8}}>
+          <label className="field">Chave Pix<input value={pix.chave||""} onChange={e=>setPix({...pix, chave:e.target.value})}/></label>
+          <label className="field">Nome do recebedor<input value={pix.nome||""} onChange={e=>setPix({...pix, nome:e.target.value})}/></label>
+          <label className="field">Cidade<input value={pix.cidade||""} onChange={e=>setPix({...pix, cidade:e.target.value})}/></label>
+        </div>
+        <button className="btn btn-primary btn-sm" style={{marginTop:8}} onClick={salvarPix}>Salvar Pix</button> <span className="muted" style={{fontSize:12.5}}>{msg}</span>
+      </details>
+    </div>
+  );
+}
 function AprovacaoVideoJob({f, setF}){
   const [envios,setEnvios] = useState([]);
   const [eventos,setEventos] = useState([]);
@@ -7780,6 +7875,7 @@ function PaginaAprovacoes({state, updateState}){
         </div>
       </div>
       {aba==="acessos" && <AcessosMarcas jobs={state.jobs||[]} onJob={persistJob}/>}
+      {aba==="fila" && <ComprasPortal jobs={state.jobs||[]}/>}
       {aba==="fila" && <CentralAprovacoes jobs={state.jobs||[]} onAbrir={(j)=>setEditing(j)} onSalvar={persistJob}/>}
       {editing && <JobModal state={state} updateState={updateState} initial={(state.jobs||[]).find(j=>j.id===editing.id) || editing} onClose={()=>setEditing(null)} onSave={(job)=>{ persistJob(job); setEditing(null); }} onAutosave={persistJob}/>}
     </div>
@@ -13120,7 +13216,7 @@ function App({session}){
   // etapa de cada job na Área do cliente (só jobs que estão numa pasta/link)
   const etapasPortal = useRef(null);
   useEffect(()=>{ const h = ()=>{ etapasPortal.current = null; }; window.addEventListener("apv:recarregar", h); return ()=>window.removeEventListener("apv:recarregar", h); },[]);
-  useEffect(()=>{ if(!loaded) return; const t = setTimeout(()=>sincronizarEtapasPortal(state.jobs||[], etapasPortal), 1500); return ()=>clearTimeout(t); },[loaded, state.jobs]);
+  useEffect(()=>{ if(!loaded) return; const t = setTimeout(()=>sincronizarEtapasPortal(state.jobs||[], etapasPortal, state.logosMarcas||{}), 1500); return ()=>clearTimeout(t); },[loaded, state.jobs, state.logosMarcas]);
   // pasta do cliente no Drive ("Vídeos UGC aprovação" > cliente) assim que a ação é cadastrada (só com a ligação do Google)
   const pastasFeitas = useRef(new Set());
   useEffect(()=>{
