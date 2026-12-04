@@ -405,7 +405,9 @@
     if (j.doc) return '<section class="pg-bloco-v"><p class="meta">Toque para abrir o roteiro, escolher o gancho, comentar e aprovar.</p><a class="botao" href="' + esc(j.doc) + '" target="_blank" rel="noopener">Abrir o roteiro</a></section>';
     if (!env || !String(env.conteudo || "").trim()) return '<p class="pg-vazio">O roteiro aparece aqui assim que a Mari enviar.</p>';
     var rs = roteirosDe(env.conteudo), ab = abaAtual[j.id + ":rq"];
-    var h = '<div class="pg-sub"><span>Versão ' + env.versao + " · enviada em " + quando(env.enviado_em) + "</span>" + (rs.length > 1 ? "<span>" + rs.length + " roteiros</span>" : "") + "</div>";
+    // aviso de como revisar (texto da Mari, 04/12/2026); some quando o roteiro já foi aprovado
+    var h = env.situacao === "aprovado" ? "" : '<div class="pv-aviso">' + IC.lapis + '<div><b>Como revisar</b><p>Passe o mouse (ou toque) em qualquer texto pra sugerir uma mudança ou comentar. Escolha o gancho que mais combina com a marca e, quando estiver tudo certo, aprove no fim de cada roteiro.</p></div></div>';
+    h += '<div class="pg-sub"><span>Versão ' + env.versao + " · enviada em " + quando(env.enviado_em) + "</span>" + (rs.length > 1 ? "<span>" + rs.length + " roteiros</span>" : "") + "</div>";
     h += rs.map(function(r, i){ return quadroRoteiro(j, env, r, ab ? ab === r.n : (rs.length === 1 || i === 0), rs.length > 1); }).join("");
     h += refsHtml(j);
     var antigos = j.envios.filter(function(e){ return e.tipo === "roteiro" && !e.atual; });
