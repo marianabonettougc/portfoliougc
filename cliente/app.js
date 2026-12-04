@@ -517,7 +517,7 @@
     document.body.classList.add("branco");
     var nomeProj = j.produto || j.marca || "Seu projeto";
     var sub = [j.marca && j.marca !== nomeProj ? j.marca : "", j.resumo].filter(Boolean).join(" · ");
-    var h = '<header class="pg-topo"><div class="pg-topo-e">' + (x.logo ? '<img class="pg-logo" src="' + esc(x.logo) + '" alt="' + esc(j.marca || "") + '" onerror="this.remove()">' : '<b class="pg-marca">' + esc(j.marca || dados.marca || "") + "</b>") + "</div>" +
+    var h = '<header class="pg-topo"><div class="pg-topo-e">' + (x.logo ? '<img class="pg-logo" src="' + esc(x.logo) + '" alt="' + esc(j.marca || "") + '" onload="if(this.naturalWidth<48){this.nextSibling.hidden=false;this.remove()}" onerror="this.nextSibling.hidden=false;this.remove()"><b class="pg-marca" hidden>' + esc(j.marca || dados.marca || "") + "</b>" : '<b class="pg-marca">' + esc(j.marca || dados.marca || "") + "</b>") + "</div>" +
       '<nav class="pg-abas" aria-label="Partes do projeto"><button type="button" data-aba="roteiro"' + (aba === "roteiro" ? ' class="on" aria-current="page"' : "") + '>Roteiro</button><button type="button" data-aba="videos"' + (aba === "videos" ? ' class="on" aria-current="page"' : "") + ">Vídeos</button>" +
       (temMais ? '<button type="button" data-aba="mais"' + (aba === "mais" ? ' class="on" aria-current="page"' : "") + ">Mais conteúdos</button>" : "") + "</nav>" +
       '<div class="pg-topo-d"><button type="button" class="pg-voltar" data-voltar>‹ Projetos</button></div></header>';
