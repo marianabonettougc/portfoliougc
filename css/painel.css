@@ -3290,3 +3290,4 @@ body.ed-tela-cheia-on{overflow:hidden}
   html.app-tela-cheia .topo, html.app-tela-cheia .sub-abas, html.app-tela-cheia #cab-conteudos{display:none!important}
   html.app-tela-cheia .conteudo{padding-top:env(safe-area-inset-top)}
 }
+@media (max-width:900px){html.app-gestao .desc-aba{display:none!important}}
