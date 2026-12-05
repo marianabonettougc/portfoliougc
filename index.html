@@ -1739,7 +1739,7 @@ function abrirPlayer(d) {
     player = new YT.Player("player-alvo", {
       videoId: id,
       host: "https://www.youtube-nocookie.com",
-      playerVars: { autoplay: 1, mute: 0, controls: simples ? 1 : 0, cc_load_policy: 0, disablekb: simples ? 0 : 1, fs: simples ? 1 : 0, rel: 0, modestbranding: 1, iv_load_policy: 3, playsinline: 1, loop: 1, playlist: id, vq: "hd1080" },
+      playerVars: { autoplay: 1, mute: 0, controls: simples ? 1 : 0, cc_load_policy: 0, disablekb: simples ? 0 : 1, fs: simples ? 1 : 0, rel: 0, modestbranding: 1, iv_load_policy: 3, playsinline: 1, vq: "hd1080" }, // sem loop/playlist: vídeo recém-enviado dá erro 150 com playlist; a volta ao começo é feita no onStateChange
       events: {
         onReady: (e) => {
           const p = e.target;
@@ -1765,7 +1765,7 @@ function abrirPlayer(d) {
           clearInterval(relogio);
           relogio = setInterval(atualizarTempo, 250);
         },
-        onStateChange: (e) => { if (e.data === 1 || e.data === 3) semLegenda(e.target); if (e.data === 1) { try { e.target.setPlaybackQuality("hd1080"); } catch (er) {} if (!analyticsRegistrado && window.MBAnalytics) { analyticsRegistrado = true; window.MBAnalytics.videoPlay({ titulo: d.titulo || d.marca || "Vídeo", marca: d.marca || "", link: d.link || "" }); } } atualizarBotoes(); },
+        onStateChange: (e) => { if (e.data === 0) { e.target.seekTo(0); e.target.playVideo(); return; } if (e.data === 1 || e.data === 3) semLegenda(e.target); if (e.data === 1) { try { e.target.setPlaybackQuality("hd1080"); } catch (er) {} if (!analyticsRegistrado && window.MBAnalytics) { analyticsRegistrado = true; window.MBAnalytics.videoPlay({ titulo: d.titulo || d.marca || "Vídeo", marca: d.marca || "", link: d.link || "" }); } } atualizarBotoes(); },
         onApiChange: (e) => semLegenda(e.target)
       }
     });
