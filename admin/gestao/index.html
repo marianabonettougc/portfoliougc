@@ -922,7 +922,8 @@
   .apv2-abas{ display:inline-flex; background:#efe5d8; border-radius:999px; padding:3px; gap:2px; }
   .apv2-abas button{ all:unset; cursor:pointer; padding:7px 14px; border-radius:999px; font-size:13.5px; color:var(--graphite-soft); }
   .apv2-abas button.on{ background:#fffdf9; color:var(--graphite); font-weight:500; box-shadow:0 1px 3px rgba(107,74,53,.12); }
-  .apv2-filtros{ display:flex; gap:8px; flex-wrap:wrap; margin-bottom:12px; }
+  .apv2-barra{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:2px 0 8px}.apv2-barra input{flex:0 1 240px;min-width:0;padding:7px 12px;border:1px solid rgba(107,74,53,.18);border-radius:999px;background:#fffdf9;font:inherit;font-size:13px}.apv2-barra span{flex:1;font-size:13px;color:#6e5646}.apv2-pix{margin:0 0 12px;font-size:13px;color:#6e5646}.apv2-pix summary{cursor:pointer;list-style:none}.apv2-pix summary::-webkit-details-marker{display:none}.apv2-pix u{color:#a87058}
+.apv2-filtros{ display:flex; gap:8px; flex-wrap:wrap; margin-bottom:12px; }
   .apv2-filtros button{ all:unset; cursor:pointer; display:inline-flex; align-items:center; gap:7px; padding:7px 12px; border-radius:999px; border:1px solid rgba(107,74,53,.16); background:#fffdf9; font-size:13px; color:var(--graphite); }
   .apv2-filtros button b{ font-weight:600; }
   .apv2-filtros button i{ width:8px; height:8px; border-radius:50%; background:var(--c); }
@@ -5713,6 +5714,17 @@ function CentralAprovacoes({jobs, onAbrir, onSalvar}){
   const [rast,setRast] = useState({});
   const [aberto,setAberto] = useState(null);
   const idsJobs = jobs.map(j=>j.id).join(",");
+  // atualiza sozinho (dez/2026): ao voltar para a tela, a cada 1 min e quando um envio muda; botão Atualizar
+  const [tick,setTick] = useState(0);
+  const [lidoEm,setLidoEm] = useState(null);
+  const [busca,setBusca] = useState("");
+  useEffect(()=>{
+    const h = ()=>setTick(t=>t+1);
+    const vis = ()=>{ if(document.visibilityState==="visible") h(); };
+    const t = setInterval(vis, 60000);
+    window.addEventListener("apv:recarregar", h); document.addEventListener("visibilitychange", vis);
+    return ()=>{ clearInterval(t); window.removeEventListener("apv:recarregar", h); document.removeEventListener("visibilitychange", vis); };
+  },[]);
   useEffect(()=>{
     const ids = jobs.map(j=>j.id); if(!ids.length) return;
     Promise.all([
@@ -5729,9 +5741,9 @@ function CentralAprovacoes({jobs, onAbrir, onSalvar}){
         if(ev.tipo==="abriu"){ r.abriu++; r.ultAbriu = ev.criado_em; if(x){ x.abriu++; x.ultAbriu = ev.criado_em; } }
         else if(ev.tipo==="sugestao"){ r.sug++; if(x) x.sug++; }
         else { r.coment++; if(x) x.coment++; } });
-      setRast(m);
+      setRast(m); setLidoEm(new Date());
     }, ()=>null);
-  },[idsJobs]);
+  },[idsJobs, tick]);
   const quando = (iso) => iso ? new Date(iso).toLocaleString("pt-BR",{day:"numeric", month:"short", hour:"2-digit", minute:"2-digit"}).replace(".","") : "";
   function aprovacaoDe(r){
     if(!r || !r.entregas.length) return {t:"Nada enviado", c:"nada"};
@@ -5750,7 +5762,8 @@ function CentralAprovacoes({jobs, onAbrir, onSalvar}){
   }
   const linkDe = (j) => areas[j.id] ? linkPortal(areas[j.id].login) : apvLinkDoJob(j);
   async function copiar(j){ const l = linkDe(j); try{ await navigator.clipboard.writeText(l); setMsg({id:j.id, texto:"Link copiado."}); }catch(e){ setMsg({id:j.id, texto:l}); } }
-  const comGrupo = jobs.map(j=>({j, g:apvGrupo(j, !!areas[j.id])})).filter(x=>x.g);
+  const q = busca.trim().toLowerCase();
+  const comGrupo = jobs.filter(j=>!q || [j.marca, j.produto].join(" ").toLowerCase().includes(q)).map(j=>({j, g:apvGrupo(j, !!areas[j.id])})).filter(x=>x.g);
   const conta = (g) => comGrupo.filter(x=>x.g===g).length;
   const visiveis = APV_GRUPOS.filter(g=>filtro==="todos" ? g.id!=="sem" : g.id===filtro);
   const precisa = conta("ajustes") + conta("enviar");
@@ -5760,7 +5773,11 @@ function CentralAprovacoes({jobs, onAbrir, onSalvar}){
         <button type="button" className={filtro==="todos"?"on":""} style={{"--c":"#6b4a35"}} onClick={()=>setFiltro("todos")}><i></i>Tudo <b>{comGrupo.length - conta("sem")}</b></button>
         {APV_GRUPOS.map(g=><button key={g.id} type="button" className={filtro===g.id?"on":""} style={{"--c":g.cor}} onClick={()=>setFiltro(filtro===g.id?"todos":g.id)}><i></i>{g.nome} <b>{conta(g.id)}</b></button>)}
       </div>
-      {filtro==="todos" && <div className="apv-linha" style={{marginBottom:4}}>{precisa ? `${precisa} ${precisa===1?"job precisa":"jobs precisam"} de você agora.` : "Nada esperando por você agora."}</div>}
+      <div className="apv2-barra">
+        <input type="search" placeholder="Buscar marca ou produto" value={busca} onChange={e=>setBusca(e.target.value)}/>
+        <span>{filtro==="todos" ? (precisa ? `${precisa} ${precisa===1?"job precisa":"jobs precisam"} de você agora.` : "Nada esperando por você agora.") : ""}</span>
+        <button type="button" className="btn btn-ghost btn-sm" onClick={()=>setTick(t=>t+1)} title={lidoEm ? "Atualizado às "+lidoEm.toLocaleTimeString("pt-BR",{hour:"2-digit",minute:"2-digit"}) : ""}><Icon name="refresh" size={15}/>Atualizar</button>
+      </div>
       {visiveis.map(g=>{ const lista = comGrupo.filter(x=>x.g===g.id).map(x=>x.j); if(!lista.length && filtro==="todos") return null; return (
         <div key={g.id}>
           <div className="apv2-grupo" style={{"--c":g.cor}}><i></i>{g.nome} · {lista.length}</div>
@@ -8118,9 +8135,16 @@ function ComprasPortal({jobs}){
   const mudar = async (c, situacao) => { await supabaseClient.from("portal_compras").update({situacao, pago_em: situacao==="pago" ? new Date().toISOString() : null}).eq("id", c.id); ler(); };
   const marcaDe = (id) => ((jobs||[]).find(j=>j.id===id)||{}).marca || "";
   return (
+    lista.length===0 ? <details className="apv2-pix"><summary>Vendas de mais conteúdos (Pix) · nenhuma ainda · <u>minha chave Pix</u></summary>
+        <div className="field-row" style={{marginTop:8}}>
+          <label className="field">Chave Pix<input value={pix.chave||""} onChange={e=>setPix({...pix, chave:e.target.value})}/></label>
+          <label className="field">Nome do recebedor<input value={pix.nome||""} onChange={e=>setPix({...pix, nome:e.target.value})}/></label>
+          <label className="field">Cidade<input value={pix.cidade||""} onChange={e=>setPix({...pix, cidade:e.target.value})}/></label>
+        </div>
+        <button className="btn btn-primary btn-sm" style={{marginTop:8}} onClick={salvarPix}>Salvar Pix</button> <span className="muted" style={{fontSize:12.5}}>{msg}</span>
+      </details> :
     <div className="card" style={{marginBottom:16, display:"flex", flexDirection:"column", gap:10}}>
-      <strong>Vendas de mais conteúdos (Pix)</strong>
-      {lista.length===0 && <span className="muted" style={{fontSize:13}}>Nenhuma compra ainda.</span>}
+      <strong>Vendas de mais conteúdos (Pix){lista.filter(c=>c.situacao!=="pago").length ? ` · ${lista.filter(c=>c.situacao!=="pago").length} para confirmar` : ""}</strong>
       {lista.map(c=>(
         <div key={c.id} style={{display:"flex", gap:10, alignItems:"center", flexWrap:"wrap", borderTop:"1px solid rgba(107,74,53,.1)", paddingTop:8}}>
           <span style={{flex:1, minWidth:180}}><b>{c.nome}</b> · {marcaDe(c.job_id)} · {fmtMoney(Number(c.valor))}<br/><span className="muted" style={{fontSize:12}}>{c.pagador ? `Avisou que pagou: ${c.pagador}` : "Gerou o Pix, ainda não avisou"} · {new Date(c.criado_em).toLocaleString("pt-BR")}</span></span>
