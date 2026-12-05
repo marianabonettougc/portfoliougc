@@ -422,13 +422,26 @@
     const quadro = sec.querySelector("iframe");
     if (quadro) {
       quadro.contentWindow.postMessage({ pagina, so: true }, location.origin);
+      setTimeout(ajustarAlturaGestao, 60);
       return;
     }
     const extra = `&pagina=${pagina}&so=1`;
     sec.innerHTML = `<div class="gestao-barra"><span>Tudo do seu aplicativo fica salvo no Supabase, com cópias de segurança automáticas.</span><span class="gestao-acoes"><button class="btn" type="button" id="gestao-copias">Cópias de segurança</button></span></div>
       <iframe class="gestao-app" src="gestao/?v=${encodeURIComponent(window.VERSAO_PAINEL || "")}${extra}" title="Gestão UGC" allow="microphone; clipboard-write"></iframe>`;
     $("#gestao-copias").addEventListener("click", abrirCopias);
+    setTimeout(ajustarAlturaGestao, 60);
   }
+  // (dez/2026) no computador o aplicativo ocupa só a altura que sobra na tela: antes passava do fim
+  // e a janela do job ficava com o "Salvar alterações" cortado embaixo
+  function ajustarAlturaGestao() {
+    const f = document.querySelector("#aba-gestao .gestao-app");
+    if (!f) return;
+    if (window.innerWidth <= 900) { f.style.height = ""; return; }
+    const topo = f.getBoundingClientRect().top + window.scrollY;
+    f.style.height = Math.max(480, window.innerHeight - topo - 14) + "px";
+  }
+  window.addEventListener("resize", () => ajustarAlturaGestao());
+  document.addEventListener("painel:aba", () => setTimeout(ajustarAlturaGestao, 60));
   // Cópias de segurança do aplicativo: o banco guarda uma cópia sozinho (a cada 30 min de uso
   // e sempre antes de uma mudança grande). Aqui dá para ver, baixar e voltar para uma delas.
   async function abrirCopias() {
