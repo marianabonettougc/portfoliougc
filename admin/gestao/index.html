@@ -16,10 +16,10 @@
   // O aplicativo só roda dentro do painel (cada página é uma aba). Aberto sozinho, volta para o painel.
   if (window.top === window.self) location.replace("../#dashboard");
 </script>
-<script src="../../js/banco.js?v=202612042125"></script>
-<script src="../../js/dialogos.js?v=202612042125"></script>
-<script src="../../js/metricool-ig.js?v=202612042125"></script>
-<script src="../../js/corretor.js?v=202612042125"></script>
+<script src="../../js/banco.js?v=202612042135"></script>
+<script src="../../js/dialogos.js?v=202612042135"></script>
+<script src="../../js/metricool-ig.js?v=202612042135"></script>
+<script src="../../js/corretor.js?v=202612042135"></script>
 <script>
   // Usa o mesmo banco e o mesmo login do painel (projeto Admin UGC)
   window.APP_CONFIG = { SUPABASE_URL: window.BANCO_URL, SUPABASE_ANON_KEY: window.BANCO_CHAVE };
@@ -2038,6 +2038,12 @@
   /* status da lista de jobs: o nome inteiro, sem "Aguardando Briefi..." */
   .jt-status select{max-width:none!important;field-sizing:content;text-overflow:clip!important;white-space:nowrap;}
   .jt td,.jt th{overflow-wrap:anywhere;}
+  /* botões Minimizar/Expandir seções sempre no padrão (antes às vezes vinham sem estilo) */
+  .mb-ferramentas-secoes{display:flex;justify-content:flex-end;gap:7px;flex-wrap:wrap;margin:0 0 12px}
+  .mb-ferramentas-secoes button,.mb-recolher{border:1px solid rgba(107,74,53,.18);border-radius:999px;background:#fffdf9;padding:6px 11px;color:#6b4a35;font:500 12px Poppins,sans-serif;cursor:pointer}
+  .mb-recolher{display:inline-flex;align-items:center;justify-content:center;gap:5px;flex:0 0 auto;min-width:30px;height:30px;padding:0 9px;background:rgba(239,229,216,.55)}
+  .mb-recolher svg{width:15px;height:15px}
+  .mb-ferramentas-secoes button:hover,.mb-recolher:hover{background:#efe5d8}
 </style>
 </head>
 <body>
