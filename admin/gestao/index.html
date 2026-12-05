@@ -16,10 +16,10 @@
   // O aplicativo só roda dentro do painel (cada página é uma aba). Aberto sozinho, volta para o painel.
   if (window.top === window.self) location.replace("../#dashboard");
 </script>
-<script src="../../js/banco.js?v=202612042150"></script>
-<script src="../../js/dialogos.js?v=202612042150"></script>
-<script src="../../js/metricool-ig.js?v=202612042150"></script>
-<script src="../../js/corretor.js?v=202612042150"></script>
+<script src="../../js/banco.js?v=202612042245"></script>
+<script src="../../js/dialogos.js?v=202612042245"></script>
+<script src="../../js/metricool-ig.js?v=202612042245"></script>
+<script src="../../js/corretor.js?v=202612042245"></script>
 <script>
   // Usa o mesmo banco e o mesmo login do painel (projeto Admin UGC)
   window.APP_CONFIG = { SUPABASE_URL: window.BANCO_URL, SUPABASE_ANON_KEY: window.BANCO_CHAVE };
@@ -2038,6 +2038,9 @@
   /* status da lista de jobs: o nome inteiro, sem "Aguardando Briefi..." */
   .jt-status select{max-width:none!important;field-sizing:content;text-overflow:clip!important;white-space:nowrap;}
   .jt td,.jt th{overflow-wrap:anywhere;}
+  /* caixinhas de marcar do tamanho normal, na cor do painel (a "Não tem aprovação" virava um quadrado verde gigante) */
+  .job-form-modal input[type=checkbox],.ent-check-linha input[type=checkbox]{appearance:auto!important;-webkit-appearance:checkbox!important;width:18px!important;height:18px!important;min-width:18px!important;min-height:18px!important;max-width:18px;padding:0!important;margin:0!important;border:0!important;background:none!important;box-shadow:none!important;accent-color:#6b4a35;flex:0 0 18px;cursor:pointer;}
+  .ent-check-linha{display:inline-flex!important;align-items:center!important;gap:8px!important;font-size:13.5px!important;white-space:nowrap;margin-top:8px;}
   /* botões Minimizar/Expandir seções sempre no padrão (antes às vezes vinham sem estilo) */
   .mb-ferramentas-secoes{display:flex;justify-content:flex-end;gap:7px;flex-wrap:wrap;margin:0 0 12px}
   .mb-ferramentas-secoes button,.mb-recolher{border:1px solid rgba(107,74,53,.18);border-radius:999px;background:#fffdf9;padding:6px 11px;color:#6b4a35;font:500 12px Poppins,sans-serif;cursor:pointer}
@@ -2306,6 +2309,9 @@ function Toggle({on, onClick}){
 // Nov/2026: ações finalizadas são separadas entre aguardando pagamento e arquivadas.
 const FIN_AGUARDANDO = "Finalizado · Aguardando pagamento";
 const FIN_PAGO = "Finalizado · Pago";
+// (dez/2026, pedido da Mari) status em que o conteúdo já foi entregue: nenhum prazo aparece como atrasado
+// (vale para os status criados por ela, ex. "Aguardando pedido de NF")
+function statusSemAtraso(st){ const s = String(st||""); return s===FIN_AGUARDANDO || s===FIN_PAGO || s==="Cancelado" || s==="Conteúdo Entregue" || /\b(nf|nota|pagamento|pago|entreg|finaliz|publicad|postad)/i.test(s); }
 const JOB_STATUS = ["Aguardando Briefing","Aguardando Produto","Roteirização","Aprovação de Roteiro","Gravação","Edição","Conteúdo Entregue","Aprovação do Conteúdo","Refação",FIN_AGUARDANDO,FIN_PAGO,"Cancelado"];
 const statusDoJobLista = (state, atual) => { const l = [...JOB_STATUS, ...((state && state.statusJobExtras)||[])]; return atual && !l.includes(atual) ? [atual, ...l] : l; };;
 const JOB_FINISHED = ["Finalizado",FIN_AGUARDANDO,FIN_PAGO,"Cancelado"];
@@ -4389,6 +4395,7 @@ function Dashboard({ocultar, alternarOcultar, abrirAba, mudar, state, updateStat
   // prazos ainda em aberto de um job (conteúdo por conteúdo + entrega final), o mais próximo primeiro
   const prazosDoJob = (j) => {
     const at = etapaDoJob(j, state.roteiros), datas = [];
+    if(statusSemAtraso(j.status)) return datas;
     itensDoJob(j).forEach(([it,t])=>{ if(it.concluido) return;
       const listaEtapas = t==="fotos" ? FOTO_STATUS_OPTIONS : ROTEIRO_STATUS_OPTIONS;
       const e = listaEtapas.indexOf(statusDoItem(it,t));
@@ -6052,6 +6059,7 @@ function abaInicialJob(j){
 }
 // próximo prazo das entregas ainda abertas (o atrasado mais antigo vem primeiro)
 function proximoPrazoDoJob(f){
+  if(statusSemAtraso(f.status)) return null;
   const hoje = new Date().toISOString().slice(0,10), lista = [];
   itensDoJobTodos(f).forEach(([i,t])=>{
     if(i.concluido) return;
@@ -7162,6 +7170,7 @@ function Jobs({state, updateState}){
   // mesma conta do Dashboard: cada prazo em aberto de cada conteúdo (roteiro, aprovação, entrega, postagem) + a entrega final
   const prazosAbertos = (j) => {
     const e0 = j.entregaveis || {}, at = etapaDoJob(j, state.roteiros), datas = [];
+    if(statusSemAtraso(j.status)) return datas;
     [...(e0.videos||[]).map(i=>[i,"videos"]), ...(e0.fotos||[]).map(i=>[i,"fotos"]), ...(e0.stories||[]).map(i=>[i,"stories"])].forEach(([it,t])=>{
       if(it.concluido) return; const e = ROTEIRO_STATUS_OPTIONS.indexOf(statusDoItem(it,t));
       if(it.prazoRoteiro && e<EI.aprRot) datas.push(it.prazoRoteiro);
