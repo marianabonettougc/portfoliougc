@@ -16,10 +16,10 @@
   // O aplicativo só roda dentro do painel (cada página é uma aba). Aberto sozinho, volta para o painel.
   if (window.top === window.self) location.replace("../#dashboard");
 </script>
-<script src="../../js/banco.js?v=202612041950"></script>
-<script src="../../js/dialogos.js?v=202612041950"></script>
-<script src="../../js/metricool-ig.js?v=202612041950"></script>
-<script src="../../js/corretor.js?v=202612041950"></script>
+<script src="../../js/banco.js?v=202612042110"></script>
+<script src="../../js/dialogos.js?v=202612042110"></script>
+<script src="../../js/metricool-ig.js?v=202612042110"></script>
+<script src="../../js/corretor.js?v=202612042110"></script>
 <script>
   // Usa o mesmo banco e o mesmo login do painel (projeto Admin UGC)
   window.APP_CONFIG = { SUPABASE_URL: window.BANCO_URL, SUPABASE_ANON_KEY: window.BANCO_CHAVE };
@@ -2020,6 +2020,21 @@
   .apv2-ent-nome{display:flex;align-items:center;gap:7px;font-weight:600;color:#4a3226;min-width:0;}
   .apv2-ent-nome small{font-weight:500;color:#8a7262;}
   @media(max-width:900px){ .apv2-item{grid-template-columns:1fr!important;} .apv2-dados{grid-template-columns:1fr 1fr;} .apv2-ent{grid-template-columns:1fr 1fr;} .apv2-mais{display:none;} }
+
+  /* ===== Janela do job padronizada (dez/2026, pedido da Mari: nada cortado, nada fora do padrão) ===== */
+  .modal-overlay:has(.job-form-modal){padding:12px;}
+  .modal.job-form-modal{overflow-x:hidden!important;max-height:calc(100vh - 24px)!important;}
+  .job-resumo{top:var(--topo-resumo,52px)!important;}
+  .job-resumo-linha{flex-wrap:wrap;row-gap:8px!important;}
+  .job-resumo-linha>*{min-width:0;}
+  .job-resumo-status{margin-left:auto;flex:0 0 auto;}
+  .job-resumo-status select{min-height:36px!important;font-size:13px!important;padding:6px 34px 6px 14px!important;white-space:nowrap;}
+  .job-form-modal .job-form-section,.job-form-modal .job-form-section *{overflow-wrap:anywhere;}
+  .job-form-modal input,.job-form-modal select{text-overflow:clip;}
+  /* aviso "Tudo salvo": discreto e escondido com uma janela aberta (só o erro aparece) */
+  .salvo-aviso{padding:7px 13px!important;font-size:12.5px!important;gap:6px!important;}
+  .salvo-aviso .material-symbols-rounded,.salvo-aviso svg{font-size:15px!important;width:15px;height:15px;}
+  body:has(.modal-overlay) .salvo-aviso:not(.erro){display:none!important;}
 </style>
 </head>
 <body>
@@ -13500,7 +13515,7 @@ function SaveStatusIndicator({status, onRetry}){
   }[status];
   if(!config) return null;
   return (
-    <div style={{
+    <div className={"salvo-aviso"+(status==="error"?" erro":"")} style={{
       position:"fixed", bottom:18, right:18, zIndex:200,
       display:"flex", alignItems:"center", gap:8, background:config.bg, border:"1px solid var(--line)",
       borderRadius: status==="error" ? 16 : 999, padding:"9px 16px", boxShadow:"var(--shadow-lift)", fontSize:13.5, fontWeight:600, color:config.color, maxWidth:320
@@ -13856,6 +13871,22 @@ ReactDOM.createRoot(document.getElementById("root")).render(
     <AuthGate>{(session)=> <App session={session}/>}</AuthGate>
   </ErrorBoundary>
 );
+</script>
+
+<script>
+// (dez/2026) o resumo do job gruda logo abaixo do cabeçalho, medido de verdade (antes ficava por baixo e cortava o nome da marca)
+(function(){
+  function medir(){
+    document.querySelectorAll(".modal.job-form-modal").forEach(function(m){
+      var h = m.querySelector(".modal-head"); if(!h) return;
+      var topo = parseFloat(getComputedStyle(h).top) || 0;
+      m.style.setProperty("--topo-resumo", Math.round(h.offsetHeight + topo) + "px");
+      if(!m.__ro && window.ResizeObserver){ m.__ro = new ResizeObserver(medir); m.__ro.observe(h); }
+    });
+  }
+  new MutationObserver(function(){ medir(); }).observe(document.documentElement, {childList:true, subtree:true});
+  window.addEventListener("resize", medir);
+})();
 </script>
 </body>
 </html>
