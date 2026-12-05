@@ -16,10 +16,10 @@
   // O aplicativo só roda dentro do painel (cada página é uma aba). Aberto sozinho, volta para o painel.
   if (window.top === window.self) location.replace("../#dashboard");
 </script>
-<script src="../../js/banco.js?v=202612042255"></script>
-<script src="../../js/dialogos.js?v=202612042255"></script>
-<script src="../../js/metricool-ig.js?v=202612042255"></script>
-<script src="../../js/corretor.js?v=202612042255"></script>
+<script src="../../js/banco.js?v=202612050030"></script>
+<script src="../../js/dialogos.js?v=202612050030"></script>
+<script src="../../js/metricool-ig.js?v=202612050030"></script>
+<script src="../../js/corretor.js?v=202612050030"></script>
 <script>
   // Usa o mesmo banco e o mesmo login do painel (projeto Admin UGC)
   window.APP_CONFIG = { SUPABASE_URL: window.BANCO_URL, SUPABASE_ANON_KEY: window.BANCO_CHAVE };
@@ -2316,6 +2316,14 @@ const FIN_AGUARDANDO = "Finalizado · Aguardando pagamento";
 const FIN_PAGO = "Finalizado · Pago";
 // (dez/2026, pedido da Mari) status em que o conteúdo já foi entregue: nenhum prazo aparece como atrasado
 // (vale para os status criados por ela, ex. "Aguardando pedido de NF")
+// (dez/2026, pedido da Mari) nota fiscal anexada/emitida: o job passa sozinho para "Finalizado · Aguardando pagamento"
+// (só quando o conteúdo já foi entregue ou o status fala de NF; job ainda em produção não muda)
+function statusPelaNota(j){
+  if(!j || !nfEmitida(j) || jobPago(j)) return j;
+  if(j.status===FIN_AGUARDANDO || j.status===FIN_PAGO || j.status==="Cancelado") return j;
+  if(!statusSemAtraso(j.status)) return j;
+  return {...j, status: FIN_AGUARDANDO};
+}
 function statusSemAtraso(st){ const s = String(st||""); return s===FIN_AGUARDANDO || s===FIN_PAGO || s==="Cancelado" || s==="Conteúdo Entregue" || /\b(nf|nota|pagamento|pago|entreg|finaliz|publicad|postad)/i.test(s); }
 const JOB_STATUS = ["Aguardando Briefing","Aguardando Produto","Roteirização","Aprovação de Roteiro","Gravação","Edição","Conteúdo Entregue","Aprovação do Conteúdo","Refação",FIN_AGUARDANDO,FIN_PAGO,"Cancelado"];
 const statusDoJobLista = (state, atual) => { const l = [...JOB_STATUS, ...((state && state.statusJobExtras)||[])]; return atual && !l.includes(atual) ? [atual, ...l] : l; };;
@@ -6397,6 +6405,7 @@ function normalizarStatusJobs(state){
       n = {...j, status: ks.length ? (jobDoStatusItem(ROTEIRO_STATUS_OPTIONS[Math.min(...ks)], j) || "Aguardando Briefing") : "Aguardando Briefing"};
     }
     // bolinha escolhida antes de nov/2026 (sem "Edição" na lista): da Gravação em diante anda uma casa
+    n = statusPelaNota(n);
     if(Number.isInteger(n.etapaManual) && !n.etapaV2){ n = {...n, etapaManual: n.etapaManual>=EI.edi ? n.etapaManual+1 : n.etapaManual, etapaV2:true}; }
     // status gravado nos itens com o nome antigo
     { const e = n.entregaveis || {}; const fix = (l) => (l||[]).map(i=>STATUS_VIDEO_ANTIGO[i.roteiroStatus] && ["Em produção","Gravado"].includes(i.roteiroStatus) ? {...i, roteiroStatus:STATUS_VIDEO_ANTIGO[i.roteiroStatus]} : i);
@@ -6414,6 +6423,8 @@ function separarQuantidades(job){
 }
 function JobModal({onClose, onSave, onAutosave, initial, state, updateState}){
   const [f,setF] = useState(()=>{ const j = itensAteStatusDoJob(separarQuantidades(mergeJobWithDefaults(initial))); const r = j.aprovacao && j.aprovacao.roteiro; return r && !r.lido ? {...j, aprovacao:{...j.aprovacao, roteiro:{...r, lido:true}}} : j; });
+  // nota fiscal anexada com o conteúdo entregue: o status vira "Aguardando pagamento" na hora
+  useEffect(()=>{ const n = statusPelaNota(f); if(n!==f && n.status!==f.status) setF(p=>({...p, status:n.status})); }, [f.nf, f.status]);
   const [nichoModal,setNichoModal] = useState(false);
   const [savedTick,setSavedTick] = useState(false);
   const [briefGrande,setBriefGrande] = useState(false);
@@ -7102,7 +7113,7 @@ function Jobs({state, updateState}){
     return ()=>window.removeEventListener("message", ouvir);
   },[]);
 
-  function persistJob(job){ updateState(state=>{
+  function persistJob(job){ job = statusPelaNota(job); updateState(state=>{
     const exists = state.jobs.some(j=>j.id===job.id);
     const list = exists ? state.jobs.map(j=>j.id===job.id?job:j) : [...state.jobs, job];
     const followups = syncFollowups(state.followups, job);
@@ -8388,7 +8399,7 @@ function PaginaAprovacoes({state, updateState}){
   const [editing,setEditing] = useState(null);
   const [aba,setAba] = useState(()=>{ try{ return localStorage.getItem("apvAba")==="acessos" ? "acessos" : "fila"; }catch(e){ return "fila"; } });
   const trocarAba = (a) => { setAba(a); try{ localStorage.setItem("apvAba", a); }catch(e){} };
-  function persistJob(job){ updateState(st=>({...st, jobs:(st.jobs||[]).map(j=>j.id===job.id?job:j), followups:syncFollowups(st.followups, job), transacoes:syncTransacaoFromJob(st.transacoes, job)})); }
+  function persistJob(job){ job = statusPelaNota(job); updateState(st=>({...st, jobs:(st.jobs||[]).map(j=>j.id===job.id?job:j), followups:syncFollowups(st.followups, job), transacoes:syncTransacaoFromJob(st.transacoes, job)})); }
   return (
     <div>
       <div className="apv2-topo">
