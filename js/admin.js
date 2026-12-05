@@ -409,6 +409,9 @@
     $("#btn-olho").hidden = secao !== "gestao" || nome === "dashboard" || nome === "quadro"; // o Dashboard tem o próprio olho
     document.body.classList.toggle("aba-dashboard", nome === "dashboard");
     document.body.classList.toggle("aba-quadro", nome === "quadro");
+    document.documentElement.classList.toggle("app-gestao", secao === "gestao");
+    if (secao !== "gestao") document.documentElement.classList.remove("app-tela-cheia");
+    medirMoldura();
     pintarBarraApp(noMenu);
     // avisa as abas que moram em arquivo próprio (ex.: js/roteiros-supadata.js, aba Transcrever vídeo)
     document.dispatchEvent(new CustomEvent("painel:aba", { detail: nome }));
@@ -436,10 +439,30 @@
   function ajustarAlturaGestao() {
     const f = document.querySelector("#aba-gestao .gestao-app");
     if (!f) return;
-    if (window.innerWidth <= 900) { f.style.height = ""; return; }
+    if (window.innerWidth <= 900) {
+      // celular: a página de fora não rola; o aplicativo vai do lugar dele até a barra de baixo
+      if (document.documentElement.classList.contains("app-gestao")) {
+        window.scrollTo(0, 0);
+        const barra = document.getElementById("barra-app");
+        const bh = barra ? barra.getBoundingClientRect().height : 0;
+        f.style.height = Math.max(320, Math.round(window.innerHeight - f.getBoundingClientRect().top - bh)) + "px";
+      } else f.style.height = "";
+      return;
+    }
     const topo = f.getBoundingClientRect().top + window.scrollY;
     f.style.height = Math.max(480, window.innerHeight - topo - 14) + "px";
   }
+  // (dez/2026, pedido da Mari: "a barra fica mexendo") no celular o aplicativo fica preso entre o topo e a barra de baixo,
+  // como um app: a página de fora não rola, só o aplicativo rola por dentro. Mede o topo e a barra de verdade.
+  function medirMoldura() {
+    requestAnimationFrame(() => {
+      const r = document.documentElement, topo = document.querySelector(".topo"), barra = document.getElementById("barra-app");
+      if (topo && !r.classList.contains("app-tela-cheia")) r.style.setProperty("--moldura-topo", Math.round(topo.getBoundingClientRect().height) + "px");
+      if (barra) r.style.setProperty("--moldura-barra", Math.round(barra.getBoundingClientRect().height) + "px");
+      ajustarAlturaGestao();
+    });
+  }
+  window.addEventListener("resize", () => medirMoldura());
   window.addEventListener("resize", () => ajustarAlturaGestao());
   document.addEventListener("painel:aba", () => setTimeout(ajustarAlturaGestao, 60));
   // Cópias de segurança do aplicativo: o banco guarda uma cópia sozinho (a cada 30 min de uso
@@ -547,6 +570,8 @@
   }));
   // o aplicativo pede para trocar de aba quando você clica num atalho dele (ex.: do Dashboard para UGC's & Publis)
   window.addEventListener("message", (e) => {
+    // (dez/2026) janela do job em tela cheia no celular: o topo do painel some (o aplicativo mostra o próprio cabeçalho)
+    if (e.origin === location.origin && e.data && "telaCheiaApp" in e.data) { document.documentElement.classList.toggle("app-tela-cheia", Boolean(e.data.telaCheiaApp)); medirMoldura(); return; }
     // o olho de dentro do aplicativo (Dashboard) avisa o painel para o botão do topo ficar igual
     if (e.origin === location.origin && e.data && "ocultarValores" in e.data && !e.data.aba) { ocultoAgora = Boolean(e.data.ocultarValores); pintarOlho(); return; }
     if (e.origin !== location.origin || !e.data || !e.data.aba || !TITULOS[e.data.aba]) return;
