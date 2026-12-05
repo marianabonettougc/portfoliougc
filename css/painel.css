@@ -3276,3 +3276,17 @@ body.ed-tela-cheia-on{overflow:hidden}
 .ed-meusom-cab small{color:var(--texto-suave,#6e5646);flex:1}
 .ed-meusom-arq{display:flex;align-items:center;gap:6px;font-size:13px;padding:4px 0 0 4px}
 .ed-meusom-arq span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+/* =========================================================
+   CELULAR: APLICATIVO PARADO NA TELA (dez/2026, pedido da Mari: "a barra fica mexendo, tem que ser app de verdade")
+   Nas abas do aplicativo de gestão (iframe) a página de fora não rola nem quica: topo e barra de baixo ficam
+   parados e só o aplicativo rola por dentro (altura medida em ajustarAlturaGestao, js/admin.js).
+   Com a janela do job aberta (tela cheia), o topo do painel some e o aplicativo mostra o próprio cabeçalho.
+   ========================================================= */
+@media (max-width:900px){
+  html.app-gestao, html.app-gestao body{height:100%;overflow:hidden;overscroll-behavior:none}
+  html.app-gestao .conteudo{min-height:0;padding-bottom:0}
+  html.app-gestao .gestao-app{display:block;margin-bottom:0}
+  html.app-tela-cheia .topo, html.app-tela-cheia .sub-abas, html.app-tela-cheia #cab-conteudos{display:none!important}
+  html.app-tela-cheia .conteudo{padding-top:env(safe-area-inset-top)}
+}

@@ -16,10 +16,10 @@
   // O aplicativo só roda dentro do painel (cada página é uma aba). Aberto sozinho, volta para o painel.
   if (window.top === window.self) location.replace("../#dashboard");
 </script>
-<script src="../../js/banco.js?v=202612050030"></script>
-<script src="../../js/dialogos.js?v=202612050030"></script>
-<script src="../../js/metricool-ig.js?v=202612050030"></script>
-<script src="../../js/corretor.js?v=202612050030"></script>
+<script src="../../js/banco.js?v=202612050145"></script>
+<script src="../../js/dialogos.js?v=202612050145"></script>
+<script src="../../js/metricool-ig.js?v=202612050145"></script>
+<script src="../../js/corretor.js?v=202612050145"></script>
 <script>
   // Usa o mesmo banco e o mesmo login do painel (projeto Admin UGC)
   window.APP_CONFIG = { SUPABASE_URL: window.BANCO_URL, SUPABASE_ANON_KEY: window.BANCO_CHAVE };
@@ -2052,6 +2052,41 @@
   .mb-recolher{display:inline-flex;align-items:center;justify-content:center;gap:5px;flex:0 0 auto;min-width:30px;height:30px;padding:0 9px;background:rgba(239,229,216,.55)}
   .mb-recolher svg{width:15px;height:15px}
   .mb-ferramentas-secoes button:hover,.mb-recolher:hover{background:#efe5d8}
+
+  /* ===== CELULAR = APLICATIVO DE VERDADE (dez/2026, pedido da Mari: "a fonte fica quebrada e a barra fica mexendo";
+     referência: app com telas cheias, topo e abas parados e só o conteúdo rolando) =====
+     A janela do job vira uma tela cheia: cabeçalho, resumo + abas e "Salvar" ficam parados (flex), só o meio rola.
+     Antes o .modal rolava inteiro com cabeçalho e abas "sticky" de margem negativa, que pulavam no iPhone,
+     e a regra overflow-wrap:anywhere quebrava "Reels" em "Re/els". */
+  html{ -webkit-text-size-adjust:100%; text-size-adjust:100%; }
+  .job-aba-curto{ display:none; }
+  @media (max-width:700px){
+    .modal-overlay:has(.job-form-modal){ padding:0!important; background:#f6efe6; align-items:stretch; }
+    .modal.job-form-modal{ display:flex!important; flex-direction:column; width:100%!important; max-width:none!important; height:100%!important; max-height:100%!important; padding:0!important; border-radius:0!important; overflow:hidden!important; box-shadow:none!important; animation:entrarTela .22s ease-out; }
+    .job-form-modal .modal-head{ position:static!important; flex:none; margin:0!important; padding:10px 12px 10px 16px!important; background:#fffdf9; border-bottom:1px solid rgba(107,74,53,.1); }
+    .job-form-modal .modal-head>h3{ font-size:19px!important; }
+    .job-form-body{ flex:1 1 auto; min-height:0; overflow-y:auto; overflow-x:hidden; -webkit-overflow-scrolling:touch; overscroll-behavior:contain; padding:0 12px 16px!important; margin:0!important; max-width:none!important; }
+    .job-resumo{ position:sticky!important; top:0!important; z-index:11; margin:0 -12px 4px!important; padding:10px 12px 0!important; background:#fffdf9!important; -webkit-backdrop-filter:none!important; backdrop-filter:none!important; box-shadow:0 6px 14px -10px rgba(61,43,32,.25); }
+    .job-abas{ display:grid!important; grid-template-columns:repeat(5,minmax(0,1fr)); gap:0!important; overflow:visible!important; margin:0 -12px; }
+    .job-aba{ flex-direction:column; justify-content:center; gap:2px!important; min-width:0; padding:7px 2px 8px!important; font-size:11.5px!important; position:relative; }
+    .job-aba .material-symbols-outlined{ font-size:20px!important; }
+    .job-aba-nome{ display:none; }
+    .job-aba-curto{ display:block; max-width:100%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+    .job-aba-ok{ position:absolute; top:4px; right:calc(50% - 20px); font-size:10px!important; }
+    .job-aba-pend{ position:absolute; top:6px; right:calc(50% - 18px); }
+    .job-form-footer{ position:static!important; flex:none; margin:0!important; padding:10px 14px calc(10px + env(safe-area-inset-bottom))!important; background:#fffdf9!important; border-top:1px solid rgba(107,74,53,.1); }
+    /* textos nunca quebram no meio da palavra */
+    .job-form-modal .job-form-section, .job-form-modal .job-form-section *{ overflow-wrap:break-word!important; word-break:normal!important; }
+    /* Escopo: um formato por linha (nome à esquerda, − 0 + à direita) */
+    .job-form-escopo .esc-grade{ grid-template-columns:minmax(0,1fr)!important; gap:6px!important; }
+    .job-form-escopo .esc-item{ flex-wrap:nowrap; min-height:46px; padding:6px 8px 6px 12px!important; }
+    .job-form-escopo .esc-nome{ white-space:normal; line-height:1.25; font-size:14px!important; }
+    .job-form-escopo .esc-repost{ flex-basis:100%; }
+    .job-form-escopo .esc-item:has(.esc-repost){ flex-wrap:wrap; }
+    .job-form-escopo .ent-qtd button{ width:34px!important; height:32px!important; font-size:18px; }
+    .job-form-escopo .ent-qtd input{ width:30px!important; font-size:16px!important; }
+  }
+  @keyframes entrarTela{ from{ transform:translateX(28px); opacity:.6; } to{ transform:none; opacity:1; } }
 </style>
 </head>
 <body>
@@ -6059,7 +6094,7 @@ const ABAS_JOB = [
   {k:"briefing", nome:"Briefing", icone:"description"},
   {k:"roteiro", nome:"Roteiro", icone:"edit_note"},
   {k:"videos", nome:"Vídeos", icone:"movie"},
-  {k:"cliente", nome:"Área do cliente", icone:"storefront"}
+  {k:"cliente", nome:"Área do cliente", curto:"Cliente", icone:"storefront"}
 ];
 const ABA_DA_SECAO_JOB = {pagamento:"job", briefing:"briefing", observacoes:"briefing", trafego:"briefing", roteiro:"roteiro", materiais:"videos"};
 function abaInicialJob(j){
@@ -6561,7 +6596,7 @@ function JobModal({onClose, onSave, onAutosave, initial, state, updateState}){
           </div>
           <div className="job-abas" role="tablist">
             {ABAS_JOB.map(a=><button key={a.k} type="button" role="tab" aria-selected={aba===a.k} className={"job-aba"+(aba===a.k?" on":"")} onClick={()=>setAba(a.k)}>
-              <Icon name={a.icone} size={16}/>{a.nome}{selosAbaJob(f, a.k)}
+              <Icon name={a.icone} size={16}/><span className="job-aba-nome">{a.nome}</span><span className="job-aba-curto">{a.curto||a.nome}</span>{selosAbaJob(f, a.k)}
             </button>)}
           </div>
         </div>
@@ -13961,7 +13996,14 @@ ReactDOM.createRoot(document.getElementById("root")).render(
       if(!m.__ro && window.ResizeObserver){ m.__ro = new ResizeObserver(medir); m.__ro.observe(h); }
     });
   }
-  new MutationObserver(function(){ medir(); }).observe(document.documentElement, {childList:true, subtree:true});
+  // (dez/2026) no celular a janela do job é uma tela cheia: avisa o painel para esconder o topo dele (sem dois cabeçalhos)
+  var telaCheia = null;
+  function avisarTelaCheia(){
+    var agora = !!document.querySelector(".modal.job-form-modal");
+    if(agora === telaCheia) return; telaCheia = agora;
+    try{ if(window.parent !== window) window.parent.postMessage({telaCheiaApp: agora}, location.origin); }catch(e){}
+  }
+  new MutationObserver(function(){ medir(); avisarTelaCheia(); }).observe(document.documentElement, {childList:true, subtree:true});
   window.addEventListener("resize", medir);
 })();
 </script>
