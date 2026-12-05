@@ -79,9 +79,43 @@ async function lerPagina(chave: string, imagem: string, n: number) {
   });
 }
 
+// letras espaçadas no próprio PDF ("B R I E F I N G D O"): junta e separa as palavras pelas palavras do próprio briefing
+const PALAVRAS_BASE = "DO DA DE DOS DAS E EM NO NA NOS NAS ATÉ PARA COM POR O A OS AS UM UMA SEU SUA".split(" ");
+function juntarLetrasEspacadas(t: string): string {
+  const norm = (x: string) => x.toUpperCase();
+  const espacada = (l: string) => {
+    const tk = l.trim().split(" ").filter(Boolean);
+    return tk.length >= 4 && tk.filter((x) => x.length === 1).length / tk.length >= 0.55 && !tk.some((x) => x.length > 5) && /^[A-ZÀ-Ú0-9 ]+$/.test(l.trim());
+  };
+  const dic = new Set(PALAVRAS_BASE);
+  t.split("\n").filter((l) => !espacada(l)).forEach((l) => (l.match(/[A-Za-zÀ-ÿ]{2,}/g) || []).forEach((w) => dic.add(norm(w))));
+  const segmentar = (s: string) => {
+    const S = norm(s), n = S.length, custo: number[] = Array(n + 1).fill(Infinity), de: number[] = Array(n + 1).fill(-1);
+    custo[0] = 0;
+    for (let i = 0; i < n; i++) {
+      if (custo[i] === Infinity) continue;
+      for (let j = i + 1; j <= n; j++) {
+        const w = S.slice(i, j);
+        const c = dic.has(w) ? (w.length === 1 ? 3 : 1) : 4 + w.length;
+        if (custo[i] + c < custo[j]) { custo[j] = custo[i] + c; de[j] = i; }
+      }
+    }
+    const partes: string[] = []; let j = n;
+    while (j > 0) { const i = de[j]; partes.unshift(s.slice(i, j)); j = i; }
+    // pedaços desconhecidos seguidos viram um só
+    const out: { p: string; desc: boolean }[] = [];
+    partes.forEach((p) => { const desc = !dic.has(norm(p)); if (desc && out.length && out[out.length - 1].desc) out[out.length - 1].p += p; else out.push({ p, desc }); });
+    return out.map((o) => o.p).join(" ");
+  };
+  return t.split("\n").map((l) => {
+    if (!espacada(l)) return l;
+    return segmentar(l.trim().split(" ").join(""));
+  }).join("\n");
+}
 // conserta o texto tirado do PDF: ligadura "tt" que vira # ou !, números separados, links quebrados, linha repetida
 function limparTextoBriefing(texto: unknown): string {
   let t = String(texto||"").replace(/\r/g, "").replace(/\u00a0/g, " ").replace(/[ \t]+/g, " ");
+  t = juntarLetrasEspacadas(t).replace(/R\$(?=\d)/g, "R$ ");
   // ligadura tt de fontes como as do Canva: compri#a, le ! erings, h # ps
   t = t.replace(/([A-Za-zÀ-ÿ])[#!]([a-zà-ÿ])/g, "$1tt$2").replace(/([A-Za-zÀ-ÿ]) [#!] ([a-zà-ÿ])/g, "$1tt$2");
   // números e sinais com espaço no meio: 12 . 12, 09 / 12, 21 x, # 1 . 1, ( 1 )
