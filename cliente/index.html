@@ -304,6 +304,19 @@ body.branco .pg-form textarea,body.branco .pg-form input[type=text]{border-color
 .pg-bloco-v h3{margin:0;font-size:20px}
 .pg-det{border-top:1px solid #efe4d6;padding-top:14px}
 .pg-det summary{cursor:pointer;color:#8a634b;font-size:13.5px;font-weight:500}
+/* briefing da marca: abre e fecha */
+.pg-brief{background:#fffdf9;border:1px solid #e4d5c3;border-radius:16px;padding:0;display:block;gap:0}
+.pg-brief.rq-obs{background:#fbf3e1;border-color:#f1e2bf}
+.pg-brief>summary{list-style:none;cursor:pointer;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:15px 17px;user-select:none}
+.pg-brief>summary::-webkit-details-marker{display:none}
+.pg-brief-t{font-size:11px;letter-spacing:.14em;text-transform:uppercase;font-weight:600;color:#8a634b}
+.pg-brief-a{display:flex;align-items:center;gap:8px;font-size:12.5px;color:#a0634a;font-weight:500;white-space:nowrap}
+.pg-brief-a::before{content:"Ver briefing"}
+.pg-brief[open] .pg-brief-a::before{content:"Fechar"}
+.pg-brief-a::after{content:"";width:8px;height:8px;border-right:1.6px solid currentColor;border-bottom:1.6px solid currentColor;transform:rotate(45deg) translateY(-2px);transition:transform .2s}
+.pg-brief[open] .pg-brief-a::after{transform:rotate(-135deg) translate(-2px,0)}
+.pg-brief-c{padding:0 17px 17px;display:flex;flex-direction:column;gap:12px}
+.pg-brief-c>p{margin:0;font-size:14px;line-height:1.6;display:flex;flex-direction:column;gap:4px}
 .pg-and .hist{margin-top:14px}
 .pg-imgs{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:8px}.pg-imgs img{width:100%;aspect-ratio:3/4;object-fit:cover;border-radius:10px}
 .pg-links{margin:0;padding-left:18px}.pg-links a{color:#a87058}
