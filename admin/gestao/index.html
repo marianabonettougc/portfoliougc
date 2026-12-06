@@ -16,10 +16,10 @@
   // O aplicativo só roda dentro do painel (cada página é uma aba). Aberto sozinho, volta para o painel.
   if (window.top === window.self) location.replace("../#dashboard");
 </script>
-<script src="../../js/banco.js?v=202612061200"></script>
-<script src="../../js/dialogos.js?v=202612061200"></script>
-<script src="../../js/metricool-ig.js?v=202612061200"></script>
-<script src="../../js/corretor.js?v=202612061200"></script>
+<script src="../../js/banco.js?v=202612061230"></script>
+<script src="../../js/dialogos.js?v=202612061230"></script>
+<script src="../../js/metricool-ig.js?v=202612061230"></script>
+<script src="../../js/corretor.js?v=202612061230"></script>
 <script>
   // Usa o mesmo banco e o mesmo login do painel (projeto Admin UGC)
   window.APP_CONFIG = { SUPABASE_URL: window.BANCO_URL, SUPABASE_ANON_KEY: window.BANCO_CHAVE };
@@ -2394,11 +2394,11 @@ const FIN_PAGO = "Finalizado · Pago";
 // (só quando o conteúdo já foi entregue ou o status fala de NF; job ainda em produção não muda)
 function statusPelaNota(j){
   if(!j || !nfEmitida(j) || jobPago(j)) return j;
-  if(j.status===FIN_AGUARDANDO || j.status===FIN_PAGO || j.status==="Cancelado") return j;
+  if(j.status===FIN_AGUARDANDO || j.status===FIN_PAGO || jobCaiu(j.status)) return j;
   if(!statusSemAtraso(j.status)) return j;
   return {...j, status: FIN_AGUARDANDO};
 }
-function statusSemAtraso(st){ const s = String(st||""); return s===FIN_AGUARDANDO || s===FIN_PAGO || s==="Cancelado" || s==="Conteúdo Entregue" || /\b(nf|nota|pagamento|pago|entreg|finaliz|publicad|postad)/i.test(s); }
+function statusSemAtraso(st){ const s = String(st||""); return s===FIN_AGUARDANDO || s===FIN_PAGO || jobCaiu(s) || s==="Conteúdo Entregue" || /\b(nf|nota|pagamento|pago|entreg|finaliz|publicad|postad)/i.test(s); }
 const JOB_STATUS = ["Aguardando Briefing","Aguardando Produto","Roteirização","Aprovação de Roteiro","Gravação","Edição","Conteúdo Entregue","Aprovação do Conteúdo","Refação",FIN_AGUARDANDO,FIN_PAGO,"Cancelado"];
 const statusDoJobLista = (state, atual) => { const l = [...JOB_STATUS, ...((state && state.statusJobExtras)||[])]; return atual && !l.includes(atual) ? [atual, ...l] : l; };;
 const JOB_FINISHED = ["Finalizado",FIN_AGUARDANDO,FIN_PAGO,"Cancelado"];
@@ -2406,6 +2406,8 @@ const ehFinalizado = (st) => st==="Finalizado" || st===FIN_AGUARDANDO || st===FI
 const jobPago = (j) => !!(j && j.pagamento && j.pagamento.status==="Pago");
 // status final certo para o job: pago (ou permuta) = Finalizado · Pago; senão aguardando pagamento
 const finalDoJob = (j) => (jobPago(j) || (j && j.tipoJob==="Permuta")) ? FIN_PAGO : FIN_AGUARDANDO;
+// dez/2026 (pedido da Mari): job que caiu (Cancelado, Declinado, Desistiu, Perdido...) sai das somas, do Financeiro e dos Ativos
+const jobCaiu = (st) => { const s = String(st||""); return s==="Cancelado" || /declin|cancel|desist|perdid|^caiu|recusad/i.test(s); };
 const isHistorico = (j) => ehFinalizado(j.status) && (jobPago(j) || j.tipoJob==="Permuta");
 // Toda ação finalizada sem pagamento recebido fica em Aguardando pagamento.
 const isAguardandoPag = (j) => ehFinalizado(j.status) && !isHistorico(j);
@@ -2677,7 +2679,7 @@ function syncTransacaoFromJob(transacoes, job){
   transacoes = [...(transacoes||[])];
   const idx = transacoes.findIndex(t=>t.jobId===job.id && t.origem==="job");
   const semValor = job.tipoJob==="Permuta" || !job.valor || Number(job.valor)<=0;
-  if(semValor || job.status==="Cancelado"){
+  if(semValor || jobCaiu(job.status)){
     if(idx>=0) transacoes.splice(idx,1);
     return transacoes;
   }
@@ -2876,7 +2878,7 @@ function jobNaEtapa(job, i){
   const st = ROTEIRO_STATUS_OPTIONS[i], fim = i===ROTEIRO_STATUS_OPTIONS.length-1;
   const e = job.entregaveis || {};
   const muda = (lista) => (lista||[]).map(it=>({...it, roteiroStatus:st, concluido: fim ? true : (statusDoItem(it,"videos")==="Finalizado" ? false : it.concluido)}));
-  return {...job, etapaManual:i, etapaV2:true, status: (job.status==="Cancelado" ? job.status : (jobDoStatusItem(st, job) || job.status)), entregaveis:{...e, videos:muda(e.videos), stories:muda(e.stories)}};
+  return {...job, etapaManual:i, etapaV2:true, status: (jobCaiu(job.status) ? job.status : (jobDoStatusItem(st, job) || job.status)), entregaveis:{...e, videos:muda(e.videos), stories:muda(e.stories)}};
 }
 const isoLocal = (d) => `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;
 const diasAte = (iso) => { const h = new Date(); h.setHours(0,0,0,0); return Math.round((new Date(iso+"T00:00:00") - h)/86400000); };
@@ -3838,7 +3840,7 @@ function Dashboard({ocultar, alternarOcultar, abrirAba, mudar, state, updateStat
   const jobsFollowup = state.jobs || [];
   const followups = (state.followups || []).filter(f=>{ const j=jobsFollowup.find(x=>x.id===f.jobId); return !j || String(j.origemContato||"").trim().toUpperCase()==="SEU INFLUENCER"; });
   const tarefas = state.tarefasDia || [];
-  const ativos = jobs.filter(j=>!JOB_FINISHED.includes(j.status));
+  const ativos = jobs.filter(j=>!JOB_FINISHED.includes(j.status) && !jobCaiu(j.status));
   const andamento = ativos.filter(j=>!["Aguardando Aprovação","Conteúdo Entregue"].includes(j.status));
 
   // ----- semana -----
@@ -3892,7 +3894,7 @@ function Dashboard({ocultar, alternarOcultar, abrirAba, mudar, state, updateStat
         if(j.categoria==="Publi" && it.prazoPostagem===iso) lista.push({id:"o-"+it.id, hora:"", texto:`Publicar: ${it.label}`, sub:j.marca+" · Publi", pagina:"jobs", ...ref});
       }));
     });
-    jobs.filter(j=>j.dataPagamento===iso && j.status!=="Cancelado" && (!j.pagamento || j.pagamento.status!=="Pago")).forEach(j=>lista.push({id:"g-"+j.id, hora:"", texto:`Conferir pagamento ${j.marca}`, sub:"Financeiro", pagina:"financeiro"}));
+    jobs.filter(j=>j.dataPagamento===iso && !jobCaiu(j.status) && (!j.pagamento || j.pagamento.status!=="Pago")).forEach(j=>lista.push({id:"g-"+j.id, hora:"", texto:`Conferir pagamento ${j.marca}`, sub:"Financeiro", pagina:"financeiro"}));
     // follow-ups: os pendentes vencidos e os feitos hoje (ficam riscados até o fim do dia); marcar aqui muda o status na aba Follow-ups
     if(iso===hoje) followups.filter(f=>(f.status==="Pendente" && (f.dataFollowup||f.dataEntrega) && (f.dataFollowup||f.dataEntrega)<=hoje) || (f.status==="Feito" && f.concluidoEm===hoje)).forEach(f=>lista.push({id:"f-"+f.id, followup:f, hora:"", texto:`Follow-up com ${f.marca}`, sub:"Pedir feedback sobre o conteúdo entregue", pagina:"followups"}));
     // eventos do calendário do iPhone
@@ -3960,7 +3962,7 @@ function Dashboard({ocultar, alternarOcultar, abrirAba, mudar, state, updateStat
   const logos = state.logosMarcas || {};
   useEffect(()=>{
     const semanaAtras = Date.now() - 7*86400000;
-    const campanhasAtivas = jobs.filter(j=>j.status!=="Cancelado" && !ehFinalizado(j.status) && j.marca);
+    const campanhasAtivas = jobs.filter(j=>!jobCaiu(j.status) && !ehFinalizado(j.status) && j.marca);
     const marcasUnicas = [...new Set(campanhasAtivas.map(j=>chaveMarca(j.marca)))];
     const faltando = marcasUnicas.filter(k=>{
       const marca = (campanhasAtivas.find(j=>chaveMarca(j.marca)===k)||{}).marca || k;
@@ -4200,7 +4202,7 @@ function Dashboard({ocultar, alternarOcultar, abrirAba, mudar, state, updateStat
   const alertas = [];
   jobs.filter(j=>j.aprovacao && j.aprovacao.roteiro && !j.aprovacao.roteiro.lido && APV_FRASE[j.aprovacao.roteiro.situacao]).forEach(j=>{ const r = j.aprovacao.roteiro; alertas.push({titulo:`${marcaBase(j.marca)||j.marca} ${APV_FRASE[r.situacao]}`, texto:[r.por, r.texto].filter(Boolean).join(": ") || "Toque para abrir o job.", pagina:"jobs", jobId:j.id}); });
   proximos.filter(j=>diasAte(j.prazoEntrega)<=3).forEach(j=>alertas.push({titulo:"Prazo chegando", texto:`${j.marca} vence ${diasAte(j.prazoEntrega)===0?"hoje":"em "+diasAte(j.prazoEntrega)+" dia(s)"}.`, pagina:"jobs"}));
-  jobs.filter(j=>j.dataPagamento && diasAte(j.dataPagamento)<0 && j.status!=="Cancelado" && (!j.pagamento || j.pagamento.status!=="Pago")).forEach(j=>alertas.push({titulo:"Pagamento atrasado", texto:`${j.marca} (${fmtMoneyCur(j.valor,j.moeda)})`, pagina:"financeiro"}));
+  jobs.filter(j=>j.dataPagamento && diasAte(j.dataPagamento)<0 && !jobCaiu(j.status) && (!j.pagamento || j.pagamento.status!=="Pago")).forEach(j=>alertas.push({titulo:"Pagamento atrasado", texto:`${j.marca} (${fmtMoneyCur(j.valor,j.moeda)})`, pagina:"financeiro"}));
   const semPrazo = ativos.filter(j=>!j.prazoEntrega).length;
   if(semPrazo) alertas.push({titulo:"Prazo indefinido", texto:`${semPrazo} job(s) sem prazo de entrega.`, pagina:"jobs"});
   // roteiros prontos para postar (Quadro de roteiros): data de postagem como alerta
@@ -4300,7 +4302,7 @@ function Dashboard({ocultar, alternarOcultar, abrirAba, mudar, state, updateStat
       const e = j.entregaveis || {}, m = (l)=>(l||[]).map(i=>i.id===itemId ? {...i, roteiroStatus:novo, concluido: novo==="Finalizado"} : i);
       const nj = {...j, entregaveis:{...e, videos:m(e.videos), stories:m(e.stories)}};
       const ets = [...(nj.entregaveis.videos||[]), ...(nj.entregaveis.stories||[])].map(etapaItem).filter(n=>n>=0);
-      if(ets.length && nj.status!=="Cancelado"){ const st = jobDoStatusItem(ROTEIRO_STATUS_OPTIONS[Math.min(...ets)], nj); if(st) nj.status = st; }
+      if(ets.length && !jobCaiu(nj.status)){ const st = jobDoStatusItem(ROTEIRO_STATUS_OPTIONS[Math.min(...ets)], nj); if(st) nj.status = st; }
       return nj;
     })}));
   }
@@ -4362,7 +4364,7 @@ function Dashboard({ocultar, alternarOcultar, abrirAba, mudar, state, updateStat
   const jobPorId = {}; jobs.forEach(j=>{ jobPorId[j.id] = j; });
   const semDuplicar = (l) => { const vistos = new Set(); return l.filter(t=>{ const k = t.id ? "id:"+t.id : ""; const k2 = t.jobId ? `job:${t.jobId}|${t.data||""}|${Number(t.valor||0)}` : "";
     if((k && vistos.has(k)) || (k2 && vistos.has(k2))) return false; if(k) vistos.add(k); if(k2) vistos.add(k2); return true; }); };
-  const receitasDash = semDuplicar((state.transacoes||[]).filter(t=>t.tipo==="receita" && (t.moeda||"BRL")==="BRL" && t.status!=="Cancelado" && !(t.jobId && jobPorId[t.jobId] && jobPorId[t.jobId].status==="Cancelado")));
+  const receitasDash = semDuplicar((state.transacoes||[]).filter(t=>t.tipo==="receita" && (t.moeda||"BRL")==="BRL" && t.status!=="Cancelado" && !(t.jobId && jobPorId[t.jobId] && jobCaiu(jobPorId[t.jobId].status))));
   const recebida = (t) => t.status==="Confirmado";
   // 08/11/2026 (pedido da Mari): "Faturado no mês" = TODAS as receitas com data no mês (recebidas + a receber), com o recebido separado embaixo
   const jaRecebida = (t) => recebida(t) || !!(t.jobId && jobPago(jobPorId[t.jobId]));
@@ -5653,7 +5655,7 @@ const APV_COLUNAS = [
 ];
 const APV_ANTES_DA_APROVACAO = ["Aguardando Briefing","Aguardando Produto","Roteirização","Aprovação de Roteiro"];
 function apvColuna(j){
-  if(ehFinalizado(j.status) || j.status==="Cancelado") return "";
+  if(ehFinalizado(j.status) || jobCaiu(j.status)) return "";
   const r = j.aprovacao && j.aprovacao.roteiro;
   if(!r && jobSemAprovRoteiro(j)) return "";
   if(!r) return APV_ANTES_DA_APROVACAO.includes(j.status) ? "enviar" : "";
@@ -5677,7 +5679,7 @@ const APV_GRUPOS = [
   {id:"sem", nome:"Sem roteiro ainda", cor:"#b9a99a"}
 ];
 function apvGrupo(j, naArea){
-  if(ehFinalizado(j.status) || j.status==="Cancelado") return "";
+  if(ehFinalizado(j.status) || jobCaiu(j.status)) return "";
   const ap = j.aprovacao || {}, r = ap.roteiro, v = ap.video, cur = v || r;
   if(cur && (cur.situacao==="ajustes" || cur.situacao==="refacao")) return "ajustes";
   if(cur && cur.situacao==="enviado") return "marca";
@@ -6505,7 +6507,7 @@ function statusDoJobPelosItens(job){
   const e = job.entregaveis || {};
   const ks = [...(e.videos||[]), ...(e.stories||[])].map(etapaItem);
   if(!ks.length || ks.some(k=>k<0)) return job;
-  if(job.status==="Cancelado") return job;
+  if(jobCaiu(job.status)) return job;
   const st = jobDoStatusItem(ROTEIRO_STATUS_OPTIONS[Math.min(...ks)], job);
   return st ? {...job, status:st} : job;
 }
@@ -6522,7 +6524,7 @@ function normalizarStatusJobs(state){
       n = {...n, plataformasFechamento:[...new Set((n.plataformasFechamento||[]).map(tr))], origemPlataformaPrincipal: tr(n.origemPlataformaPrincipal)};
     }
     else if(j.status==="Em Produção" || j.status==="Gravado") n = {...j, status: j.status==="Gravado" ? "Edição" : "Gravação"};
-    else if(j.status!=="Cancelado" && !JOB_STATUS.includes(j.status) && !((state.statusJobExtras||[]).includes(j.status))){
+    else if(!jobCaiu(j.status) && !JOB_STATUS.includes(j.status) && !((state.statusJobExtras||[]).includes(j.status))){
       const e = j.entregaveis || {}, ks = [...(e.videos||[]), ...(e.stories||[])].map(etapaItem).filter(k=>k>=0);
       n = {...j, status: ks.length ? (jobDoStatusItem(ROTEIRO_STATUS_OPTIONS[Math.min(...ks)], j) || "Aguardando Briefing") : "Aguardando Briefing"};
     }
@@ -7278,9 +7280,9 @@ function Jobs({state, updateState}){
 
   const colunasStatus = [...statusDoJobLista(state), ...[...new Set(state.jobs.map(j=>j.status).filter(Boolean))].filter(x=>!statusDoJobLista(state).includes(x))];
   let list = state.jobs;
-  if(tab==="Ativos") list = list.filter(j=>j.status!=="Cancelado" && !ehFinalizado(j.status));
+  if(tab==="Ativos") list = list.filter(j=>!jobCaiu(j.status) && !ehFinalizado(j.status));
   if(tab==="Aguardando pagamento") list = list.filter(j=>isAguardandoPag(j));
-  if(tab==="Arquivados") list = list.filter(j=>isHistorico(j));
+  if(tab==="Arquivados") list = list.filter(j=>isHistorico(j) || jobCaiu(j.status));
   if(query) list = list.filter(j => (j.marca+(j.tipo||"")+(j.observacoes||"")+(j.nicho||"")).toLowerCase().includes(query.toLowerCase()));
   if(filterStatus!=="Todos") list = list.filter(j=>j.status===filterStatus);
   const tipoDe = (j) => j.tipoJob==="Permuta" ? "Permuta" : (j.categoria || "Outro");
@@ -7290,14 +7292,14 @@ function Jobs({state, updateState}){
   // em ordem de fechamento da ação: a que fechou primeiro fica em cima (empate: a cadastrada primeiro), na lista e na grade
   list = list.map((j,i)=>[j,i]).sort((a,b)=>String(dataFechamentoJob(a[0])||"9999").localeCompare(String(dataFechamentoJob(b[0])||"9999")) || a[1]-b[1]).map(x=>x[0]);
 
-  const ativosCount = state.jobs.filter(j=>j.status!=="Cancelado" && !ehFinalizado(j.status)).length;
+  const ativosCount = state.jobs.filter(j=>!jobCaiu(j.status) && !ehFinalizado(j.status)).length;
   const aguardandoCount = state.jobs.filter(j=>isAguardandoPag(j)).length;
-  const arquivadosCount = state.jobs.filter(j=>isHistorico(j)).length;
+  const arquivadosCount = state.jobs.filter(j=>isHistorico(j) || jobCaiu(j.status)).length;
   // nov/2026 (pedido da Mari: "pouco visual"): resumo no topo com a mesma cara do Dashboard
-  const jobsAtivos = state.jobs.filter(j=>j.status!=="Cancelado" && !isHistorico(j));
+  const jobsAtivos = state.jobs.filter(j=>!jobCaiu(j.status) && !isHistorico(j));
   const emAberto = (j) => j.tipoJob!=="Permuta" && !(j.pagamento && j.pagamento.status==="Pago") && (!j.moeda || j.moeda==="BRL");
   const aReceber = jobsAtivos.filter(emAberto).reduce((a,j)=>a+(Number(j.valor)||0),0);
-  const emProducao = state.jobs.filter(j=>!JOB_FINISHED.includes(j.status)).map(comPrazoDosItens);
+  const emProducao = state.jobs.filter(j=>!JOB_FINISHED.includes(j.status) && !jobCaiu(j.status)).map(comPrazoDosItens);
   // mesma conta do Dashboard: cada prazo em aberto de cada conteúdo (roteiro, aprovação, entrega, postagem) + a entrega final
   const prazosAbertos = (j) => {
     const e0 = j.entregaveis || {}, at = etapaDoJob(j, state.roteiros), datas = [];
@@ -7394,8 +7396,8 @@ function Jobs({state, updateState}){
           <button type="button" className="org-rolar-seta" title="Ver mais colunas" onClick={()=>andarQuadro(290)} onDragOver={(e)=>rolarNoArraste(e,24)}><Icon name="chevron_right" size={18}/></button>
         </div>
         <div className="org-quadro" ref={quadroRef} onPointerDown={arrastarFundo} onDragOver={(e)=>rolarNoArraste(e)}>
-          {colunasStatus.filter(col=>!ehFinalizado(col) && col!=="Cancelado").map(col=>{
-            const colJobs = state.jobs.filter(j=>j.status===col && !ehFinalizado(j.status) && j.status!=="Cancelado" && (!query || (j.marca+(j.tipo||"")+(j.nicho||"")).toLowerCase().includes(query.toLowerCase())));
+          {colunasStatus.filter(col=>!ehFinalizado(col) && !jobCaiu(col)).map(col=>{
+            const colJobs = state.jobs.filter(j=>j.status===col && !ehFinalizado(j.status) && !jobCaiu(j.status) && (!query || (j.marca+(j.tipo||"")+(j.nicho||"")).toLowerCase().includes(query.toLowerCase())));
             const cor = KANBAN_COLORS[col] || "var(--wine)";
             return (
               <div key={col} style={{borderTopColor:cor, "--cor":cor}} className={"org-col"+(dragOverCol===col?" alvo":"")} onDragOver={(e)=>{e.preventDefault(); setDragOverCol(col);}} onDragLeave={()=>setDragOverCol(c=>c===col?null:c)} onDrop={(e)=>onDrop(e,col)}>
@@ -7419,7 +7421,7 @@ function Jobs({state, updateState}){
           <div className="empty">
             <Icon name="archive"/>
             <div className="empty-title">Nenhuma ação arquivada ainda.</div>
-            <div className="empty-sub">Ações finalizadas com pagamento recebido aparecem aqui automaticamente.</div>
+            <div className="empty-sub">Ações finalizadas com pagamento recebido e ações que caíram (Cancelado, Declinado) aparecem aqui automaticamente.</div>
           </div>
         ) : (
           <EmptyState icon="videocam" title="Nenhum job por aqui" sub="Crie seu primeiro job para começar a acompanhar." cta="Novo Job" onClick={()=>setModal(true)}/>
@@ -7670,11 +7672,11 @@ function AcessoModal({acesso, jobs, ligados, onClose, onSalvo, onJob}){
   const marcas = [...new Set(jobs.map(j=>marcaBase(j.marca)).filter(Boolean))].sort((a,b)=>a.localeCompare(b));
   const k = normMarcaPortal(marca);
   // jobs da marca primeiro; os já ligados continuam na lista mesmo se o nome mudar
-  const daMarca = jobs.filter(j=>(k && normMarcaPortal(j.marca)===k && j.status!=="Cancelado") || marcados.has(j.id));
+  const daMarca = jobs.filter(j=>(k && normMarcaPortal(j.marca)===k && !jobCaiu(j.status)) || marcados.has(j.id));
   function trocarMarca(v){
     setMarca(v);
     const kk = normMarcaPortal(v);
-    if(novo) setMarcados(new Set(jobs.filter(j=>kk && normMarcaPortal(j.marca)===kk && !isHistorico(j) && j.status!=="Cancelado").map(j=>j.id)));
+    if(novo) setMarcados(new Set(jobs.filter(j=>kk && normMarcaPortal(j.marca)===kk && !isHistorico(j) && !jobCaiu(j.status)).map(j=>j.id)));
   }
   async function salvar(){
     setErro("");
@@ -10069,19 +10071,19 @@ const fmtDataBR = (iso) => iso ? String(iso).slice(0,10).split("-").reverse().jo
 function nfEmitida(j){ const nf = j.nf||{}; return !!(nf.precisa && (nf.numero || nf.caminho || nf.arquivo || nf.status==="Emitida")); }
 // (dez/2026, pedido da Mari) selo "Emitir NF" no job e na lista: nota marcada como necessária ou status falando de NF, e nota ainda não emitida
 function seloNF(j){
-  if(!j || j.status==="Cancelado") return null;
+  if(!j || jobCaiu(j.status)) return null;
   if(nfEmitida(j)) return ((j.nf||{}).precisa || /\bnf\b|nota fiscal/i.test(j.status||"")) ? "ok" : null;
   return ((j.nf||{}).precisa || /\bnf\b|nota fiscal/i.test(j.status||"")) ? "emitir" : null;
 }
 function jobPrecisaNota(j){
   const nf = j.nf||{};
   if(!nf.precisa || nfEmitida(j)) return false;
-  return j.status!=="Cancelado";
+  return !jobCaiu(j.status);
 }
 // jobs pagos com valor em que o campo de nota está desligado (para ela ligar daqui se quiser)
 function jobSemNotaMarcada(j){
   const nf = j.nf||{};
-  return !nf.precisa && j.tipoJob!=="Permuta" && j.status!=="Cancelado" && Number(j.valor)>0;
+  return !nf.precisa && j.tipoJob!=="Permuta" && !jobCaiu(j.status) && Number(j.valor)>0;
 }
 function descricaoNotaPadrao(j, cfg){
   const base = (cfg && cfg.descricaoPadrao) || "Prestação de serviço de criação de conteúdo digital (UGC/publicidade)";
@@ -11240,7 +11242,7 @@ const etapaNoQuadro = (r, cols) => { const e = ETAPA_ANTIGA[r.etapa] || r.etapa;
    r.jobId fixa o job ("-" = não ligar). O job guarda roteirosIds; roteiroBase = texto que já estava no job. */
 const normMarca = (t) => String(t||"").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g,"").replace(/[^a-z0-9]+/g," ").trim();
 const PALAVRAS_FRACAS = new Set(["promocao","aniversario","roteiro","roteiros","ugc","publi","black","friday","de","da","do","das","dos","e","the","by","campanha","acao","job","outubro","novembro","dezembro","janeiro","fevereiro","marco","abril","maio","junho","julho","agosto","setembro"]);
-const jobAtivoParaRoteiro = (j) => j && j.status!==FIN_PAGO && j.status!=="Cancelado";
+const jobAtivoParaRoteiro = (j) => j && j.status!==FIN_PAGO && !jobCaiu(j.status);
 const ETAPAS_DE_ROTEIRO = ["Aguardando Briefing","Aguardando Produto","Roteirização","Aprovação de Roteiro","Refação"];
 function jobDoRoteiro(r, jobs){
   if(!r || r.jobId==="-") return null;
@@ -13960,7 +13962,7 @@ function App({session}){
     const t = setTimeout(async()=>{
       const G = googleDoPainel(); if(!G) return;
       try{ if(!(await G.ligado())) return; }catch(e){ return; }
-      const faltam = (state.jobs||[]).filter(j=>j.id && String(j.marca||"").trim() && !(j.drive && j.drive.pastaId) && !ehFinalizado(j.status) && j.status!=="Cancelado" && !pastasFeitas.current.has(j.id));
+      const faltam = (state.jobs||[]).filter(j=>j.id && String(j.marca||"").trim() && !(j.drive && j.drive.pastaId) && !ehFinalizado(j.status) && !jobCaiu(j.status) && !pastasFeitas.current.has(j.id));
       for(const j of faltam){
         pastasFeitas.current.add(j.id);
         try{
