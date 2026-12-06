@@ -16,10 +16,10 @@
   // O aplicativo só roda dentro do painel (cada página é uma aba). Aberto sozinho, volta para o painel.
   if (window.top === window.self) location.replace("../#dashboard");
 </script>
-<script src="../../js/banco.js?v=202612052240"></script>
-<script src="../../js/dialogos.js?v=202612052240"></script>
-<script src="../../js/metricool-ig.js?v=202612052240"></script>
-<script src="../../js/corretor.js?v=202612052240"></script>
+<script src="../../js/banco.js?v=202612052250"></script>
+<script src="../../js/dialogos.js?v=202612052250"></script>
+<script src="../../js/metricool-ig.js?v=202612052250"></script>
+<script src="../../js/corretor.js?v=202612052250"></script>
 <script>
   // Usa o mesmo banco e o mesmo login do painel (projeto Admin UGC)
   window.APP_CONFIG = { SUPABASE_URL: window.BANCO_URL, SUPABASE_ANON_KEY: window.BANCO_CHAVE };
@@ -3877,7 +3877,7 @@ function Dashboard({ocultar, alternarOcultar, abrirAba, mudar, state, updateStat
       const e = j.entregaveis || {};
       ["videos","fotos","stories"].forEach(t=>(e[t]||[]).forEach(it=>{
         const ref = {job:j, item:it, tipoItem:t}; // nov/2026: o Dashboard conclui a tarefa no conteúdo do job
-        if(it.prazoRoteiro===iso) lista.push({id:"r-"+it.id, hora:"", texto:`Entregar roteiro: ${it.label}`, sub:j.marca, pagina:"jobs", ...ref});
+        if(it.prazoRoteiro===iso) lista.push({id:"r-"+it.id, hora:"", texto:`${it.semAprovRoteiro ? "Roteiro pronto" : "Entregar roteiro"}: ${it.label}`, sub:j.marca, pagina:"jobs", ...ref});
         if(!it.semAprovacao && it.prazoConteudo===iso) lista.push({id:"c-"+it.id, hora:"", texto:`Enviar para aprovação: ${it.label}`, sub:j.marca, pagina:"jobs", ...ref});
         if(it.dataEntrega===iso) lista.push({id:"d-"+it.id, hora:"", texto:`Entregar conteúdo final: ${it.label}`, sub:j.marca+" · "+(j.categoria||"UGC"), pagina:"jobs", ...ref});
         if(j.categoria==="Publi" && it.prazoPostagem===iso) lista.push({id:"o-"+it.id, hora:"", texto:`Publicar: ${it.label}`, sub:j.marca+" · Publi", pagina:"jobs", ...ref});
@@ -4268,13 +4268,14 @@ function Dashboard({ocultar, alternarOcultar, abrirAba, mudar, state, updateStat
   async function avancarJob(j){
     const at = etapaDoJob(j, state.roteiros);
     if(at>=ETAPAS_JOB.length-1) return;
-    mudar(s=>({...s, jobs:(s.jobs||[]).map(x=>x.id===j.id ? jobNaEtapa(x, at+1) : x)}));
+    const prox = (at+1===EI.aprRot && jobSemAprovRoteiro(j)) ? EI.grav : at+1;
+    mudar(s=>({...s, jobs:(s.jobs||[]).map(x=>x.id===j.id ? jobNaEtapa(x, prox) : x)}));
   }
   // esperando a marca aprovar: roteiro ou conteúdo enviado
   const aprovacoes = [];
   ativos.forEach(j=>itensDoJob(j).forEach(([it,t])=>{
     const st = statusDoItem(it,t);
-    if(st==="Aprovação de roteiro") aprovacoes.push({id:"ar"+it.id, tipo:"roteiro", titulo:`Roteiro ${it.label||""}, ${j.marca}`, desde:it.prazoRoteiro||"", pagina:"jobs", jobId:j.id, itemId:it.id});
+    if(st==="Aprovação de roteiro" && !it.semAprovRoteiro) aprovacoes.push({id:"ar"+it.id, tipo:"roteiro", titulo:`Roteiro ${it.label||""}, ${j.marca}`, desde:it.prazoRoteiro||"", pagina:"jobs", jobId:j.id, itemId:it.id});
     else if(st==="Aprovação do conteúdo") aprovacoes.push({id:"ac"+it.id, tipo:"video", titulo:`${it.label||"Conteúdo"}, ${j.marca}`, desde:it.prazoConteudo||"", pagina:"jobs", jobId:j.id, itemId:it.id});
   }));
   ativos.filter(j=>["Aguardando Aprovação","Aprovação do Conteúdo","Aprovação de Roteiro"].includes(j.status) && !aprovacoes.some(a=>a.titulo.endsWith(", "+j.marca)))
@@ -5645,6 +5646,7 @@ const APV_ANTES_DA_APROVACAO = ["Aguardando Briefing","Aguardando Produto","Rote
 function apvColuna(j){
   if(ehFinalizado(j.status) || j.status==="Cancelado") return "";
   const r = j.aprovacao && j.aprovacao.roteiro;
+  if(!r && jobSemAprovRoteiro(j)) return "";
   if(!r) return APV_ANTES_DA_APROVACAO.includes(j.status) ? "enviar" : "";
   return r.situacao==="refacao" ? "ajustes" : r.situacao;
 }
@@ -5670,6 +5672,7 @@ function apvGrupo(j, naArea){
   const ap = j.aprovacao || {}, r = ap.roteiro, v = ap.video, cur = v || r;
   if(cur && (cur.situacao==="ajustes" || cur.situacao==="refacao")) return "ajustes";
   if(cur && cur.situacao==="enviado") return "marca";
+  if(!r && !v && jobSemAprovRoteiro(j)) return j.status==="Edição" ? "enviar" : "";
   if(!r && !v){
     const tem = !!String(j.roteiroConteudo||"").trim() || !!String(j.docAba||"").trim();
     // job na Área do cliente aparece sempre (a marca precisa receber o roteiro); fora dela, só antes da produção
@@ -5683,6 +5686,7 @@ function apvGrupo(j, naArea){
 function apvFrase(j){
   const ap = j.aprovacao || {}, r = ap.roteiro, v = ap.video, cur = v || r, oque = v ? "vídeo" : "roteiro";
   const FR = {aprovado:"aprovou", ajustes:"pediu ajustes", refacao:"pediu refação"};
+  if(!cur && jobSemAprovRoteiro(j)) return j.status==="Edição" ? "Sem aprovação de roteiro · vídeo em edição, pronto para enviar" : "Sem aprovação de roteiro";
   if(!cur) return String(j.roteiroConteudo||"").trim() || j.docAba ? "Roteiro pronto no job" : "Ainda sem roteiro no job";
   if(cur.situacao==="enviado") return `${oque[0].toUpperCase()+oque.slice(1)} versão ${cur.versao} enviado ${apvHa(cur.em)}`;
   if(r && r.situacao==="aprovado" && !v && j.status==="Edição") return "Roteiro aprovado · vídeo em edição, pronto para enviar";
@@ -6207,10 +6211,14 @@ function SubSecaoJob({titulo, aberta, children}){
 
 // ---------- Escopo do job (nov/2026): entregas por formato com quantidade, prazos para todas e o texto que a marca mandou ----------
 // prazos do Escopo valem para todas as entregas; o que cada item guarda continua igual (o Dashboard e o calendário leem de lá)
-const CAMPOS_PRAZO = ["prazoRoteiro","prazoConteudo","semAprovacao","prazoPostagem","dataEntrega"];
+const CAMPOS_PRAZO = ["prazoRoteiro","semAprovRoteiro","prazoConteudo","semAprovacao","prazoPostagem","dataEntrega"];
+// campos que só valem para o que tem roteiro (foto não tem)
+const CAMPO_DE_ROTEIRO = (c) => c==="prazoRoteiro" || c==="semAprovRoteiro";
+// "Não tem aprovação de roteiro" (dez/2026, pedido da Mari): todas as entregas com roteiro do job marcadas
+function jobSemAprovRoteiro(j){ const its = itensDoJobTodos(j).filter(([i,t])=>t!=="fotos"); return its.length ? its.every(([i])=>i.semAprovRoteiro) : !!(j.prazosEscopo||{}).semAprovRoteiro; }
 function itensDoJobTodos(f){ const e = f.entregaveis || {}; return [...(e.videos||[]).map(i=>[i,"videos"]), ...(e.fotos||[]).map(i=>[i,"fotos"]), ...(e.stories||[]).map(i=>[i,"stories"])]; }
 function valorComum(f, campo){
-  const its = itensDoJobTodos(f).filter(([i,t])=>!(campo==="prazoRoteiro" && t==="fotos")).map(([i])=>i[campo]||"");
+  const its = itensDoJobTodos(f).filter(([i,t])=>!(CAMPO_DE_ROTEIRO(campo) && t==="fotos")).map(([i])=>i[campo]||"");
   if(!its.length) return {v:(f.prazosEscopo||{})[campo]||"", misto:false};
   const unicos = [...new Set(its.map(String))];
   return unicos.length===1 ? {v:its[0], misto:false} : {v:"", misto:true};
@@ -6233,7 +6241,7 @@ function definirQtdFormato(f, k, n){
       const base = novoEntregavelItem(tipo, deste.length+x+1);
       const it = {...base, formato:k, label:`${fm.nome} ${deste.length+x+1}`, dataFechamento: f.dataFechamento || ""};
       if(stJob){ it.roteiroStatus = stJob; it.concluido = stJob==="Finalizado"; }
-      CAMPOS_PRAZO.forEach(c=>{ if(pz[c]!==undefined && pz[c]!=="" && !(c==="prazoRoteiro" && tipo==="fotos")) it[c] = pz[c]; });
+      CAMPOS_PRAZO.forEach(c=>{ if(pz[c]!==undefined && pz[c]!=="" && !(CAMPO_DE_ROTEIRO(c) && tipo==="fotos")) it[c] = pz[c]; });
       return it;
     });
     nova = [...lista.map(i=>i.formato ? i : {...i, formato:formatoDoItem(i,tipo)}), ...novos];
@@ -6258,7 +6266,7 @@ function EscopoJob({f, setF}){
   function mudarPrazo(campo, v){
     setF(p=>{
       const e = p.entregaveis || {};
-      const muda = (l, t) => (l||[]).map(i=>(campo==="prazoRoteiro" && t==="fotos") ? i : {...i, [campo]:v, ...(campo==="semAprovacao" && v ? {prazoConteudo:""} : {})});
+      const muda = (l, t) => (l||[]).map(i=>(CAMPO_DE_ROTEIRO(campo) && t==="fotos") ? i : {...i, [campo]:v, ...(campo==="semAprovacao" && v ? {prazoConteudo:""} : {})});
       return {...p, prazosEscopo:{...(p.prazosEscopo||{}), [campo]:v, ...(campo==="semAprovacao" && v ? {prazoConteudo:""} : {})},
         entregaveis:{...e, videos:muda(e.videos,"videos"), fotos:muda(e.fotos,"fotos"), stories:muda(e.stories,"stories")}};
     });
@@ -6267,6 +6275,7 @@ function EscopoJob({f, setF}){
   const [addAberto,setAddAberto] = useState(false);
   const usados = FORMATOS_ESCOPO.filter(fm=>c[fm.k]), livres = FORMATOS_ESCOPO.filter(fm=>!c[fm.k]);
   const sem = valorComum(f, "semAprovacao").v;
+  const semRot = valorComum(f, "semAprovRoteiro").v;
   const campoData = (campo, rotulo) => { const {v, misto} = valorComum(f, campo); return (
     <label className="esc-prazo" key={campo}><span className="esc-prazo-rot">{rotulo}</span>
       <input type="date" value={v||""} onChange={e=>mudarPrazo(campo, e.target.value)}/>
@@ -6296,7 +6305,11 @@ function EscopoJob({f, setF}){
           <button type="button" className="icon-btn" title="Fechar" onClick={()=>setAddAberto(false)}><Icon name="close" size={15}/></button></>}
       </div>}
       <div className="esc-prazos">
-        {campoData("prazoRoteiro", "Envio do roteiro")}
+        <label className="esc-prazo"><span className="esc-prazo-rot">{semRot ? "Roteiro pronto" : "Envio do roteiro"}</span>
+          <input type="date" value={valorComum(f,"prazoRoteiro").v||""} onChange={e=>mudarPrazo("prazoRoteiro", e.target.value)}/>
+          {valorComum(f,"prazoRoteiro").misto && <small>cada entrega tem uma data; escolher aqui põe a mesma em todas</small>}
+          <span className="ent-check-linha"><input type="checkbox" checked={!!semRot} onChange={e=>mudarPrazo("semAprovRoteiro", e.target.checked)}/>Não tem aprovação de roteiro</span>
+        </label>
         <label className="esc-prazo"><span className="esc-prazo-rot">Envio para aprovação</span>
           {sem ? <span className="ent-sem-aprov">Sem aprovação</span> : <input type="date" value={valorComum(f,"prazoConteudo").v||""} onChange={e=>mudarPrazo("prazoConteudo", e.target.value)}/>}
           <span className="ent-check-linha"><input type="checkbox" checked={!!sem} onChange={e=>mudarPrazo("semAprovacao", e.target.checked)}/>Não tem aprovação</span>
@@ -6406,7 +6419,8 @@ function ItemEntregavel({it, tipo, publi, opcoes, final, onMudar, onNovoStatus, 
             </select>
           </label>
           <label>Data de fechamento da ação<input type="date" value={it.dataFechamento||""} onChange={e=>onMudar({dataFechamento:e.target.value})}/></label>
-          {tipo!=="fotos" && <label>Prazo para entregar o roteiro<input type="date" value={it.prazoRoteiro||""} onChange={e=>onMudar({prazoRoteiro:e.target.value})}/></label>}
+          {tipo!=="fotos" && <label>{it.semAprovRoteiro ? "Roteiro pronto até" : "Prazo para entregar o roteiro"}<input type="date" value={it.prazoRoteiro||""} onChange={e=>onMudar({prazoRoteiro:e.target.value})}/>
+            <span className="ent-check-linha"><input type="checkbox" checked={!!it.semAprovRoteiro} onChange={e=>onMudar({semAprovRoteiro:e.target.checked})}/>Não tem aprovação de roteiro</span></label>}
           <label>Prazo para enviar aprovação
             {it.semAprovacao ? <span className="ent-sem-aprov">Sem aprovação</span> : <input type="date" value={it.prazoConteudo||""} onChange={e=>onMudar({prazoConteudo:e.target.value})}/>}
             <span className="ent-check-linha"><input type="checkbox" checked={!!it.semAprovacao} onChange={e=>onMudar({semAprovacao:e.target.checked, ...(e.target.checked ? {prazoConteudo:""} : {})})}/>Não tem aprovação</span>
