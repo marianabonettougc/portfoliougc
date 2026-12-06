@@ -251,7 +251,9 @@ body.branco .rq-aj:hover{border-color:#a87058;color:#a87058}
 .rq-tela b{font-weight:600;color:#5a4334;margin-right:7px}
 .rq-tela .t,.rq-tela .t span{display:inline}
 .rq-tela .t span+span::before{content:" "}
-.rq-tela-ref{display:flex;flex-direction:column;gap:6px}
+.rq-tela-ref{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.rq-tela-ref .rq-refs{flex-direction:row;flex-wrap:wrap;align-items:center}
+@media(hover:hover){.rq-cena .rq-bts{opacity:0;transition:opacity .15s}.rq-cena:hover .rq-bts,.rq-cena:focus-within .rq-bts{opacity:1}.rq-acoes:not(:has(.pill)){margin-top:-6px}}
 .rq-acoes{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding-left:16px}
 .rq-sec-t{font-size:12px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:#3d2b20}
 .rq-set{display:flex;flex-direction:column;gap:10px}
@@ -412,6 +414,6 @@ body.branco .pg-cal-g .oc{text-decoration:line-through}
   <span class="rot">Mari Bonetto · UGC Creator</span>
   <p>Carregando...</p>
 </main>
-<script src="app.js?v=202612061435"></script>
+<script src="app.js?v=202612061445"></script>
 </body>
 </html>
