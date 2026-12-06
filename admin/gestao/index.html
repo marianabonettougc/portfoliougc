@@ -16,10 +16,10 @@
   // O aplicativo só roda dentro do painel (cada página é uma aba). Aberto sozinho, volta para o painel.
   if (window.top === window.self) location.replace("../#dashboard");
 </script>
-<script src="../../js/banco.js?v=202612050150"></script>
-<script src="../../js/dialogos.js?v=202612050150"></script>
-<script src="../../js/metricool-ig.js?v=202612050150"></script>
-<script src="../../js/corretor.js?v=202612050150"></script>
+<script src="../../js/banco.js?v=202612052240"></script>
+<script src="../../js/dialogos.js?v=202612052240"></script>
+<script src="../../js/metricool-ig.js?v=202612052240"></script>
+<script src="../../js/corretor.js?v=202612052240"></script>
 <script>
   // Usa o mesmo banco e o mesmo login do painel (projeto Admin UGC)
   window.APP_CONFIG = { SUPABASE_URL: window.BANCO_URL, SUPABASE_ANON_KEY: window.BANCO_CHAVE };
@@ -1022,6 +1022,11 @@
   .job-secao, .ent-item{ will-change:transform; }
   .job-bloco-titulo{ font-size:13px; font-weight:700; text-transform:uppercase; letter-spacing:.05em; color:var(--graphite-soft); margin:0 0 8px; }
   .job-arquivo{ display:flex; align-items:center; gap:8px; font-size:14px; padding:6px 0; }
+  .job-arquivo > span{ flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .brief-links{ margin:6px 0 10px; }
+  .brief-link-add{ display:flex; gap:8px; align-items:center; flex-wrap:wrap; margin-top:6px; }
+  .brief-link-add input{ flex:1 1 260px; min-width:0; }
+  @media (max-width:700px){ .brief-link-add .btn{ flex:1; justify-content:center; } .job-arquivo{ flex-wrap:wrap; } }
   .job-arquivo span{ flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
   .escopo-caixa .job-sub{ border-top:0; border:1px solid var(--line); border-radius:12px; padding:0 12px 4px; margin:0; background:var(--card-bg); }
   .escopo-caixa .job-sub-topo{ padding:10px 0 6px; }
@@ -6148,7 +6153,7 @@ function proximoPrazoDoJob(f){
 }
 // bolinha na aba quando tem algo pendente ou já preenchido
 function selosAbaJob(f, k){
-  if(k==="briefing") return ((f.briefing||"").trim() || (f.briefingArquivos||[]).length) ? <span className="job-aba-ok" title="Briefing preenchido">✓</span> : null;
+  if(k==="briefing") return ((f.briefing||"").trim() || (f.briefingArquivos||[]).length || (f.briefingLinks||[]).length) ? <span className="job-aba-ok" title="Briefing preenchido">✓</span> : null;
   if(k==="roteiro"){ const r = (f.aprovacao||{}).roteiro; if(r && r.situacao==="aprovado") return <span className="job-aba-ok" title="Roteiro aprovado">✓</span>; if(r && r.situacao==="enviado") return <span className="job-aba-pend" title="Com a marca"></span>; return f.roteiroConteudo ? <span className="job-aba-ok">✓</span> : null; }
   if(k==="cliente") return f.areaCliente ? <span className="job-aba-ok" title="Área do cliente ligada">✓</span> : null;
   return null;
@@ -6533,7 +6538,7 @@ function JobModal({onClose, onSave, onAutosave, initial, state, updateState}){
   const badgeSecao = (id) => {
 
     if(id==="pagamento") return (f.pagamento||{}).status==="Pago" ? <Badge tone="green" style={{marginLeft:6}}>Pago</Badge> : (f.valor ? <Badge tone="yellow" style={{marginLeft:6}}>A receber</Badge> : null);
-    if(id==="briefing") return ((f.briefing||"").trim() || (f.briefingArquivos||[]).length>0) ? <Badge tone="green" style={{marginLeft:6}}>ok</Badge> : null;
+    if(id==="briefing") return ((f.briefing||"").trim() || (f.briefingArquivos||[]).length>0 || (f.briefingLinks||[]).length>0) ? <Badge tone="green" style={{marginLeft:6}}>ok</Badge> : null;
     if(id==="roteiro"){ const r = (f.aprovacao||{}).roteiro; if(r) return <Badge tone={r.situacao==="aprovado"?"green":(r.situacao==="enviado"?"yellow":"wine")} style={{marginLeft:6}}>{APV_ROTULO[r.situacao]}</Badge>; return f.roteiroConteudo ? <Badge tone="green" style={{marginLeft:6}}>ok</Badge> : null; }
     if(id==="observacoes") return (f.observacoes||"").trim() ? <Badge tone="gray" style={{marginLeft:6}}>escrita</Badge> : null;
     if(id==="trafego") return (f.trafegoPago||{}).ativo ? <Badge tone="wine" style={{marginLeft:6}}>ativo</Badge> : null;
@@ -6863,7 +6868,7 @@ function JobModal({onClose, onSave, onAutosave, initial, state, updateState}){
               <span>Cole o briefing ou anexe o arquivo: a IA separa tudo sozinha</span>
               <button type="button" className="btn btn-ghost btn-sm" onClick={()=>setBriefGrande(g=>!g)}><Icon name={briefGrande?"close_fullscreen":"open_in_full"} size={14}/>{briefGrande?"Diminuir":"Expandir"}</button>
             </div>
-            <textarea className={"brief-texto"+(briefGrande?" grande":"")} value={f.briefing||""} onChange={e=>set("briefing",e.target.value)} onPaste={e=>{ const t = e.clipboardData && e.clipboardData.getData("text"); if(t && t.trim().length>150) setTimeout(()=>window.dispatchEvent(new CustomEvent("brief:analisar")), 300); }} placeholder="Cole aqui o briefing que a marca mandou..."/>
+            <textarea className={"brief-texto"+(briefGrande?" grande":"")} value={f.briefing||""} onChange={e=>set("briefing",e.target.value)} onPaste={e=>{ const t = e.clipboardData && e.clipboardData.getData("text"); if(t && /^https?:\/\/\S+$/.test(t.trim()) && !String(f.briefing||"").trim()){ e.preventDefault(); window.dispatchEvent(new CustomEvent("brief:link", {detail:{url:t.trim()}})); return; } if(t && t.trim().length>150) setTimeout(()=>window.dispatchEvent(new CustomEvent("brief:analisar")), 300); }} placeholder="Cole aqui o briefing que a marca mandou..."/>
             {(f.briefingArquivos||[]).map((a,k)=>(
               <div key={a.caminho||k} className="job-arquivo">
                 <Icon name="attach_file" size={15}/><span>{a.nome}</span>
@@ -6872,6 +6877,7 @@ function JobModal({onClose, onSave, onAutosave, initial, state, updateState}){
               </div>
             ))}
             <AnexoCampo rotulo="" pasta={`jobs/${f.id||"novos"}/briefing`} aoEscolher={(arq)=>{ window.dispatchEvent(new CustomEvent("brief:analisar", {detail:{arquivo:arq}})); }} onEnviado={(a)=>setF(p=>({...p, briefingArquivos:[...(p.briefingArquivos||[]), a]}))}/>
+            <BriefingLinksJob f={f} setF={setF}/>
             <BriefingAnaliseJob f={f} setF={setF}/>
           </>}
           {id==="roteiro" && <><ImportarRoteiroJob f={f} setF={setF} state={state}/><RoteiroDoDocJob f={f} setF={setF}/><AprovacaoJob f={f} setF={setF}/></>}
@@ -7905,14 +7911,74 @@ function camposMarcaDaAnalise(c){
   return { obsMarca: c.resumo || "", refsMarca: { links: lista(c.mencoes).filter(m=>/https?:\/\//i.test(m)).join("\n"),
     pode: [...lista(c.obrigatorias), ...lista(c.mensagens_chave)].join("\n"), naoPode: lista(c.proibicoes).join("\n") } };
 }
+// Briefing por link (dez/2026, pedido da Mari): Google Docs, Drive, Apresentações, Planilhas, Dropbox, PDF ou página pública
+function BriefingLinksJob({f, setF}){
+  const [url,setUrl] = useState(""), [aviso,setAviso] = useState("");
+  const links = f.briefingLinks || [];
+  function anexar(bruto, analisar){
+    let u = String(bruto||"").trim();
+    if(!u) return;
+    if(!/^https?:\/\//i.test(u)) u = "https://" + u;
+    try{ new URL(u); }catch(x){ setAviso("Esse link não parece válido. Copie o endereço inteiro."); return; }
+    setAviso("");
+    const existe = links.some(x=>x.url===u);
+    if(!existe) setF(p=>({...p, briefingLinks:[...(p.briefingLinks||[]), {url:u, nome:"", em:new Date().toISOString()}]}));
+    setUrl("");
+    if(analisar) setTimeout(()=>window.dispatchEvent(new CustomEvent("brief:analisar", {detail:{link:{url:u}}})), 50);
+  }
+  useEffect(()=>{ const h = (e)=>anexar(e.detail && e.detail.url, true); window.addEventListener("brief:link", h); return ()=>window.removeEventListener("brief:link", h); });
+  const rotulo = (x) => x.nome || x.url.replace(/^https?:\/\/(www\.)?/,"").slice(0,70);
+  return (
+    <div className="brief-links">
+      {links.map((x,k)=>(
+        <div key={x.url} className="job-arquivo">
+          <Icon name="link" size={15}/><span title={x.url}>{rotulo(x)}{x.lidoEm ? <small className="muted"> · lido</small> : null}</span>
+          <a className="btn btn-ghost btn-sm" href={x.url} target="_blank" rel="noopener"><Icon name="open_in_new" size={14}/>Abrir</a>
+          <button type="button" className="btn btn-ghost btn-sm" onClick={()=>window.dispatchEvent(new CustomEvent("brief:analisar", {detail:{link:x}}))}><Icon name="auto_awesome" size={14}/>Extrair e analisar</button>
+          <button type="button" className="icon-btn" title="Tirar o link" onClick={async ()=>{ if(await painelDialogo.confirmar(`Tirar o link "${rotulo(x)}" do briefing?`, { ok: "Tirar" })) setF(p=>({...p, briefingLinks:(p.briefingLinks||[]).filter((_,i)=>i!==k)})); }}><Icon name="delete" size={15}/></button>
+        </div>
+      ))}
+      <div className="brief-link-add">
+        <input value={url} onChange={e=>setUrl(e.target.value)} onKeyDown={e=>{ if(e.key==="Enter"){ e.preventDefault(); anexar(url, true); } }} placeholder="Colar link do briefing (Google Docs, Drive, PDF, Notion público...)"/>
+        <button type="button" className="btn btn-ghost btn-sm" disabled={!url.trim()} onClick={()=>anexar(url, false)}><Icon name="link" size={14}/>Anexar link</button>
+        <button type="button" className="btn btn-primary btn-sm" disabled={!url.trim()} onClick={()=>anexar(url, true)}><Icon name="auto_awesome" size={14}/>Extrair e analisar</button>
+      </div>
+      {aviso && <div className="apv-erro">{aviso}</div>}
+    </div>
+  );
+}
 function BriefingAnaliseJob({f, setF}){
   const [lendo,setLendo] = useState(""), [erro,setErro] = useState("");
   const fRef = useRef(f); fRef.current = f;
   const a = f.briefingAnalise, c = (a && a.campos) || {};
-  async function analisar(arquivo){
+  async function analisar(arquivo, link){
     setErro("");
     try{
       let d, limpo = null;
+      if(link){
+        setLendo("Abrindo o link...");
+        const r = await supabaseClient.functions.invoke("ler-briefing", {body:{url: link.url}});
+        let msg = r.data && r.data.error;
+        if(r.error){ try{ msg = (await r.error.context.json()).error; }catch(x){} msg = msg || "Não consegui abrir esse link agora. Tente de novo em instantes."; }
+        if(msg) throw new Error(msg);
+        d = r.data;
+        if(d.pdf){
+          setLendo(`Lendo ${d.nome}...`);
+          const bin = atob(d.pdf), u8 = new Uint8Array(bin.length); for(let i=0;i<bin.length;i++) u8[i] = bin.charCodeAt(i);
+          const arq = new File([u8], d.nome || "briefing.pdf", {type:"application/pdf"});
+          d = {...(await lerBriefingAnexado([arq])), nome: d.nome, fonte: d.fonte};
+        }
+        const nome = d.nome || d.titulo || link.url, marca = `[Link: ${link.url}]`;
+        const campos = d.campos || {};
+        setF(p=>{
+          const atualB = String(p.briefing||"").trim();
+          const briefing = !atualB ? `${marca}\n${d.texto||""}`.trim() : (atualB.includes(marca) ? p.briefing : `${atualB}\n\n${marca}\n${d.texto||""}`.trim());
+          return {...p, ...camposMarcaDaAnalise(campos), briefing,
+            briefingLinks:(p.briefingLinks||[]).map(x=>x.url===link.url ? {...x, nome: (x.nome && x.nome!==x.url) ? x.nome : nome, fonte:d.fonte||x.fonte||"", lidoEm:new Date().toISOString()} : x),
+            briefingAnalise:{campos, em:new Date().toISOString(), fonte:`o link ${nome}`}};
+        });
+        setLendo(""); return;
+      }
       // texto que veio de um PDF anexado: lê o arquivo de novo (o texto antigo podia estar quebrado)
       const atual = String(fRef.current.briefing||"").trim();
       const pdfAnexo = !arquivo && (fRef.current.briefingArquivos||[]).find(x=>/\.pdf$/i.test(x.nome||"") && atual.startsWith(`[${x.nome}]`));
@@ -7940,7 +8006,7 @@ function BriefingAnaliseJob({f, setF}){
     }catch(e){ setErro(String(e.message||e)); }
     setLendo("");
   }
-  useEffect(()=>{ const h = (e)=>analisar(e.detail && e.detail.arquivo); window.addEventListener("brief:analisar", h); return ()=>window.removeEventListener("brief:analisar", h); },[]);
+  useEffect(()=>{ const h = (e)=>analisar(e.detail && e.detail.arquivo, e.detail && e.detail.link); window.addEventListener("brief:analisar", h); return ()=>window.removeEventListener("brief:analisar", h); },[]);
   const temAlgo = a && (c.resumo || BRIEF_BLOCOS.some(([k])=>(c[k]||[]).length) || c.tom || c.entregaveis || c.prazos);
   return (
     <div className="ba">
