@@ -444,7 +444,12 @@
     var x = j.extra || {}, r = x.refs || {};
     return !!(x.obs || (r.links || []).length || (r.pode || []).length || (r.naoPode || []).length || paletaDe(j));
   }
-  function paletaDe(j){ var p = (j.extra || {}).paleta; return p && (p.cores || []).length ? p : null; }
+  // paleta: a que o painel mandou (extra.paleta) ou a de cliente/marcas.json (logo e cores de cada marca)
+  var MARCAS = null;
+  function carregarMarcas(){ if (MARCAS) return; MARCAS = {}; fetch("marcas.json?v=" + Date.now().toString().slice(0, 7)).then(function(r){ return r.ok ? r.json() : {}; }).then(function(m){ MARCAS = m || {}; if (dados) desenhar(); }).catch(function(){}); }
+  function chaveMarcaCli(j){ return marcaLimpa(j.marca || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]/g, ""); }
+  function daMarca(j){ return (MARCAS || {})[chaveMarcaCli(j)] || null; }
+  function paletaDe(j){ var p = (j.extra || {}).paleta, m = daMarca(j); if (!(p && (p.cores || []).length) && m) p = m.paleta; return p && (p.cores || []).length ? p : null; }
   function abaBriefing(j){
     var x = j.extra || {}, r = x.refs || {}, ls = r.links || [], pode = r.pode || [], nao = r.naoPode || [], pal = paletaDe(j), logos = logosDe(j);
     var h = '<div class="bf">';
@@ -466,7 +471,7 @@
   }
   // a página inteira do projeto na paleta da marca (cores que o painel manda em extra.paleta)
   function aplicarPaleta(j){
-    var st = document.body.style, p = j ? (j.extra || {}).paleta : null;
+    var st = document.body.style, p = j ? paletaDe(j) : null;
     [["--c-pri", "principal"], ["--c-tit", "titulo"], ["--c-ace", "destaque"], ["--c-ace2", "destaque"], ["--c-fundo", "fundo"]].forEach(function(v){
       if (p && /^#[0-9a-f]{3,8}$/i.test(p[v[1]] || "")) st.setProperty(v[0], p[v[1]]); else st.removeProperty(v[0]);
     });
@@ -606,7 +611,7 @@
   function marcaLimpa(m){ var t = String(m || "").split(/\s+[·|]\s+|\s+[-–]\s+/)[0]; return t.replace(/^(promo[çc][ãa]o|campanha|a[çc][ãa]o)\s+/i, "").trim() || String(m || ""); }
   // logos para tentar: as que o painel mandou e, se faltar, o ícone do site da marca pelo nome
   function logosDe(j){
-    var x = j.extra || {}, l = [].concat(x.logos || [], x.logo ? [x.logo] : []);
+    var x = j.extra || {}, m = daMarca(j), l = [].concat(m && m.logo ? [m.logo] : [], x.logo && !/google\.com\/s2/.test(x.logo) ? [x.logo] : [], x.logos || [], x.logo ? [x.logo] : []);
     var base = marcaLimpa(j.marca || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]/g, "");
     if (base.length > 1 && !/^teste/.test(base)) ["com.br", "com"].forEach(function(d){ l.push("https://www.google.com/s2/favicons?domain=" + base + "." + d + "&sz=256"); });
     var vistos = {}; return l.filter(function(u){ if (!u || vistos[u]) return false; vistos[u] = 1; return true; });
@@ -620,6 +625,7 @@
     if (im.complete && im.naturalWidth && im.naturalWidth < 48) proxima();
   }
   function telaJob(j, abertoId){
+    carregarMarcas();
     var x = j.extra || {}, temAprov = j.envios.some(function(e){ return e.atual && e.situacao === "aprovado" && e.tipo === "video"; });
     var temMais = (x.pacotes || []).length && temAprov;
     var temVideo = j.envios.some(function(e){ return e.tipo === "video"; });

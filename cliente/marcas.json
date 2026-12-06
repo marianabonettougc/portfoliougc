@@ -1,0 +1,7 @@
+{
+  "sbp": {
+    "logo": "https://marianabonetto.com.br/cliente/logos/sbp.png",
+    "paleta": {"nome":"SBP","principal":"#C35818","titulo":"#9A4312","destaque":"#FF7B08","fundo":"#FFF6EC",
+      "cores":[{"hex":"#FF7B08","nome":"Laranja SBP"},{"hex":"#F8A20D","nome":"Âmbar"},{"hex":"#C35818","nome":"Laranja queimado"},{"hex":"#F1CA75","nome":"Dourado claro"},{"hex":"#FFFFFF","nome":"Branco"}]}
+  }
+}
