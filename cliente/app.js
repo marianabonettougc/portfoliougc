@@ -451,7 +451,8 @@
   function daMarca(j){ return (MARCAS || {})[chaveMarcaCli(j)] || null; }
   function paletaDe(j){ var p = (j.extra || {}).paleta, m = daMarca(j); if (!(p && (p.cores || []).length) && m) p = m.paleta; return p && (p.cores || []).length ? p : null; }
   function abaBriefing(j){
-    var x = j.extra || {}, r = x.refs || {}, ls = r.links || [], pode = r.pode || [], nao = r.naoPode || [], pal = paletaDe(j), logos = logosDe(j);
+    var unico = function(a){ var v = {}; return (a || []).filter(function(t){ var k = String(t).toLowerCase().replace(/\s+/g, " ").trim(); if (!k || v[k]) return false; v[k] = 1; return true; }); };
+    var x = j.extra || {}, r = x.refs || {}, ls = unico(r.links), pode = unico(r.pode), nao = unico(r.naoPode), pal = paletaDe(j), logos = logosDe(j);
     var h = '<div class="bf">';
     if (pal || logos.length) h += '<section class="bf-card"><span class="pg-eyebrow">Identidade da marca</span><div class="bf-marca">' +
       (logos.length ? '<img class="bf-logo" src="' + esc(logos[0]) + '" alt="' + esc(marcaLimpa(j.marca || "")) + '" referrerpolicy="no-referrer" onerror="this.remove()">' : "") +
