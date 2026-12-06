@@ -745,7 +745,7 @@
         <div class="fn-caixa"><div class="fn-cab"><div><h3>${ent ? "Entradas" : "Saídas"} de ${MESES[st.ref.m].toLowerCase()}</h3><p class="sub">Toque na situação para marcar como ${ent ? "recebido" : "pago"}</p></div>
           <div class="fn-acoes">${ent ? `${atalhos.map((a) => `<button class="fn-btn pequeno" type="button" data-novo-cat="${a}" data-tipo="${tipo}">${ICONE.mais}${a}</button>`).join("")}<button class="fn-btn pequeno principal" type="button" data-novo="${tipo}">${ICONE.mais}Outra</button>` : `<button class="fn-btn pequeno principal" type="button" data-novo="saida">${ICONE.mais}Nova saída</button>`}</div></div>
           ${lm.length ? `<div class="fn-rolar"><table class="fn-tabela"><thead><tr><th>Dia</th><th>Descrição</th><th class="esconde">Tipo</th><th>Situação</th><th class="num">Valor</th><th></th></tr></thead><tbody>
-          ${[...lm].sort((a, b) => a.data.localeCompare(b.data)).map((l) => `<tr><td>${dataBR(l.data).slice(0, 5)}</td><td>${esc(l.descricao)}${l.auto ? ' <small class="fn-auto">soma das compras</small>' : ""}${l.marketplace || l.influencer ? `<small class="fn-loja">${esc([l.marketplace && "Loja: " + l.marketplace, l.influencer].filter(Boolean).join(" · "))}</small>` : ""}${l.origem === "pj" ? '<small class="fn-loja">CNPJ</small>' : ""}${!ent && l.forma ? `<small class="fn-loja">${esc((FORMAS.find(([k]) => k === l.forma) || [, ""])[1])}</small>` : ""}</td><td class="esconde"><span class="fn-tag">${esc(l.categoria || "")}</span></td><td><button class="fn-chip ${l.pago ? "" : vencido(l) ? "mal" : "amb"}" type="button" data-pagar="${esc(l.id)}" style="border:0;cursor:pointer">${l.pago ? (ent ? "Recebido" : "Pago") : vencido(l) ? "Vencido" : ent ? "A receber" : "A pagar"}</button></td><td class="num"><span class="fn-valor ${ent ? "entra" : "sai"}">${R$(l.valor)}</span></td><td class="num"><button class="fn-icone" type="button" data-editar-l="${esc(l.id)}" aria-label="Editar">${ICONE.lapis}</button></td></tr>`).join("")}
+          ${[...lm].sort((a, b) => a.data.localeCompare(b.data)).map((l) => `<tr><td>${dataBR(l.data).slice(0, 5)}</td><td>${esc(l.descricao)}${l.auto ? ' <small class="fn-auto">soma das compras</small>' : ""}${l.marketplace || l.influencer ? `<small class="fn-loja">${esc([l.marketplace && "Loja: " + l.marketplace, l.influencer].filter(Boolean).join(" · "))}</small>` : ""}${l.origem === "pj" ? '<small class="fn-loja">CNPJ</small>' : ""}${!ent && l.forma ? `<small class="fn-loja">${esc((FORMAS.find(([k]) => k === l.forma) || [, ""])[1] + (l.conta && nomeConta(l.conta) ? " · " + nomeConta(l.conta) : ""))}</small>` : ""}</td><td class="esconde"><span class="fn-tag">${esc(l.categoria || "")}</span></td><td><button class="fn-chip ${l.pago ? "" : vencido(l) ? "mal" : "amb"}" type="button" data-pagar="${esc(l.id)}" style="border:0;cursor:pointer">${l.pago ? (ent ? "Recebido" : "Pago") : vencido(l) ? "Vencido" : ent ? "A receber" : "A pagar"}</button></td><td class="num"><span class="fn-valor ${ent ? "entra" : "sai"}">${R$(l.valor)}</span></td><td class="num"><button class="fn-icone" type="button" data-editar-l="${esc(l.id)}" aria-label="Editar">${ICONE.lapis}</button></td></tr>`).join("")}
           </tbody></table></div>` : `<p class="fn-vazio">Nada lançado neste mês ainda.</p>`}</div>
         <div class="fn-caixa"><h3>Por tipo</h3><p class="sub">${ent ? "De onde veio o dinheiro" : "Para onde foi o dinheiro"}</p>
           <div class="fn-lista">${cats.map(([k, v], i) => `<div class="fn-item" style="flex-wrap:wrap"><div class="x"><b>${esc(k)}</b></div><span class="fn-valor">${R$(v)}</span><div class="fn-barra" style="flex-basis:100%"><i style="width:${(v / Math.max(total, 1) * 100).toFixed(1)}%;background:${CORES[i % CORES.length]}"></i></div></div>`).join("") || `<p class="fn-vazio">Sem valores neste mês.</p>`}</div></div>
@@ -1059,7 +1059,7 @@
     let dlg = $("#fn-janela"); if (!dlg) { dlg = document.createElement("dialog"); dlg.id = "fn-janela"; dlg.className = "fn-janela"; document.body.appendChild(dlg); }
     const campo = (c) => {
       const v = valores[c.k] ?? (c.padrao ?? "");
-      if (c.tipo === "select") { const ops = c.opcoes.map((o) => (Array.isArray(o) ? o : [o, o])); if (v !== "" && !ops.some((o) => String(o[0]) === String(v))) ops.unshift([v, v]); return `<div class="fn-campo" data-k="${c.k}"><label for="f-${c.k}">${c.rotulo}</label><select class="fn-entrada" id="f-${c.k}">${ops.map(([o, t]) => `<option value="${esc(o)}" ${String(o) === String(v) ? "selected" : ""}>${esc(t)}</option>`).join("")}</select></div>`; }
+      if (c.tipo === "select") { const ops = c.opcoes.map((o) => (Array.isArray(o) ? o : [o, o])); if (v !== "" && !ops.some((o) => String(o[0]) === String(v))) ops.unshift([v, v]); return `<div class="fn-campo" data-k="${c.k}"><label for="f-${c.k}">${c.rotulo}</label><select class="fn-entrada" id="f-${c.k}">${ops.map(([o, t]) => `<option value="${esc(o)}" ${String(o) === String(v) ? "selected" : ""}>${esc(t)}</option>`).join("")}${c.aoNovo ? `<option value="__nova">${esc(c.novoRotulo || "+ Cadastrar outra")}</option>` : ""}</select>${c.aoEditar ? `<div class="fn-conta-linha"><button type="button" id="f-${c.k}-editar">${esc(c.editarRotulo || "Editar")}</button></div>` : ""}</div>`; }
       if (c.tipo === "pilulas") { const ops = c.opcoes.includes(v) || !v ? c.opcoes : [v, ...c.opcoes];
         return `<div class="fn-campo" data-k="${c.k}"><label>${c.rotulo} <small class="fn-auto-aviso" id="f-${c.k}-aviso" hidden>escolhida sozinha</small></label><input type="hidden" id="f-${c.k}" value="${esc(v)}"><div class="fn-pilulas" role="group" aria-label="${esc(c.rotulo)}">${ops.map((o) => `<button type="button" class="fn-pilula${o === v ? " on" : ""}" data-pilula="${c.k}" data-v="${esc(o)}" aria-pressed="${o === v}">${esc(o)}</button>`).join("")}</div></div>`; }
       if (c.tipo === "comprovante") return `<div class="fn-campo fn-print" data-k="${c.k}"><label class="fn-print-caixa">${ICONE.clipe}<span><b>Subir comprovante ou print</b><small id="f-${c.k}-msg">Foto ou print: eu leio e preencho para você. PDF fica só anexado.</small></span><input type="file" id="f-${c.k}" accept="image/*,application/pdf" hidden></label></div>`;
@@ -1098,6 +1098,20 @@
         atualizar(); msg.textContent = `${f.name}: li e preenchi. Confira antes de salvar.`;
       } catch (err) { msg.textContent = `${f.name} anexado. Não consegui ler (${err.message || err}). Preencha os campos.`; }
       dlg.classList.remove("lendo");
+    });
+    // select com cadastro na hora (ex.: de qual conta saiu o Pix): "+ Cadastrar" cria e já marca; "Editar" renomeia a marcada
+    campos.filter((c) => c.tipo === "select" && (c.aoNovo || c.aoEditar)).forEach((c) => {
+      const sel = $("#f-" + c.k, dlg); let antes = sel.value;
+      const btE = $(`#f-${c.k}-editar`, dlg);
+      const mostrarEditar = () => { if (btE) btE.parentElement.hidden = !sel.value || sel.value === "__nova"; };
+      sel.addEventListener("change", async () => {
+        if (sel.value !== "__nova") { antes = sel.value; mostrarEditar(); return; }
+        const r = c.aoNovo ? await c.aoNovo() : null;
+        if (r) { const op = document.createElement("option"); op.value = r[0]; op.textContent = r[1]; sel.insertBefore(op, sel.querySelector('option[value="__nova"]')); sel.value = r[0]; antes = r[0]; } else sel.value = antes;
+        mostrarEditar(); atualizar();
+      });
+      if (btE) btE.addEventListener("click", async () => { const r = await c.aoEditar(sel.value); if (r) { const op = [...sel.options].find((o) => o.value === sel.value); if (op) op.textContent = r; } });
+      mostrarEditar();
     });
     $("form", dlg).addEventListener("change", atualizar); atualizar();
     if (aoApagar) $("#f-apagar", dlg).addEventListener("click", async () => { if (await painelDialogo.confirmar("Apagar mesmo?", { ok: "Apagar", perigo: true })) { aoApagar(); dlg.close(); salvar(); pintar(); } });
@@ -1146,6 +1160,8 @@
     const campos = l.tipo === "saida" ? [...(novo ? [{ k: "comprovante", tipo: "comprovante" }] : []), { k: "descricao", rotulo: "Descrição (ex.: iFood, Drogasil, Netflix)", obrigatorio: true }, { k: "valor", rotulo: "Valor (R$)", tipo: "num", obrigatorio: true, meia: true }, { k: "data", rotulo: "Data", tipo: "data", obrigatorio: true, meia: true },
       { k: "categoria", rotulo: "Etiqueta", tipo: "pilulas", opcoes: CAT_SAIDA, auto: true },
       { k: "forma", rotulo: "Como paguei", tipo: "select", opcoes: opForma, meia: true }, { k: "parcelas", rotulo: "Parcelas", tipo: "num", padrao: 1, mostrar: noCartao, meia: true },
+      { k: "conta", rotulo: "De qual conta saiu", tipo: "select", opcoes: [["", "Não informado"], ...(d0.contas || []).map((c) => [c.id, c.nome])], mostrar: saiDeConta,
+        novoRotulo: "+ Cadastrar outra conta", aoNovo: novaContaRapida, editarRotulo: "Renomear esta conta", aoEditar: renomearConta },
       { k: "pago", rotulo: "Já paguei", tipo: "chk", mostrar: (o) => !noCartao(o) }] : camposL(l.tipo);
     if (l.tipo === "saida" && !l.forma && novo) l.forma = "pix";
     formulario(novo ? (l.tipo === "entrada" ? "Nova entrada" : "Nova saída") : "Editar lançamento", campos, l, (v) => {
@@ -1161,6 +1177,7 @@
         const f = mesDaFatura(c, k.data); toast(`Somado na fatura de ${MESES[f.m].toLowerCase()} do ${c.nome}.`); return;
       }
       delete v.cartao; delete v.parcelas;
+      if (l.tipo === "saida" && !saiDeConta(v)) v.conta = ""; // conta só no Pix e no débito
       const x = { ...l, ...v, valor: Number(v.valor) || 0, atrasado: false };
       if (x.valorBase != null) x.valorBase = x.valor; // fatura editada à mão: esse passa a ser o valor dela
       const lista = D().lancamentos; const i = lista.findIndex((y) => y.id === x.id); if (i >= 0) lista[i] = x; else lista.push(x);
@@ -1226,6 +1243,18 @@
   function editarInvestimento(i) {
     const novo = !i; i = i || { id: uid(), tipo: "CDB", liquidez: "No mesmo dia" };
     formulario(novo ? "Novo investimento" : "Editar investimento", CAMPOS_I, i, (v) => { const x = { ...i, ...v }; const l = (D().investimentos = D().investimentos || []); const k = l.findIndex((y) => y.id === x.id); if (k >= 0) l[k] = x; else l.push(x); }, novo ? null : () => { D().investimentos = D().investimentos.filter((y) => y.id !== i.id); });
+  }
+  // de qual conta saiu (Pix e débito): cadastrar e renomear direto na janela da saída
+  const saiDeConta = (o) => o.forma === "pix" || o.forma === "debito";
+  const nomeConta = (id) => { const c = (D().contas || []).find((x) => x.id === id); return c ? c.nome : ""; };
+  async function novaContaRapida() {
+    const nome = ((await painelDialogo.texto("Nome da conta (ex.: Nubank, Inter, Itaú)", "")) || "").trim(); if (!nome) return null;
+    const c = { id: uid(), nome, saldo: 0 }; (D().contas = D().contas || []).push(c); salvar(); return [c.id, nome];
+  }
+  async function renomearConta(id) {
+    const c = (D().contas || []).find((x) => x.id === id); if (!c) return null;
+    const nome = ((await painelDialogo.texto("Novo nome da conta", c.nome)) || "").trim(); if (!nome || nome === c.nome) return null;
+    c.nome = nome; salvar(); return nome;
   }
   function editarConta(c) {
     const novo = !c; c = c || { id: uid() };
