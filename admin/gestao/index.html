@@ -16,10 +16,10 @@
   // O aplicativo só roda dentro do painel (cada página é uma aba). Aberto sozinho, volta para o painel.
   if (window.top === window.self) location.replace("../#dashboard");
 </script>
-<script src="../../js/banco.js?v=202612052300"></script>
-<script src="../../js/dialogos.js?v=202612052300"></script>
-<script src="../../js/metricool-ig.js?v=202612052300"></script>
-<script src="../../js/corretor.js?v=202612052300"></script>
+<script src="../../js/banco.js?v=202612052310"></script>
+<script src="../../js/dialogos.js?v=202612052310"></script>
+<script src="../../js/metricool-ig.js?v=202612052310"></script>
+<script src="../../js/corretor.js?v=202612052310"></script>
 <script>
   // Usa o mesmo banco e o mesmo login do painel (projeto Admin UGC)
   window.APP_CONFIG = { SUPABASE_URL: window.BANCO_URL, SUPABASE_ANON_KEY: window.BANCO_CHAVE };
@@ -1024,6 +1024,14 @@
   .job-arquivo{ display:flex; align-items:center; gap:8px; font-size:14px; padding:6px 0; }
   .job-arquivo > span{ flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
   .brief-links{ margin:6px 0 10px; }
+  .job-origem{ border-top:1px solid var(--line); margin-top:6px; padding-top:12px; display:flex; flex-direction:column; gap:10px; }
+  .job-origem-lin{ display:flex; flex-wrap:wrap; gap:6px; align-items:center; }
+  .job-origem-tit{ font-size:13px; font-weight:600; color:var(--graphite-soft); margin-right:4px; }
+  .job-pilula{ border:1px solid var(--line); background:transparent; color:var(--graphite); border-radius:999px; padding:6px 12px; font:inherit; font-size:13px; cursor:pointer; }
+  .job-pilula.peq{ padding:4px 10px; font-size:12px; }
+  .job-pilula.on{ background:#6b4a35; border-color:#6b4a35; color:#fff; }
+  .job-pilula.mais{ border-style:dashed; color:var(--graphite-soft); }
+  .job-origem-txt{ width:100%; }
   .brief-link-add{ display:flex; gap:8px; align-items:center; flex-wrap:wrap; margin-top:6px; }
   .brief-link-add input{ flex:1 1 260px; min-width:0; }
   @media (max-width:700px){ .brief-link-add .btn{ flex:1; justify-content:center; } .job-arquivo{ flex-wrap:wrap; } }
@@ -6472,12 +6480,18 @@ function statusDoJobPelosItens(job){
   const st = jobDoStatusItem(ROTEIRO_STATUS_OPTIONS[Math.min(...ks)], job);
   return st ? {...job, status:st} : job;
 }
+const PLATAFORMAS_UGC = ["MIS","WAKE","CREATORS ADS","LCREATORS","COCREATORS","CREATIFY","PLAYNEST","MANY","INSIGHT","CONTY","ELLAS","SEU INFLUENCER"];
 function normalizarStatusJobs(state){
   let mudou = false;
   const jobs = (state.jobs||[]).map(j=>{
     let n = j;
     // "Finalizado" antigo: pago (ou permuta) vai para o Histórico, sem pagamento fica nos Ativos aguardando
     if(j.status==="Finalizado") n = {...j, status: finalDoJob(j)};
+    // BrandLovers virou Creators Ads (pedido da Mari, dez/2026)
+    if((n.plataformasFechamento||[]).some(x=>/^brand\s*lovers?$/i.test(x)) || /^brand\s*lovers?$/i.test(n.origemPlataformaPrincipal||"")){
+      const tr = x => /^brand\s*lovers?$/i.test(x||"") ? "CREATORS ADS" : x;
+      n = {...n, plataformasFechamento:[...new Set((n.plataformasFechamento||[]).map(tr))], origemPlataformaPrincipal: tr(n.origemPlataformaPrincipal)};
+    }
     else if(j.status==="Em Produção" || j.status==="Gravado") n = {...j, status: j.status==="Gravado" ? "Edição" : "Gravação"};
     else if(j.status!=="Cancelado" && !JOB_STATUS.includes(j.status) && !((state.statusJobExtras||[]).includes(j.status))){
       const e = j.entregaveis || {}, ks = [...(e.videos||[]), ...(e.stories||[])].map(etapaItem).filter(k=>k>=0);
@@ -6648,66 +6662,6 @@ function JobModal({onClose, onSave, onAutosave, initial, state, updateState}){
         <section className="job-form-section job-form-identificacao">
           <div className="job-form-section-heading"><div><strong>Dados do job</strong></div></div>
           <Field label="Marca"><input value={f.marca} onChange={e=>set("marca",e.target.value)} placeholder="Nome da marca"/></Field>
-          <CaixaMin chave="origemFechamento" titulo="Origem do fechamento" resumo={({plataforma:"Plataforma",painel:"Painel de marcas",direto:"Direto com a marca"})[f.origemFechamento]||""}>
-          <div className="job-origem-fechamento">
-            <Field label="Como essa ação foi fechada?">
-              <select value={f.origemFechamento||""} onChange={e=>setF(p=>({...p,origemFechamento:e.target.value,prospeccaoId:e.target.value==="painel"?(p.prospeccaoId||""):"",plataformasFechamento:e.target.value==="plataforma"?(p.plataformasFechamento||[]):[]}))}>
-                <option value="">Selecione a origem</option>
-                <option value="plataforma">Plataforma de UGC</option>
-                <option value="painel">Painel de marcas / prospecção</option>
-                <option value="direto">Contato direto com a marca</option>
-              </select>
-            </Field>
-            {f.origemFechamento==="plataforma" && <div style={{marginTop:10}}>
-              <div style={{fontSize:12.5,fontWeight:600,color:"var(--graphite-soft)",marginBottom:8}}>Plataformas (selecione uma ou mais)</div>
-              <div style={{display:"grid",gridTemplateColumns:"repeat(2,minmax(0,1fr))",gap:8}}>
-                {["MIS","WAKE","BRANDLOVERS","LCREATORS","COCREATORS","CREATIFY","PLAYNEST","MANY","INSIGHT","CONTY","ELLAS","SEU INFLUENCER"].map(nome=><label key={nome} style={{display:"flex",alignItems:"center",gap:7,fontSize:12.5,padding:"8px 9px",border:"1px solid var(--line)",borderRadius:9,background:(f.plataformasFechamento||[]).includes(nome)?"var(--sand)":"transparent"}}>
-                  <input type="checkbox" checked={(f.plataformasFechamento||[]).includes(nome)} onChange={e=>set("plataformasFechamento",e.target.checked?[...(f.plataformasFechamento||[]),nome]:(f.plataformasFechamento||[]).filter(x=>x!==nome))}/>{nome}
-                </label>)}
-              </div>
-              <div style={{display:"flex",gap:7,marginTop:9}}>
-                <input value={f.plataformaFechamentoOutra||""} onChange={e=>set("plataformaFechamentoOutra",e.target.value)} placeholder="Adicionar outra plataforma" style={{flex:1,minWidth:0}}/>
-                <button type="button" className="btn btn-ghost btn-sm" onClick={()=>{const nome=(f.plataformaFechamentoOutra||"").trim();if(!nome)return;setF(p=>({...p,plataformasFechamento:[...new Set([...(p.plataformasFechamento||[]),nome])],plataformaFechamentoOutra:""}));}}>Adicionar</button>
-              </div>
-              {(f.plataformasFechamento||[]).length>0 && <Field label="Origem principal para o ranking">
-                <select value={f.origemPlataformaPrincipal||((f.plataformasFechamento||[])[0]||"")} onChange={e=>set("origemPlataformaPrincipal",e.target.value)}>
-                  {(f.plataformasFechamento||[]).map(nome=><option key={nome} value={nome}>{nome}</option>)}
-                </select>
-              </Field>}
-              {(f.plataformasFechamento||[]).filter(x=>!["MIS","WAKE","BRANDLOVERS","LCREATORS","COCREATORS","CREATIFY","PLAYNEST","MANY","INSIGHT","CONTY","ELLAS","SEU INFLUENCER"].includes(x)).map(nome=><div key={nome} style={{display:"flex",justifyContent:"space-between",alignItems:"center",fontSize:12.5,marginTop:6}}>{nome}<button type="button" className="icon-btn" onClick={()=>set("plataformasFechamento",(f.plataformasFechamento||[]).filter(x=>x!==nome))}><Icon name="close" size={14}/></button></div>)}
-            </div>}
-            {f.origemFechamento==="painel" && <div style={{marginTop:10}}>
-              <Field label="Puxar marca já cadastrada">
-                <select value={f.contatoPainelId ? "c:"+f.contatoPainelId : f.prospeccaoId ? "p:"+f.prospeccaoId : ""} onChange={e=>{
-                  const valor=e.target.value;
-                  if(!valor){setF(p=>({...p,prospeccaoId:"",contatoPainelId:""}));return;}
-                  if(valor.startsWith("p:")){
-                    const item=(state.prospeccoes||[]).find(x=>String(x.id)===valor.slice(2));
-                    if(!item)return;
-                    setF(p=>({...p,prospeccaoId:item.id,contatoPainelId:"",marca:item.marca||p.marca,origemContato:item.origem==="Outra"?(item.origemOutra||"Outra"):(item.origem||"Painel de marcas"),origemFechamento:"painel"}));
-                    if(item.status!=="Fechado") updateState(st=>({...st,prospeccoes:(st.prospeccoes||[]).map(x=>x.id===item.id?{...x,status:"Fechado"}:x)}));
-                    return;
-                  }
-                  if(valor.startsWith("c:")){
-                    const item=(state.contatos||[]).find(x=>String(x.id)===valor.slice(2));
-                    if(!item)return;
-                    setF(p=>({...p,contatoPainelId:item.id,prospeccaoId:"",marca:item.nome||p.marca,origemContato:item.tipo||"Contato do painel",origemFechamento:"painel"}));
-                  }
-                }}>
-                  <option value="">Selecione uma marca ou contato do painel</option>
-                  <optgroup label="Prospecções">
-                    {(state.prospeccoes||[]).map(item=><option key={"p:"+item.id} value={"p:"+item.id}>{item.marca}{item.origem?" · "+(item.origem==="Outra"?(item.origemOutra||"Outra"):item.origem):""}</option>)}
-                  </optgroup>
-                  <optgroup label="Contatos cadastrados">
-                    {(state.contatos||[]).map(item=><option key={"c:"+item.id} value={"c:"+item.id}>{item.nome}{item.tipo?" · "+item.tipo:""}</option>)}
-                  </optgroup>
-                </select>
-              </Field>
-              <div style={{fontSize:11.5,color:"var(--graphite-soft)"}}>A marca e a origem cadastradas na Prospecção serão vinculadas a esta ação.</div>
-            </div>}
-            {f.origemFechamento==="direto" && <Field label="Origem / contato"><input value={f.origemContato||""} onChange={e=>set("origemContato",e.target.value)} placeholder="Ex.: indicação, e-mail, Instagram..."/></Field>}
-          </div>
-          </CaixaMin>
           <Field label="UGC ou Publi">
         <div style={{display:"flex", gap:8}}>
           {["UGC","Publi"].map(c=>(
@@ -6733,6 +6687,55 @@ function JobModal({onClose, onSave, onAutosave, initial, state, updateState}){
             <button type="button" className="icon-btn" title="Editar nichos" onClick={()=>setNichoModal(true)}><Icon name="tune" size={16}/></button>
           </div>
         </Field>
+      </div>
+      <div className="job-origem">
+        <div className="job-origem-lin">
+          <span className="job-origem-tit">Onde fechou</span>
+          {[["plataforma","Plataforma"],["painel","Prospecção"],["direto","Direto com a marca"]].map(([v,l])=>(
+            <button type="button" key={v} className={"job-pilula"+(f.origemFechamento===v?" on":"")}
+              onClick={()=>setF(p=>{ const nv = p.origemFechamento===v ? "" : v; return {...p, origemFechamento:nv, prospeccaoId: nv==="painel"?(p.prospeccaoId||""):"", plataformasFechamento: nv==="plataforma"?(p.plataformasFechamento||[]):[]}; })}>{l}</button>
+          ))}
+        </div>
+        {f.origemFechamento==="plataforma" && <div className="job-origem-lin">
+          {[...new Set([...PLATAFORMAS_UGC, ...(f.plataformasFechamento||[])])].map(nome=>{
+            const on = (f.plataformasFechamento||[]).includes(nome);
+            return <button type="button" key={nome} className={"job-pilula peq"+(on?" on":"")}
+              onClick={()=>setF(p=>{ const l = on ? (p.plataformasFechamento||[]).filter(x=>x!==nome) : [...(p.plataformasFechamento||[]), nome]; return {...p, plataformasFechamento:l, origemPlataformaPrincipal:l[0]||""}; })}>{nome}</button>;
+          })}
+          <button type="button" className="job-pilula peq mais" onClick={async ()=>{
+            const nome = ((await painelDialogo.texto("Nome da plataforma:", ""))||"").trim().toUpperCase();
+            if(nome) setF(p=>{ const l=[...new Set([...(p.plataformasFechamento||[]), nome])]; return {...p, plataformasFechamento:l, origemPlataformaPrincipal:l[0]}; });
+          }}>+ Outra</button>
+        </div>}
+        {f.origemFechamento==="painel" && <div>
+              <Field label="Qual marca da prospecção?">
+                <select value={f.contatoPainelId ? "c:"+f.contatoPainelId : f.prospeccaoId ? "p:"+f.prospeccaoId : ""} onChange={e=>{
+                  const valor=e.target.value;
+                  if(!valor){setF(p=>({...p,prospeccaoId:"",contatoPainelId:""}));return;}
+                  if(valor.startsWith("p:")){
+                    const item=(state.prospeccoes||[]).find(x=>String(x.id)===valor.slice(2));
+                    if(!item)return;
+                    setF(p=>({...p,prospeccaoId:item.id,contatoPainelId:"",marca:item.marca||p.marca,origemContato:item.origem==="Outra"?(item.origemOutra||"Outra"):(item.origem||"Painel de marcas"),origemFechamento:"painel"}));
+                    if(item.status!=="Fechado") updateState(st=>({...st,prospeccoes:(st.prospeccoes||[]).map(x=>x.id===item.id?{...x,status:"Fechado"}:x)}));
+                    return;
+                  }
+                  if(valor.startsWith("c:")){
+                    const item=(state.contatos||[]).find(x=>String(x.id)===valor.slice(2));
+                    if(!item)return;
+                    setF(p=>({...p,contatoPainelId:item.id,prospeccaoId:"",marca:item.nome||p.marca,origemContato:item.tipo||"Contato do painel",origemFechamento:"painel"}));
+                  }
+                }}>
+                  <option value="">Selecione uma marca ou contato do painel</option>
+                  <optgroup label="Prospecções">
+                    {(state.prospeccoes||[]).map(item=><option key={"p:"+item.id} value={"p:"+item.id}>{item.marca}{item.origem?" · "+(item.origem==="Outra"?(item.origemOutra||"Outra"):item.origem):""}</option>)}
+                  </optgroup>
+                  <optgroup label="Contatos cadastrados">
+                    {(state.contatos||[]).map(item=><option key={"c:"+item.id} value={"c:"+item.id}>{item.nome}{item.tipo?" · "+item.tipo:""}</option>)}
+                  </optgroup>
+                </select>
+              </Field>
+        </div>}
+        {f.origemFechamento==="direto" && <input className="job-origem-txt" value={f.origemContato||""} onChange={e=>set("origemContato",e.target.value)} placeholder="Como chegou? Ex.: indicação, e-mail, Instagram..."/>}
       </div>
         </section>
         <section className="job-form-section job-form-escopo">
@@ -10955,7 +10958,7 @@ function Prospeccao({state, updateState}){
 function Candidaturas({state, updateState}){
   const fields = [
     {key:"marca", label:"Marca / plataforma", required:true, placeholder:"Ex: Loja XYZ"},
-    {key:"plataforma", label:"Plataforma", type:"select", options:["Noovid","Seu Influencer","BrandLovers","Unfy","Mis","Outra"]},
+    {key:"plataforma", label:"Plataforma", type:"select", options:["Noovid","Seu Influencer","Creators Ads","Unfy","Mis","Outra"]},
     {key:"produto", label:"Produto", placeholder:"Produto ou serviço"},
     {key:"mensagem", label:"Mensagem Enviada", type:"textarea", placeholder:"Cole aqui a mensagem que você enviou..."},
     {key:"status", label:"Status", type:"select", options:["Enviada","Em análise","Aprovada","Recusada"]},
