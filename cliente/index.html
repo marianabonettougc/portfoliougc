@@ -418,6 +418,17 @@ body.branco .pg-cal-g .oc{text-decoration:line-through}
 .bf-dd .nao h4{color:#a0442e}
 .bf-dd ul{margin:0;padding-left:18px;display:flex;flex-direction:column;gap:6px;font-size:14px;line-height:1.5}
 @media(max-width:700px){.bf-dd{grid-template-columns:1fr}}
+/* pasta da marca (06/12/2026): logo, paleta do cliente, passo a passo e próximo passo */
+.pz-topo{display:flex;align-items:center;gap:14px}
+.pz-logo{width:52px;height:52px;object-fit:contain;border-radius:12px;background:#fff;border:1px solid #e4d5c3}
+.pz-com{flex:1;font-size:12.5px;color:var(--c-ace2,#8a634b)}
+.pz-passos{list-style:none;margin:14px 0 4px;padding:0;display:grid;grid-template-columns:repeat(4,1fr);gap:8px;counter-reset:pz}
+.pz-passos li{counter-increment:pz;background:#fffdf9;border:1px solid #e4d5c3;border-radius:14px;padding:10px 12px;display:flex;flex-direction:column;gap:2px;font-size:12px;color:#6e5646}
+.pz-passos li b{font:500 13.5px/1.3 Poppins,sans-serif;color:var(--c-tit,#705548)}
+.pz-passos li b::before{content:counter(pz) ". ";color:var(--c-ace,#a87058)}
+.pz-prox{display:inline-block;margin-top:8px;font-size:12.5px;font-weight:500;color:var(--c-ace2,#8a634b)}
+.pz-prox.sua{background:var(--c-pri,#6b4a35);color:#fff;border-radius:99px;padding:4px 12px}
+@media(max-width:640px){.pz-passos{grid-template-columns:1fr 1fr}}
 </style>
 </head>
 <body>
@@ -425,6 +436,6 @@ body.branco .pg-cal-g .oc{text-decoration:line-through}
   <span class="rot">Mari Bonetto · UGC Creator</span>
   <p>Carregando...</p>
 </main>
-<script src="app.js?v=202612061600"></script>
+<script src="app.js?v=202612061640"></script>
 </body>
 </html>
