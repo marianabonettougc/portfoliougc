@@ -380,7 +380,6 @@
     if (r.info.length) h += '<dl class="rq-info">' + r.info.map(function(i){ return "<div><dt>" + esc(i.rot.charAt(0).toUpperCase() + i.rot.slice(1).toLowerCase()) + "</dt><dd>" + esc(i.txt) + "</dd></div>"; }).join("") + "</dl>";
     var base = r.secs.filter(function(s){ return /ideia|objetivo/i.test(s.rot) && s.txt; });
     if (base.length) h += '<div class="rq-base">' + base.map(function(s){ return '<div><span class="pg-eyebrow">' + esc(s.rot) + "</span><p>" + linhasP(s.txt) + "</p></div>"; }).join("") + "</div>";
-    if (j.extra && j.extra.obs) h += caixaBriefing("obs:" + j.id, "Observação do briefing", "rq-obs", "<p>" + linhasP(j.extra.obs) + "</p>");
     if (r.intro.length) h += '<div class="rq-intro">' + r.intro.map(function(t){ return "<p>" + esc(t) + "</p>"; }).join("") + "</div>";
     var passo = 0;
     if (r.ganchos.length){
@@ -435,25 +434,42 @@
     var h = env.situacao === "aprovado" ? "" : '<div class="pv-aviso">' + IC.lapis + '<div><b>Como revisar</b><p>Passe o mouse (ou toque) em qualquer texto pra sugerir uma mudança ou comentar. Escolha o gancho que mais combina com a marca e, quando estiver tudo certo, aprove no fim de cada roteiro.</p></div></div>';
     h += '<div class="pg-sub"><span>Versão ' + env.versao + " · enviada em " + quando(env.enviado_em) + "</span>" + (rs.length > 1 ? "<span>" + rs.length + " roteiros</span>" : "") + "</div>";
     h += rs.map(function(r, i){ return quadroRoteiro(j, env, r, ab ? ab === r.n : (rs.length === 1 || i === 0), rs.length > 1); }).join("");
-    h += refsHtml(j);
+    if (temBriefing(j)) h += '<p class="meta">O briefing da marca (observações, do\'s e don\'ts e referências) fica na aba <b>Briefing</b>.</p>';
     var antigos = j.envios.filter(function(e){ return e.tipo === "roteiro" && !e.atual; });
     if (antigos.length) h += '<details class="pg-det"><summary>Versões anteriores do roteiro (' + antigos.length + ")</summary>" + antigos.reverse().map(function(e){ return '<div class="meta">Versão ' + e.versao + " · " + ROTULO[e.situacao] + '</div><div class="roteiro">' + roteiroHtml(e.conteudo) + "</div>"; }).join("") + "</details>";
     return h;
   }
-  function refsHtml(j){
-    var r = (j.extra && j.extra.refs) || {}, ls = r.links || [], pode = r.pode || [], nao = r.naoPode || [];
-    if (!ls.length && !pode.length && !nao.length) return "";
-    var h = "";
-    var imgs = ls.filter(function(l){ return /\.(png|jpe?g|webp|gif)(\?|$)/i.test(l); }), links = ls.filter(function(l){ return imgs.indexOf(l) < 0; });
-    if (imgs.length) h += '<div class="pg-imgs">' + imgs.map(function(l){ return '<a href="' + esc(l) + '" target="_blank" rel="noopener"><img src="' + esc(l) + '" alt="" loading="lazy"></a>'; }).join("") + "</div>";
-    if (links.length) h += '<ul class="pg-links">' + links.map(function(l){ return '<li><a href="' + esc(l) + '" target="_blank" rel="noopener">' + esc(l.replace(/^https?:\/\/(www\.)?/, "").slice(0, 60)) + "</a></li>"; }).join("") + "</ul>";
-    if (pode.length || nao.length) h += '<div class="pg-pode"><div><b>Pode falar</b><ul>' + pode.map(function(x){ return "<li>" + esc(x) + "</li>"; }).join("") + '</ul></div><div class="nao"><b>Não pode falar</b><ul>' + nao.map(function(x){ return "<li>" + esc(x) + "</li>"; }).join("") + "</ul></div></div>";
-    return caixaBriefing("refs:" + j.id, "Referências do briefing", "pg-bloco-v", h);
+  // ---------- aba Briefing (06/12/2026, pedido da Mari): logo e paleta da marca, observação, do's e don'ts e links ----------
+  function temBriefing(j){
+    var x = j.extra || {}, r = x.refs || {};
+    return !!(x.obs || (r.links || []).length || (r.pode || []).length || (r.naoPode || []).length || paletaDe(j));
   }
-  // briefing da marca em caixa de abrir e fechar (pedido da Mari, 06/12/2026); começa fechada e lembra a escolha enquanto a página estiver aberta
-  var briefAberto = {};
-  function caixaBriefing(chave, titulo, classe, corpo){
-    return '<details class="pg-brief ' + classe + '" data-brief="' + esc(chave) + '"' + (briefAberto[chave] ? " open" : "") + '><summary><span class="pg-brief-t">' + esc(titulo) + '</span><span class="pg-brief-a" aria-hidden="true"></span></summary><div class="pg-brief-c">' + corpo + "</div></details>";
+  function paletaDe(j){ var p = (j.extra || {}).paleta; return p && (p.cores || []).length ? p : null; }
+  function abaBriefing(j){
+    var x = j.extra || {}, r = x.refs || {}, ls = r.links || [], pode = r.pode || [], nao = r.naoPode || [], pal = paletaDe(j), logos = logosDe(j);
+    var h = '<div class="bf">';
+    if (pal || logos.length) h += '<section class="bf-card"><span class="pg-eyebrow">Identidade da marca</span><div class="bf-marca">' +
+      (logos.length ? '<img class="bf-logo" src="' + esc(logos[0]) + '" alt="' + esc(marcaLimpa(j.marca || "")) + '" referrerpolicy="no-referrer" onerror="this.remove()">' : "") +
+      (pal ? '<div class="bf-pal">' + pal.cores.map(function(c){ return '<button type="button" class="bf-cor" data-copiar-cor="' + esc(c.hex) + '" title="Copiar ' + esc(c.hex) + '"><i style="background:' + esc(c.hex) + '"></i><b>' + esc(c.nome || "") + "</b><span>" + esc(c.hex.toUpperCase()) + "</span></button>"; }).join("") + "</div>" : "") + "</div></section>";
+    if (x.obs) h += '<section class="bf-card"><span class="pg-eyebrow">Observação do briefing</span><p>' + linhasP(x.obs) + "</p></section>";
+    if (pode.length || nao.length) h += '<section class="bf-card"><span class="pg-eyebrow">Do\'s e don\'ts da campanha</span><div class="bf-dd">' +
+      '<div class="faz"><h4>Do\'s · Pode falar</h4><ul>' + (pode.length ? pode.map(function(t){ return "<li>" + esc(t) + "</li>"; }).join("") : "<li>—</li>") + "</ul></div>" +
+      '<div class="nao"><h4>Don\'ts · Não pode falar</h4><ul>' + (nao.length ? nao.map(function(t){ return "<li>" + esc(t) + "</li>"; }).join("") : "<li>—</li>") + "</ul></div></div></section>";
+    if (ls.length){
+      var imgs = ls.filter(function(l){ return /\.(png|jpe?g|webp|gif)(\?|$)/i.test(l); }), links = ls.filter(function(l){ return imgs.indexOf(l) < 0; });
+      h += '<section class="bf-card"><span class="pg-eyebrow">Referências</span>' +
+        (imgs.length ? '<div class="pg-imgs">' + imgs.map(function(l){ return '<a href="' + esc(l) + '" target="_blank" rel="noopener"><img src="' + esc(l) + '" alt="" loading="lazy"></a>'; }).join("") + "</div>" : "") +
+        (links.length ? '<ul class="pg-links">' + links.map(function(l){ return '<li><a href="' + esc(l) + '" target="_blank" rel="noopener">' + esc(l.replace(/^https?:\/\/(www\.)?/, "").slice(0, 60)) + "</a></li>"; }).join("") + "</ul>" : "") + "</section>";
+    }
+    if (h === '<div class="bf">') h += '<p class="pg-vazio">O briefing da marca aparece aqui assim que a Mari cadastrar.</p>';
+    return h + "</div>";
+  }
+  // a página inteira do projeto na paleta da marca (cores que o painel manda em extra.paleta)
+  function aplicarPaleta(j){
+    var st = document.body.style, p = j ? (j.extra || {}).paleta : null;
+    [["--c-pri", "principal"], ["--c-tit", "titulo"], ["--c-ace", "destaque"], ["--c-ace2", "destaque"], ["--c-fundo", "fundo"]].forEach(function(v){
+      if (p && /^#[0-9a-f]{3,8}$/i.test(p[v[1]] || "")) st.setProperty(v[0], p[v[1]]); else st.removeProperty(v[0]);
+    });
   }
   // calendário da postagem (só publi): dias ocupados riscados, passado desligado
   function calendarioHtml(j){
@@ -609,17 +625,19 @@
     var temVideo = j.envios.some(function(e){ return e.tipo === "video"; });
     var aba = abaAtual[j.id] || (abertoId || temVideo ? "videos" : "roteiro");
     if (aba === "mais" && !temMais) aba = "videos";
+    if (aba === "briefing" && !temBriefing(j)) aba = "roteiro";
     document.body.classList.add("branco");
+    aplicarPaleta(j);
     var nomeProj = j.produto || j.marca || "Seu projeto";
     var sub = [j.marca && j.marca !== nomeProj ? j.marca : "", j.resumo].filter(Boolean).join(" · ");
     var logos = logosDe(j);
     var h = '<header class="pg-topo"><div class="pg-topo-e">' + (logos.length ? '<img class="pg-logo" src="' + esc(logos[0]) + '" data-logos="' + esc(logos.slice(1).join(" ")) + '" alt="' + esc(j.marca || "") + '" referrerpolicy="no-referrer"><b class="pg-marca" hidden>' + esc(marcaLimpa(j.marca || dados.marca || "")) + "</b>" : '<b class="pg-marca">' + esc(marcaLimpa(j.marca || dados.marca || "")) + "</b>") + "</div>" +
-      '<nav class="pg-abas" aria-label="Partes do projeto"><button type="button" data-aba="roteiro"' + (aba === "roteiro" ? ' class="on" aria-current="page"' : "") + '>Roteiro</button><button type="button" data-aba="videos"' + (aba === "videos" ? ' class="on" aria-current="page"' : "") + ">Vídeos</button>" +
+      '<nav class="pg-abas" aria-label="Partes do projeto">' + (temBriefing(j) ? '<button type="button" data-aba="briefing"' + (aba === "briefing" ? ' class="on" aria-current="page"' : "") + ">Briefing</button>" : "") + '<button type="button" data-aba="roteiro"' + (aba === "roteiro" ? ' class="on" aria-current="page"' : "") + '>Roteiro</button><button type="button" data-aba="videos"' + (aba === "videos" ? ' class="on" aria-current="page"' : "") + ">Vídeos</button>" +
       (temMais ? '<button type="button" data-aba="mais"' + (aba === "mais" ? ' class="on" aria-current="page"' : "") + ">Mais conteúdos</button>" : "") + "</nav>" +
       '<div class="pg-topo-d"><button type="button" class="pg-voltar" data-voltar>‹ Projetos</button></div></header>';
     if (PREVIA) h += '<p class="pg-previa">Prévia: é assim que a marca vê. Os botões ficam desligados aqui.</p>';
     h += '<div class="pg-titulo"><span class="pg-eyebrow">' + esc(nomeEtapa(j)) + (x.publi ? " · Publi" : " · UGC") + '</span><h1 class="pg-h1">' + esc(nomeProj) + "</h1>" + (sub ? '<p class="meta">' + esc(sub) + "</p>" : "") + "</div>";
-    h += aba === "roteiro" ? abaRoteiro(j) : aba === "mais" ? abaMais(j) : abaVideos(j);
+    h += aba === "briefing" ? abaBriefing(j) : aba === "roteiro" ? abaRoteiro(j) : aba === "mais" ? abaMais(j) : abaVideos(j);
     h += '<details class="pg-det pg-and"><summary>Andamento do projeto</summary>' + barraHtml(j, true) + (j.historico.length ? '<div class="hist">' + j.historico.slice().reverse().map(function(y){
       var oque = y.tipo === "data" ? "escolheu o dia " + dataBR(y.texto) : y.tipo === "comentario" ? "comentou o roteiro" + (y.parte ? " " + y.parte : "") : y.tipo === "sugestao" ? "sugeriu uma mudança no roteiro" + (y.parte ? " " + y.parte : "") : y.tipo === "resposta" ? "respondeu um comentário" : (FRASE[y.tipo] || y.tipo) + " · " + (y.de === "video" ? (y.titulo ? "vídeo " + y.titulo : "vídeo") : "roteiro" + (y.parte ? " " + y.parte : ""));
       return "<div><time>" + quando(y.em) + "</time>" + esc(y.autor || "Marca") + " " + esc(oque) + (y.gancho ? "<q>Gancho: " + esc(y.gancho) + "</q>" : "") + (y.texto && y.tipo !== "data" ? "<q>" + esc(y.texto) + "</q>" : "") + "</div>";
@@ -659,6 +677,7 @@
       return true;
     }
     var b = t.closest("button"); if (!b) return false;
+    if (b.dataset.copiarCor){ try{ navigator.clipboard.writeText(b.dataset.copiarCor); b.querySelector("span").textContent = "Copiado"; setTimeout(function(){ b.querySelector("span").textContent = b.dataset.copiarCor.toUpperCase(); }, 1200); }catch(e){} return true; }
     if (b.dataset.aba){ abaAtual[j.id] = b.dataset.aba; telaJob(j, hashJob().e); return true; }
     if (b.dataset.rqAbrir){ var k = j.id + ":rq"; abaAtual[k] = abaAtual[k] === b.dataset.rqAbrir ? "-" : b.dataset.rqAbrir; telaJob(j, 0); return true; }
     if (b.dataset.mes){ var m0 = abaAtual[j.id + ":mes"] || ((j.extra || {}).dataPostagem || new Date().toISOString()).slice(0, 7), d0 = new Date(Number(m0.slice(0, 4)), Number(m0.slice(5, 7)) - 1 + Number(b.dataset.mes), 1);
@@ -768,16 +787,13 @@
   function desenhar(){
     var hj = hashJob(), id = hj.job;
     var j = id && dados && (dados.jobs || []).filter(function(x){ return x.id === id; })[0];
-    if (j) telaJob(j, hj.e); else { document.body.classList.remove("branco"); telaPasta(); }
+    if (j) telaJob(j, hj.e); else { document.body.classList.remove("branco"); aplicarPaleta(null); telaPasta(); }
   }
 
   var TEXTOS = {
     aprovado: ["Confirmar aprovação", "Ao confirmar, a aprovação fica registrada com seu nome, data e hora.", "Confirmar aprovação"],
     ajustes: ["Pedir ajustes", "Diga o que precisa mudar: o trecho e como deve ficar.", "Enviar pedido de ajustes"]
   };
-  pagina.addEventListener("toggle", function(ev){
-    var d = ev.target; if (d && d.dataset && d.dataset.brief) briefAberto[d.dataset.brief] = d.open;
-  }, true);
   pagina.addEventListener("click", function(ev){
     if (cliqueNovo(ev)) return;
     var b = ev.target.closest("button"); if (!b) return;
