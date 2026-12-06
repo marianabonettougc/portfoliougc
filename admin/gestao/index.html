@@ -16,10 +16,10 @@
   // O aplicativo só roda dentro do painel (cada página é uma aba). Aberto sozinho, volta para o painel.
   if (window.top === window.self) location.replace("../#dashboard");
 </script>
-<script src="../../js/banco.js?v=202612052250"></script>
-<script src="../../js/dialogos.js?v=202612052250"></script>
-<script src="../../js/metricool-ig.js?v=202612052250"></script>
-<script src="../../js/corretor.js?v=202612052250"></script>
+<script src="../../js/banco.js?v=202612052300"></script>
+<script src="../../js/dialogos.js?v=202612052300"></script>
+<script src="../../js/metricool-ig.js?v=202612052300"></script>
+<script src="../../js/corretor.js?v=202612052300"></script>
 <script>
   // Usa o mesmo banco e o mesmo login do painel (projeto Admin UGC)
   window.APP_CONFIG = { SUPABASE_URL: window.BANCO_URL, SUPABASE_ANON_KEY: window.BANCO_CHAVE };
@@ -7926,19 +7926,18 @@ function camposMarcaDaAnalise(c){
     pode: [...lista(c.obrigatorias), ...lista(c.mensagens_chave)].join("\n"), naoPode: lista(c.proibicoes).join("\n") } };
 }
 // Briefing por link (dez/2026, pedido da Mari): Google Docs, Drive, Apresentações, Planilhas, Dropbox, PDF ou página pública
+const linkDoClaude = (u) => { try{ return /(^|\.)(claude\.ai|claude\.site|claudeusercontent\.com)$/i.test(new URL(u).hostname); }catch(x){ return false; } };
 function BriefingLinksJob({f, setF}){
   const [url,setUrl] = useState(""), [aviso,setAviso] = useState("");
   const links = f.briefingLinks || [];
-  function anexar(bruto, analisar){
+  function anexar(bruto, analisarJa){
     let u = String(bruto||"").trim();
     if(!u) return;
     if(!/^https?:\/\//i.test(u)) u = "https://" + u;
     try{ new URL(u); }catch(x){ setAviso("Esse link não parece válido. Copie o endereço inteiro."); return; }
-    setAviso("");
-    const existe = links.some(x=>x.url===u);
-    if(!existe) setF(p=>({...p, briefingLinks:[...(p.briefingLinks||[]), {url:u, nome:"", em:new Date().toISOString()}]}));
-    setUrl("");
-    if(analisar) setTimeout(()=>window.dispatchEvent(new CustomEvent("brief:analisar", {detail:{link:{url:u}}})), 50);
+    setAviso(""); setUrl("");
+    if(!links.some(x=>x.url===u)) setF(p=>({...p, briefingLinks:[...(p.briefingLinks||[]), {url:u, nome:"", em:new Date().toISOString()}]}));
+    if(analisarJa) setTimeout(()=>window.dispatchEvent(new CustomEvent("brief:analisar", {detail:{link:{url:u}}})), 50);
   }
   useEffect(()=>{ const h = (e)=>anexar(e.detail && e.detail.url, true); window.addEventListener("brief:link", h); return ()=>window.removeEventListener("brief:link", h); });
   const rotulo = (x) => x.nome || x.url.replace(/^https?:\/\/(www\.)?/,"").slice(0,70);
@@ -7948,14 +7947,14 @@ function BriefingLinksJob({f, setF}){
         <div key={x.url} className="job-arquivo">
           <Icon name="link" size={15}/><span title={x.url}>{rotulo(x)}{x.lidoEm ? <small className="muted"> · lido</small> : null}</span>
           <a className="btn btn-ghost btn-sm" href={x.url} target="_blank" rel="noopener"><Icon name="open_in_new" size={14}/>Abrir</a>
-          <button type="button" className="btn btn-ghost btn-sm" onClick={()=>window.dispatchEvent(new CustomEvent("brief:analisar", {detail:{link:x}}))}><Icon name="auto_awesome" size={14}/>Extrair e analisar</button>
           <button type="button" className="icon-btn" title="Tirar o link" onClick={async ()=>{ if(await painelDialogo.confirmar(`Tirar o link "${rotulo(x)}" do briefing?`, { ok: "Tirar" })) setF(p=>({...p, briefingLinks:(p.briefingLinks||[]).filter((_,i)=>i!==k)})); }}><Icon name="delete" size={15}/></button>
         </div>
       ))}
       <div className="brief-link-add">
-        <input value={url} onChange={e=>setUrl(e.target.value)} onKeyDown={e=>{ if(e.key==="Enter"){ e.preventDefault(); anexar(url, true); } }} placeholder="Colar link do briefing (Google Docs, Drive, PDF, Notion público...)"/>
-        <button type="button" className="btn btn-ghost btn-sm" disabled={!url.trim()} onClick={()=>anexar(url, false)}><Icon name="link" size={14}/>Anexar link</button>
-        <button type="button" className="btn btn-primary btn-sm" disabled={!url.trim()} onClick={()=>anexar(url, true)}><Icon name="auto_awesome" size={14}/>Extrair e analisar</button>
+        <Icon name="link" size={16}/>
+        <input value={url} onChange={e=>{ const v = e.target.value; if(/^https?:\/\/\S+\s*$/.test(v) && v.length - url.length > 8) anexar(v, false); else setUrl(v); }}
+          onKeyDown={e=>{ if(e.key==="Enter"){ e.preventDefault(); anexar(url, false); } }} onBlur={()=>{ if(url.trim()) anexar(url, false); }}
+          placeholder="Colar link do briefing (Google Docs, Drive, PDF, site...)"/>
       </div>
       {aviso && <div className="apv-erro">{aviso}</div>}
     </div>
@@ -7965,11 +7964,11 @@ function BriefingAnaliseJob({f, setF}){
   const [lendo,setLendo] = useState(""), [erro,setErro] = useState("");
   const fRef = useRef(f); fRef.current = f;
   const a = f.briefingAnalise, c = (a && a.campos) || {};
-  async function analisar(arquivo, link){
-    setErro("");
-    try{
-      let d, limpo = null;
-      if(link){
+  // lê um link do briefing (texto vai para o campo Briefing com a marca [Link: url])
+  async function lerUmLink(link){
+        if(linkDoClaude(link.url))
+          throw new Error("Artefato do Claude não abre por fora (ele só aparece dentro do navegador). Abra o link, aperte Ctrl+A e depois Ctrl+C, e cole aqui no campo do briefing: a análise começa sozinha.");
+        let d;
         setLendo("Abrindo o link...");
         const r = await supabaseClient.functions.invoke("ler-briefing", {body:{url: link.url}});
         let msg = r.data && r.data.error;
@@ -7991,7 +7990,25 @@ function BriefingAnaliseJob({f, setF}){
             briefingLinks:(p.briefingLinks||[]).map(x=>x.url===link.url ? {...x, nome: (x.nome && x.nome!==x.url) ? x.nome : nome, fonte:d.fonte||x.fonte||"", lidoEm:new Date().toISOString()} : x),
             briefingAnalise:{campos, em:new Date().toISOString(), fonte:`o link ${nome}`}};
         });
-        setLendo(""); return;
+  }
+  async function analisar(arquivo, link){
+    setErro("");
+    try{
+      let d, limpo = null;
+      if(link){ await lerUmLink(link); setLendo(""); return; }
+      // botão único "Extrair e analisar": primeiro os links ainda não lidos, depois o texto todo
+      if(!arquivo){
+        const textoAntes = String(fRef.current.briefing||"").trim().length > 40;
+        // link de artefato do Claude não abre por fora: se o texto já foi colado, segue só com o texto
+        const pend = (fRef.current.briefingLinks||[]).filter(x=>!x.lidoEm && !(textoAntes && linkDoClaude(x.url)));
+        if(pend.length){
+          const erros = [];
+          for(const l of pend){ try{ await lerUmLink(l); await new Promise(r=>setTimeout(r,80)); }catch(e){ erros.push(String(e.message||e)); } }
+          const lidos = pend.length - erros.length;
+          if(erros.length) setErro(erros.join(" "));
+          // um link só e nada escrito antes: a análise do link já basta
+          if(!textoAntes && lidos<=1){ setLendo(""); return; }
+        }
       }
       // texto que veio de um PDF anexado: lê o arquivo de novo (o texto antigo podia estar quebrado)
       const atual = String(fRef.current.briefing||"").trim();
@@ -8025,8 +8042,8 @@ function BriefingAnaliseJob({f, setF}){
   return (
     <div className="ba">
       <div className="ba-topo">
-        <div><strong>Análise do briefing</strong><small>{a ? `Feita a partir de ${a.fonte} · a marca vê o resumo, o que pode e o que não pode falar` : "A IA lê o briefing e separa resumo, o que falar, o que não falar e referências"}</small></div>
-        <button type="button" className="btn btn-primary btn-sm" disabled={!!lendo} onClick={()=>analisar()}><Icon name="auto_awesome" size={15}/>{lendo || (a ? "Analisar de novo" : "Analisar briefing")}</button>
+        <div><strong>Análise do briefing</strong><small>{a ? `Feita a partir de ${a.fonte} · a marca vê o resumo, o que pode e o que não pode falar` : "A IA lê o texto, os arquivos e os links do briefing e separa resumo, o que falar, o que não falar e referências"}</small></div>
+        <button type="button" className="btn btn-primary btn-sm" disabled={!!lendo} onClick={()=>analisar()}><Icon name="auto_awesome" size={15}/>{lendo || (a ? "Extrair e analisar de novo" : "Extrair e analisar")}</button>
       </div>
       {erro && <div className="apv-erro">{erro}</div>}
       {temAlgo && <>
