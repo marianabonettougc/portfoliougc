@@ -259,11 +259,11 @@
   function campoNome(id){ return '<label>Seu nome<input type="text" id="' + id + '" maxlength="80" autocomplete="name" value="' + esc(nomeSalvo()) + '"></label>'; }
 
   // ---------- roteiro: lê o texto do Doc (tabelas achatadas) e separa info, ganchos, cenas e detalhes ----------
-  var RQ_PULA = /^(roteiro\s*[|·\-]\s*v[ií]deo.*|status da aprova[cç][aã]o|como revisar.*|ganchos?\s*[·\-–:]\s*escolha.*|roteiro\s*[·\-–]\s*depois do gancho|escolha|[aá]udio|imagem|v[ií]deo|refer[eê]ncia|o que eu falo|o que aparece|descrever toda .*|link ou foto|texto na tela)$/i;
-  var RQ_INFO = /^(creator|marca|produto|entrega|formato|dura[cç][aã]o|onde vai rodar|plataforma|p[uú]blico)\s*[:\-]\s*(.+)$/i;
-  var RQ_SEC = /^(ideia do v[ií]deo|ideia|no set|lettering|tempo|pra confirmar com a marca|para confirmar com a marca|observa[cç][oõ]es|obs|objetivo|cta|chamada final|m[uú]sica|trilha)\s*(?::\s*(.*))?$/i;
+  var RQ_PULA = /^(roteiro\s*[|·\-]\s*v[ií]deo.*|status da aprova[cç][aã]o|como revisar.*|ganchos?\s*[·\-–:]\s*escolha.*|roteiro|roteiro\s*[·\-–|]\s*\D.*|\d+\.\s*(?:selecione|marque)\b.*|escolha|[aá]udio|imagem|v[ií]deo|refer[eê]ncia|o que eu falo|o que aparece|descrever toda .*|link ou foto|texto na tela)$/i;
+  var RQ_INFO = /^(creator|marca|produto|entrega|formato|dura[cç][aã]o|onde vai rodar|plataforma|p[uú]blico|tipo de funil|tipo de ugc)\s*[:\-]\s*(.+)$/i;
+  var RQ_SEC = /^(ideia do v[ií]deo|ideia|no set|lettering|tempo|pra confirmar com a marca|para confirmar com a marca|observa[cç][oõ]es|obs|objetivo|cta|chamada final|m[uú]sica|trilha|link de compra)\s*(?::\s*(.*))?$/i;
   var RQ_GANCHO = /^[\s☐□✅•*\-]*(?:gancho|op[cç][aã]o)\s*(\d+)\s*[:.)\-·–]*\s*(.*)$/i;
-  var RQ_CENA = /^(cena|etapa|parte|bloco)\s*(\d+)\s*(?:[·:\-–|]\s*(.*))?$/i;
+  var RQ_CENA = /^(cena|etapa|parte|bloco|story|stories|tela|take)\s*(\d+)\s*(?:[·:\-–|]\s*(.*))?$/i;
   var ROT_CAMPO = /^(cena|imagem|cena \/ imagem|[âa]ngulo|enquadramento|texto na tela|lettering|fala|voz|[aá]udio|voice ?over|b-?roll|a[çc][ãa]o|refer[eê]ncia|ref|obs(?:erva[çc][ãa]o)?)\s*[:\-]\s*(.*)$/i;
   var URL_RQ = /^https?:\/\/\S+$/i;
   function semAspas(t){ return String(t || "").trim().replace(/^["“”']+|["“”']+$/g, "").trim(); }
@@ -273,7 +273,7 @@
     linhas.forEach(function(l){
       var t = l.replace(/\t/g, " ").trim(), m;
       if (!t || /^[-_=]{5,}$/.test(t) || RQ_PULA.test(t) || /☐|_{6,}/.test(t) && /aprovado|revis[aã]o|ajustes/i.test(t)) return;
-      if ((m = t.match(RQ_INFO)) && !c){ if (!/^(creator|marca)$/i.test(m[1])) r.info.push({ rot: m[1], txt: m[2].trim() }); return; }
+      if ((m = t.match(RQ_INFO)) && !c){ if (!/^(creator|marca|tipo de funil|tipo de ugc)$/i.test(m[1])) r.info.push({ rot: m[1], txt: m[2].trim() }); return; }
       if ((m = t.match(RQ_GANCHO))){ g = { n: m[1], fala: semAspas(m[2]), cena: "" }; r.ganchos.push(g); modo = "gancho"; return; }
       if ((m = t.match(RQ_CENA)) && t.length < 90){
         var ja = r.cenas.filter(function(x){ return x.n === m[2]; })[0];
@@ -302,6 +302,15 @@
       }
       if (modo === "sec" && s){ poe(s, "txt", t); return; }
       r.intro.push(t);
+    });
+    // "Texto na tela: ..." no meio da descrição da cena vai para a linha própria
+    r.cenas.forEach(function(c){
+      c.cena = String(c.cena || "").split("\n").map(function(l){
+        var m = l.match(/^(.*?)[\s.]*\btexto na tela\s*:\s*(.+)$/i);
+        if (!m || !m[1].trim()) return l;
+        c.tela = c.tela ? m[2].trim() + "\n" + c.tela : m[2].trim();
+        return m[1].trim().replace(/[,;]$/, "") + (/[.!?]$/.test(m[1].trim()) ? "" : ".");
+      }).join("\n");
     });
     return r;
   }
@@ -369,7 +378,7 @@
     if (aprTudo) h += '<p class="rq-feito">' + IC.ok + '<span>Aprovado por <b>' + esc(aprTudo.autor || "Marca") + "</b> em " + quando(aprTudo.em) + (aprTudo.gancho ? '<br><small>Gancho escolhido: “' + esc(aprTudo.gancho) + "”</small>" : "") + "</span></p>";
     else if (env.situacao === "ajustes") h += '<p class="rq-feito aj">Ajustes pedidos. A Mari vai mandar a nova versão aqui.</p>';
     if (r.info.length) h += '<dl class="rq-info">' + r.info.map(function(i){ return "<div><dt>" + esc(i.rot.charAt(0).toUpperCase() + i.rot.slice(1).toLowerCase()) + "</dt><dd>" + esc(i.txt) + "</dd></div>"; }).join("") + "</dl>";
-    var base = r.secs.filter(function(s){ return /ideia|no set|objetivo/i.test(s.rot) && s.txt; });
+    var base = r.secs.filter(function(s){ return /ideia|objetivo/i.test(s.rot) && s.txt; });
     if (base.length || (j.extra && j.extra.obs)) h += '<div class="rq-base">' + base.map(function(s){ return '<div><span class="pg-eyebrow">' + esc(s.rot) + "</span><p>" + linhasP(s.txt) + "</p></div>"; }).join("") +
       (j.extra && j.extra.obs ? '<div class="rq-obs"><span class="pg-eyebrow">Observação do briefing</span><p>' + linhasP(j.extra.obs) + "</p></div>" : "") + "</div>";
     if (r.intro.length) h += '<div class="rq-intro">' + r.intro.map(function(t){ return "<p>" + esc(t) + "</p>"; }).join("") + "</div>";
@@ -385,21 +394,25 @@
       h += '<div class="rq-linha-g" data-cena="Ganchos">' + comsHtml(comG, j) + (pode ? '<div class="rq-bts"><button type="button" class="rq-aj" data-cena-sug>' + IC.lapis + 'Sugerir mudança</button><button type="button" class="rq-aj" data-cena-com>' + IC.balao + "Comentar</button></div>" : "") + "</div>";
     }
     if (r.cenas.length){
-      h += '<div class="rq-passo"><span class="rq-num">' + (++passo) + '</span><div><h3>Revise cena por cena</h3><p>O que aparece, o que eu falo, o texto na tela e a referência de cada cena. Se algo precisar mudar, peça na própria cena.</p></div></div>';
-      h += '<div class="rq-tab"><div class="rq-tab-cab" aria-hidden="true"><span>Cena</span><span>Voz</span><span>Lettering</span><span>Referência</span></div>' + r.cenas.map(function(c){
+      h += '<div class="rq-passo"><span class="rq-num">' + (++passo) + '</span><div><h3>Roteiro</h3><p>O que eu falo e o que aparece na tela, parte por parte. Se algo precisar mudar, peça na própria parte.</p></div></div>';
+      h += '<div class="rq-tab">' + r.cenas.map(function(c){
         var rot = c.rotulo, comC = coms.filter(function(x){ return daCena(x, rot); }); usados = usados.concat(comC);
-        return '<div class="rq-cena' + (comC.length ? " tem-aj" : "") + '" data-cena="' + esc(rot) + '">' +
-          '<div class="rq-cena-top"><span class="rq-cena-n">' + esc(String(c.n).padStart(2, "0")) + "</span><b>" + esc(c.nome || (c.tipo.charAt(0).toUpperCase() + c.tipo.slice(1).toLowerCase() + " " + c.n)) + "</b>" +
-          (comC.length ? '<span class="pill aj">Ajuste pedido</span>' : "") + (pode ? '<span class="rq-bts"><button type="button" class="rq-aj" data-cena-sug>' + IC.lapis + 'Sugerir mudança</button><button type="button" class="rq-aj" data-cena-com>' + IC.balao + "Comentar</button></span>" : "") + "</div>" +
-          '<div class="rq-cena-g">' +
-          '<div class="rq-col rq-img"><span class="rq-rot">Cena</span>' + (c.cena ? '<p class="pg-tx" tabindex="0">' + linhasP(c.cena) + "</p>" : '<span class="rq-vazio">—</span>') + (c.obs ? '<p class="rq-obs-c"><small>Obs.</small>' + linhasP(c.obs) + "</p>" : "") + "</div>" +
-          '<div class="rq-col rq-voz"><span class="rq-rot">Voz</span>' + (c.fala ? '<p class="rq-fala pg-tx" tabindex="0">“' + linhasP(c.fala) + "”</p>" : '<span class="rq-vazio">Sem fala nesta cena</span>') + "</div>" +
-          '<div class="rq-col rq-let' + (c.tela ? '' : ' vazia') + '"><span class="rq-rot">Lettering</span>' + (c.tela ? '<p class="pg-tx" tabindex="0">' + linhasP(c.tela) + "</p>" : '<span class="rq-vazio">—</span>') + "</div>" +
-          '<div class="rq-col rq-refc' + (c.ref ? '' : ' vazia') + '"><span class="rq-rot">Referência</span>' + refsHtml1(c.ref) + "</div></div>" +
-          comsHtml(comC, j) + "</div>";
+        var tipo = c.tipo.charAt(0).toUpperCase() + c.tipo.slice(1).toLowerCase() + " " + c.n;
+        return '<div class="rq-cena' + (comC.length ? " tem-aj" : "") + '" data-cena="' + esc(rot) + '"><div class="rq-lin">' +
+          '<div class="rq-quem"><span class="rq-pt" aria-hidden="true"></span><span><b>' + esc(tipo) + "</b>" + (c.nome ? "<small>" + esc(c.nome) + "</small>" : "") + "</span></div>" +
+          '<div class="rq-cont">' +
+          (c.fala ? '<p class="rq-fala pg-tx" tabindex="0">' + linhasP(c.fala) + "</p>" : '<p class="rq-sem">Sem fala nesta parte</p>') +
+          (c.cena ? '<p class="rq-tela pg-tx" tabindex="0"><b>Tela</b><span class="t">' + linhasP(c.cena) + "</span></p>" : "") +
+          (c.tela ? '<p class="rq-tela pg-tx" tabindex="0"><b>Texto na tela</b><span class="t">' + linhasP(c.tela) + "</span></p>" : "") +
+          (c.obs ? '<p class="rq-tela"><b>Obs.</b><span class="t">' + linhasP(c.obs) + "</span></p>" : "") +
+          (c.ref ? '<div class="rq-tela rq-tela-ref"><b>Referência</b>' + refsHtml1(c.ref) + "</div>" : "") +
+          (comC.length || pode ? '<div class="rq-acoes">' + (comC.length ? '<span class="pill aj">Ajuste pedido</span>' : "") + (pode ? '<span class="rq-bts"><button type="button" class="rq-aj" data-cena-sug>' + IC.lapis + 'Sugerir mudança</button><button type="button" class="rq-aj" data-cena-com>' + IC.balao + "Comentar</button></span>" : "") + "</div>" : "") +
+          "</div></div>" + comsHtml(comC, j) + "</div>";
       }).join("") + "</div>";
     }
-    var resto = r.secs.filter(function(s){ return base.indexOf(s) < 0 && s.txt; });
+    var noSet = r.secs.filter(function(s){ return /no set/i.test(s.rot) && s.txt; });
+    if (noSet.length) h += '<div class="rq-set"><span class="rq-sec-t">No set</span>' + noSet.map(function(s){ return '<div class="rq-set-box">' + IC.ok + "<p>" + linhasP(s.txt) + "</p></div>"; }).join("") + "</div>";
+    var resto = r.secs.filter(function(s){ return base.indexOf(s) < 0 && noSet.indexOf(s) < 0 && s.txt; });
     if (resto.length) h += '<div class="rq-det">' + resto.map(function(s){ return '<div><span class="pg-eyebrow">' + esc(s.rot) + "</span><p>" + linhasP(s.txt) + "</p></div>"; }).join("") + "</div>";
     var gerais = coms.filter(function(c){ return usados.indexOf(c) < 0; });
     h += '<div class="rq-fim" data-final-rq>';
@@ -714,7 +727,7 @@
   function fecharVideo(){ var hj = hashJob(); history.replaceState(null, "", location.pathname + location.search + "#p=" + encodeURIComponent(hj.job)); desenhar(); }
   function fecharOferta(j, semDesenhar){ ofertaJob = ""; try{ localStorage.setItem(chaveOferta(j), "1"); }catch(e){} if (!semDesenhar) desenhar(); }
   // texto atual da cena (a fala; sem fala, o que aparece) para a marca editar na sugestão
-  function textoDaCena(ln){ var v = ln.querySelector(".rq-voz .rq-fala") || ln.querySelector(".rq-fala") || ln.querySelector(".rq-img .pg-tx"); return v ? v.innerText.replace(/^[“"]+|[”"]+$/g, "").trim() : ""; }
+  function textoDaCena(ln){ var v = ln.querySelector(".rq-voz .rq-fala") || ln.querySelector(".rq-fala") || ln.querySelector(".rq-tela .t"); return v ? v.innerText.replace(/^[“"]+|[”"]+$/g, "").trim() : ""; }
   function abrirFormRq(box, modo, trecho, onde, inicialTxt){
     var f = box.querySelector("[data-form-rq]"); if (!f) return;
     var fim = box.querySelector("[data-final-rq]"), ac = box.querySelector("[data-acoes-rq]");
