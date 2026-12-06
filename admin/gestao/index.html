@@ -16,10 +16,10 @@
   // O aplicativo só roda dentro do painel (cada página é uma aba). Aberto sozinho, volta para o painel.
   if (window.top === window.self) location.replace("../#dashboard");
 </script>
-<script src="../../js/banco.js?v=202612061700"></script>
-<script src="../../js/dialogos.js?v=202612061700"></script>
-<script src="../../js/metricool-ig.js?v=202612061700"></script>
-<script src="../../js/corretor.js?v=202612061700"></script>
+<script src="../../js/banco.js?v=202612061715"></script>
+<script src="../../js/dialogos.js?v=202612061715"></script>
+<script src="../../js/metricool-ig.js?v=202612061715"></script>
+<script src="../../js/corretor.js?v=202612061715"></script>
 <script>
   // Usa o mesmo banco e o mesmo login do painel (projeto Admin UGC)
   window.APP_CONFIG = { SUPABASE_URL: window.BANCO_URL, SUPABASE_ANON_KEY: window.BANCO_CHAVE };
@@ -7986,6 +7986,20 @@ function apvSugestoesEntrega(job, entregas){
 // ---------- Página da marca (dez/2026): o que vai para aprovacao_links.extra ----------
 // logo, publi, legenda, observação do briefing, referências, dias ocupados (postagens dos outros jobs) e pacotes extras
 const linhasDe = (t) => String(t||"").split("\n").map(x=>x.trim()).filter(Boolean);
+// Aba Briefing da Área do cliente (06/12/2026, pedido da Mari): sempre TODAS as informações extraídas do briefing do cliente,
+// não só o resumo. Vai no campo obs (a portal-cliente publicada já repassa até 2000 caracteres); pode/não pode seguem em refs.
+const BRIEF_OBS = [["produto","Produto"],["objetivo","Objetivo"],["publico","Público"],["formato","Formato"],["duracao","Duração"],["tom","Tom"],
+  ["entregaveis","Entregáveis"],["prazos","Prazos"],["cenas","Cenas pedidas"],["mencoes","Menções, links e cupom"]];
+function obsCompletoMarca(j){
+  const c = (j.briefingAnalise && j.briefingAnalise.campos) || {}, base = String(j.obsMarca||"").trim();
+  const val = (v) => Array.isArray(v) ? v.filter(Boolean).map(x=>String(x).trim()).filter(Boolean) : (String(v||"").trim() ? [String(v).trim()] : []);
+  const partes = base ? [base] : [];
+  BRIEF_OBS.forEach(([k,rot])=>{ const v = val(c[k]); if(!v.length) return;
+    partes.push(v.length===1 && v[0].length < 160 && !/\n/.test(v[0]) ? `${rot}: ${v[0]}` : `${rot}:\n${v.map(x=>"• "+x).join("\n")}`); });
+  let t = partes.join("\n\n");
+  if(t.length > 1990) t = t.slice(0,1985).replace(/\s+\S*$/,"") + " (...)";
+  return t;
+}
 function extraDoJob(j, jobs, logos){
   const info = infoLogo(j.marca||"", logos||{}), cands = (candidatosLogo(info)||[]).filter(u=>!(/^data:/.test(u) && u.length > 60000)), logo = cands[0] || "";
   const r = j.refsMarca || {};
@@ -7994,7 +8008,7 @@ function extraDoJob(j, jobs, logos){
   // logos: todas as opções, a página da marca usa a primeira nítida (logo fica pelo cliente antigo)
   // paleta da marca (06/12/2026): guardada junto da logo em logosMarcas; a área do cliente se pinta com ela e mostra no Briefing
   const paleta = (info && info.paleta && (info.paleta.cores||[]).length) ? info.paleta : null;
-  return { logo, logos: cands.slice(0,4), paleta, publi: j.categoria==="Publi", legenda: String(j.legendaMarca||""), obs: String(j.obsMarca||""),
+  return { logo, logos: cands.slice(0,4), paleta, publi: j.categoria==="Publi", legenda: String(j.legendaMarca||""), obs: obsCompletoMarca(j),
     refs: {links: linhasDe(r.links), pode: linhasDe(r.pode), naoPode: linhasDe(r.naoPode)}, ocupados,
     pacotes: (j.pacotesMarca||[]).filter(p=>p.nome && Number(p.valor)>0).map(p=>({id:p.id, nome:p.nome, descricao:p.descricao||"", valor:Number(p.valor), link:p.link||""})) };
 }
