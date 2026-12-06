@@ -506,3 +506,7 @@ Pedido da Mari: três áreas no menu Conteúdo (Conteúdos, Meus roteiros, Refer
 ## Onde fechou (05/12/2026, pedido da Mari: "bagunçado com muita informação")
 - A caixa "Origem do fechamento" (CaixaMin com grade de checkboxes, campo de outra plataforma e "origem principal para o ranking") saiu. No fim dos Dados do job fica a linha "Onde fechou" em pílulas: Plataforma | Prospecção | Direto com a marca (tocar de novo desmarca). Plataforma abre as plataformas em pílulas pequenas (PLATAFORMAS_UGC) + "+ Outra" (painelDialogo.texto); a primeira marcada é a origem do ranking (origemPlataformaPrincipal). Prospecção mostra o select de marca/contato; Direto mostra um campo de texto. Campos gravados não mudaram.
 - BrandLovers virou CREATORS ADS: na lista e nos jobs antigos (normalizarStatusJobs troca em plataformasFechamento e origemPlataformaPrincipal).
+
+## Finanças no celular e conta do Pix (06/12/2026, pedido da Mari)
+- A janela de lançamento andava de lado no iPhone (o campo de data esticava a coluna). Agora .duplo usa minmax(0,1fr), a janela e o form não rolam de lado (overflow-x hidden, touch-action pan-y, overscroll contain), o input de data não tem largura mínima e html/body têm overflow-x clip.
+- Saída paga no Pix ou débito tem o campo "De qual conta saiu" (lançamento.conta = id em dados.contas): "+ Cadastrar outra conta" cria a conta ali mesmo (novaContaRapida) e "Renomear esta conta" troca o nome (renomearConta). O select do formulario aceita aoNovo/aoEditar. A Visão anual mostra "Pix · Nubank". O saldo da conta não é descontado sozinho.
