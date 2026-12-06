@@ -83,7 +83,10 @@ const PLACEHOLDER = /^Roteiro no Google Doc/i;
 function extraParaMarca(x: Adm, compras: Adm[]) {
   const e = x || {};
   return {
-    logo: txt(e.logo, 600), publi: !!e.publi, legenda: txt(e.legenda, 4000), obs: txt(e.obs, 2000),
+    logo: /^data:image\//.test(String(e.logo || "")) ? String(e.logo).slice(0, 120000) : txt(e.logo, 600),
+    logos: (e.logos || []).slice(0, 4).map((l: unknown) => /^data:image\//.test(String(l || "")) ? String(l).slice(0, 120000) : txt(l, 600)),
+    paleta: e.paleta && Array.isArray(e.paleta.cores) ? { principal: txt(e.paleta.principal, 9), titulo: txt(e.paleta.titulo, 9), destaque: txt(e.paleta.destaque, 9), fundo: txt(e.paleta.fundo, 9), cores: e.paleta.cores.slice(0, 8).map((c: Adm) => ({ hex: txt(c && c.hex, 9), nome: txt(c && c.nome, 40) })) } : null,
+    publi: !!e.publi, legenda: txt(e.legenda, 4000), obs: txt(e.obs, 2000),
     refs: { links: (e.refs?.links || []).slice(0, 20).map((l: unknown) => txt(l, 600)), pode: (e.refs?.pode || []).slice(0, 30).map((l: unknown) => txt(l, 300)), naoPode: (e.refs?.naoPode || []).slice(0, 30).map((l: unknown) => txt(l, 300)) },
     ocupados: (e.ocupados || []).slice(0, 200), dataPostagem: txt(e.dataPostagem, 10),
     pacotes: (e.pacotes || []).slice(0, 12).map((p: Adm) => {

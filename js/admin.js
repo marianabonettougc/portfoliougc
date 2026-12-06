@@ -287,7 +287,7 @@
   // ---------------------------------------------------------
   // MENU E ABAS
   // ---------------------------------------------------------
-  const TITULOS = { portfolio: "Portfólio", marcas: "Marcas", calendario: "Planner", campanhas: "UGC's & Publis", aprovacoes: "Aprovações", roteiros: "Editor de roteiros", checklist: "Checklist portfólio", dashboard: "Dashboard",
+  const TITULOS = { portfolio: "Portfólio", marcas: "Marcas", calendario: "Planner", campanhas: "UGC's & Publis", aprovacoes: "Aprovações", roteirosmarca: "Roteiros para marcas", roteiros: "Editor de roteiros", checklist: "Checklist portfólio", dashboard: "Dashboard",
     prospeccao: "Prospecção", followups: "Follow-ups", candidaturas: "Candidaturas", trafego: "Tráfego Pago", quadro: "Conteúdos", propostas: "Marcas: propostas do e-mail", central: "Referências", transcricao: "Transcrição de vídeos", analise: "Análise de transcrição", criar: "Criar roteiro",
     meusroteiros: "Referências", modelos: "Modelos", biblioteca: "Referências",
     financeiro: "Financeiro CNPJ: geral", financeirocpf: "Financeiro CPF", tiktokshop: "TikTok Shop", config: "Configurações", transcritos: "Referências: transcrever e analisar", laboratorio: "Referências: meus salvos", editorial: "Referências: perfis que eu acompanho", edicao: "Edição de vídeos", planejar: "Conteúdos", ferarquivos: "Edição: organizar gravações", fercapa: "Edição: checar capa", estudio: "Edição: criação de fotos", ferideias: "Conteúdos: organizar ideia ou print", notificacoes: "Configurações: notificações no celular", metricas: "Redes sociais", moodboard: "Mood board da campanha", "creative-intelligence": "Creative Intelligence" };
@@ -298,6 +298,7 @@
   // Áreas com partes (out/2026, pedido da Mari para tirar o que era repetido do menu): cada área é um item só
   // no menu e as partes viram abas no topo da página (#sub-abas). "junto" = abas que acendem outra parte.
   const AREAS = [
+    { menu: "aprovacoes", partes: [["aprovacoes", "Aprovações"], ["roteirosmarca", "Roteiros para marcas"]] },
     { menu: "portfolio", partes: [["portfolio", "Portfólio"], ["checklist", "Checklist do portfólio"]] },
     { menu: "central", partes: [["central", "Biblioteca"], ["transcritos", "Transcrever vídeo"], ["laboratorio", "Salvos do Instagram"], ["editorial", "Perfis que acompanho"]], junto: { analise: "transcritos" } },
     { menu: "config", partes: [["config", "Configurações gerais"], ["notificacoes", "Notificações no celular"]] },
@@ -353,6 +354,7 @@
     prospeccao: "Marcas que você quer abordar e como anda a conversa com cada uma.",
     followups: "Lembretes para voltar a falar com as marcas depois de cada entrega e manter o relacionamento (e os próximos jobs).",
     candidaturas: "Campanhas e vagas em que você se candidatou (plataformas e agências) e o status de cada uma.",
+    roteirosmarca: "Crie o roteiro de cada marca com logo, pesquisa e briefing, e mande para o link do cliente.",
     aprovacoes: "Envie roteiros para as marcas aprovarem por link e acompanhe cada resposta.",
     moodboard: "Abra pelo job (UGC's & Publis > Roteiro > Criar mood board deste job). O roteiro de publi fica no Google Doc; aqui sai o mood board com a paleta da marca, suas fotos e o produto, em PNG e PDF.",
     trafego: "Direitos de uso dos seus vídeos nos anúncios das marcas: o que está valendo, o que vence e as chances de renovar.",

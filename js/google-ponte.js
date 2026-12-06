@@ -107,6 +107,7 @@ function doPost(e) {
     if (a === "pasta") return resp(pasta(d.cliente));
     if (a === "token") return resp({ ok: true, token: ScriptApp.getOAuthToken() });
     if (a === "liberar") return resp(liberar(d.arquivo));
+    if (a === "docAba") return resp(docAba(d));
     if (a === "ping") return resp({ ok: true });
     return resp({ ok: false, erro: "acao" });
   } catch (err) {
@@ -130,6 +131,29 @@ function liberar(id) {
   var f = DriveApp.getFileById(id);
   f.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW);
   return { ok: true, url: "https://drive.google.com/file/d/" + id + "/view", baixar: "https://drive.google.com/uc?export=download&id=" + id };
+}
+
+// Roteiros para marcas (dez/2026): cria ou atualiza uma aba no Doc de roteiros.
+// Precisa do serviço avançado "Google Docs API" (Serviços + no editor do Apps Script).
+function acharTab(tabs, id) { for (var i = 0; i < (tabs || []).length; i++) { var t = tabs[i]; if (t.tabProperties.tabId === id) return t; var f = acharTab(t.childTabs, id); if (f) return f; } return null; }
+function docAba(d) {
+  var tab = d.tab || "";
+  if (tab) {
+    var doc = Docs.Documents.get(d.doc, { includeTabsContent: true });
+    var t = acharTab(doc.tabs, tab);
+    if (!t) tab = "";
+    else {
+      var corpo = t.documentTab.body.content, fim = corpo[corpo.length - 1].endIndex;
+      if (fim > 2) Docs.Documents.batchUpdate({ requests: [{ deleteContentRange: { range: { startIndex: 1, endIndex: fim - 1, tabId: tab } } }] }, d.doc);
+      Docs.Documents.batchUpdate({ requests: [{ updateDocumentTabProperties: { tabProperties: { tabId: tab, title: d.titulo }, fields: "title" } }] }, d.doc);
+    }
+  }
+  if (!tab) {
+    var r = Docs.Documents.batchUpdate({ requests: [{ addDocumentTab: { tabProperties: { title: d.titulo } } }] }, d.doc);
+    tab = r.replies[0].addDocumentTab.tabProperties.tabId;
+  }
+  Docs.Documents.batchUpdate({ requests: [{ insertText: { location: { index: 1, tabId: tab }, text: d.texto } }] }, d.doc);
+  return { ok: true, tab: tab };
 }
 
 // rode UMA vez pelo editor para dar as permissões (e-mail e Drive)
