@@ -394,20 +394,20 @@
       h += '<div class="rq-linha-g" data-cena="Ganchos">' + comsHtml(comG, j) + (pode ? '<div class="rq-bts"><button type="button" class="rq-aj" data-cena-sug>' + IC.lapis + 'Sugerir mudança</button><button type="button" class="rq-aj" data-cena-com>' + IC.balao + "Comentar</button></div>" : "") + "</div>";
     }
     if (r.cenas.length){
-      h += '<div class="rq-passo"><span class="rq-num">' + (++passo) + '</span><div><h3>Roteiro</h3><p>O que eu falo e o que aparece na tela, parte por parte. Se algo precisar mudar, peça na própria parte.</p></div></div>';
-      h += '<div class="rq-tab">' + r.cenas.map(function(c){
+      h += '<div class="rq-passo"><span class="rq-num">' + (++passo) + '</span><div><h3>Revise cena por cena</h3><p>O que aparece, o que eu falo, o texto na tela e a referência de cada cena. Se algo precisar mudar, peça na própria cena.</p></div></div>';
+      // tabela fixa Cena | Áudio | Lettering | Referência (padrão da Mari, 06/12/2026)
+      h += '<div class="rq-tab"><div class="rq-tab-cab" aria-hidden="true"><span>Cena</span><span>Áudio</span><span>Lettering</span><span>Referência</span></div>' + r.cenas.map(function(c){
         var rot = c.rotulo, comC = coms.filter(function(x){ return daCena(x, rot); }); usados = usados.concat(comC);
         var tipo = c.tipo.charAt(0).toUpperCase() + c.tipo.slice(1).toLowerCase() + " " + c.n;
-        return '<div class="rq-cena' + (comC.length ? " tem-aj" : "") + '" data-cena="' + esc(rot) + '"><div class="rq-lin">' +
-          '<div class="rq-quem"><span class="rq-pt" aria-hidden="true"></span><span><b>' + esc(tipo) + "</b>" + (c.nome ? "<small>" + esc(c.nome) + "</small>" : "") + "</span></div>" +
-          '<div class="rq-cont">' +
-          (c.fala ? '<p class="rq-fala pg-tx" tabindex="0">' + linhasP(c.fala) + "</p>" : '<p class="rq-sem">Sem fala nesta parte</p>') +
-          (c.cena ? '<p class="rq-tela pg-tx" tabindex="0"><b>Tela</b><span class="t">' + linhasP(c.cena) + "</span></p>" : "") +
-          (c.tela ? '<p class="rq-tela pg-tx" tabindex="0"><b>Texto na tela</b><span class="t">' + linhasP(c.tela) + "</span></p>" : "") +
-          (c.obs ? '<p class="rq-tela"><b>Obs.</b><span class="t">' + linhasP(c.obs) + "</span></p>" : "") +
-          (c.ref ? '<div class="rq-tela rq-tela-ref"><b>Referência</b>' + refsHtml1(c.ref) + "</div>" : "") +
-          (comC.length || pode ? '<div class="rq-acoes">' + (comC.length ? '<span class="pill aj">Ajuste pedido</span>' : "") + (pode ? '<span class="rq-bts"><button type="button" class="rq-aj" data-cena-sug>' + IC.lapis + 'Sugerir mudança</button><button type="button" class="rq-aj" data-cena-com>' + IC.balao + "Comentar</button></span>" : "") + "</div>" : "") +
-          "</div></div>" + comsHtml(comC, j) + "</div>";
+        return '<div class="rq-cena' + (comC.length ? " tem-aj" : "") + '" data-cena="' + esc(rot) + '">' +
+          '<div class="rq-cena-top"><span class="rq-cena-n">' + esc(String(c.n).padStart(2, "0")) + "</span><b>" + esc(c.nome ? tipo + " · " + c.nome : tipo) + "</b>" +
+          (comC.length ? '<span class="pill aj">Ajuste pedido</span>' : "") + (pode ? '<span class="rq-bts"><button type="button" class="rq-aj" data-cena-sug>' + IC.lapis + 'Sugerir mudança</button><button type="button" class="rq-aj" data-cena-com>' + IC.balao + "Comentar</button></span>" : "") + "</div>" +
+          '<div class="rq-cena-g">' +
+          '<div class="rq-col rq-img"><span class="rq-rot">Cena</span>' + (c.cena ? '<p class="pg-tx" tabindex="0">' + linhasP(c.cena) + "</p>" : '<span class="rq-vazio">—</span>') + (c.obs ? '<p class="rq-obs-c"><small>Obs.</small>' + linhasP(c.obs) + "</p>" : "") + "</div>" +
+          '<div class="rq-col rq-voz"><span class="rq-rot">Áudio</span>' + (c.fala ? '<p class="rq-fala pg-tx" tabindex="0">“' + linhasP(c.fala) + "”</p>" : '<span class="rq-vazio">Sem fala nesta cena</span>') + "</div>" +
+          '<div class="rq-col rq-let' + (c.tela ? '' : ' vazia') + '"><span class="rq-rot">Lettering</span>' + (c.tela ? '<p class="pg-tx" tabindex="0">' + linhasP(c.tela) + "</p>" : '<span class="rq-vazio">—</span>') + "</div>" +
+          '<div class="rq-col rq-refc' + (c.ref ? '' : ' vazia') + '"><span class="rq-rot">Referência</span>' + refsHtml1(c.ref) + "</div></div>" +
+          comsHtml(comC, j) + "</div>";
       }).join("") + "</div>";
     }
     var noSet = r.secs.filter(function(s){ return /no set/i.test(s.rot) && s.txt; });
@@ -732,7 +732,7 @@
   function fecharVideo(){ var hj = hashJob(); history.replaceState(null, "", location.pathname + location.search + "#p=" + encodeURIComponent(hj.job)); desenhar(); }
   function fecharOferta(j, semDesenhar){ ofertaJob = ""; try{ localStorage.setItem(chaveOferta(j), "1"); }catch(e){} if (!semDesenhar) desenhar(); }
   // texto atual da cena (a fala; sem fala, o que aparece) para a marca editar na sugestão
-  function textoDaCena(ln){ var v = ln.querySelector(".rq-voz .rq-fala") || ln.querySelector(".rq-fala") || ln.querySelector(".rq-tela .t"); return v ? v.innerText.replace(/^[“"]+|[”"]+$/g, "").trim() : ""; }
+  function textoDaCena(ln){ var v = ln.querySelector(".rq-voz .rq-fala") || ln.querySelector(".rq-fala") || ln.querySelector(".rq-img .pg-tx"); return v ? v.innerText.replace(/^[“"]+|[”"]+$/g, "").trim() : ""; }
   function abrirFormRq(box, modo, trecho, onde, inicialTxt){
     var f = box.querySelector("[data-form-rq]"); if (!f) return;
     var fim = box.querySelector("[data-final-rq]"), ac = box.querySelector("[data-acoes-rq]");
