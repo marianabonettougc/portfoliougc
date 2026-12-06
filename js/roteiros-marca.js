@@ -1,0 +1,465 @@
+// =========================================================
+// APROVAÇÕES > ROTEIROS PARA MARCAS (#roteirosmarca, dez/2026, pedido da Mari; layout da referência da Lara,
+// na paleta dela). Lista por marca (roteiros, aprovação, quando a marca abriu, pendências) e o editor:
+// 1 marca + logo (a paleta sai da logo no navegador), 2 pesquisa da marca (função pesquisa-marca: Instagram/TikTok
+// = 3 vídeos que mais bombaram transcritos + análise de tom; site = texto), 3 briefing (anexo, link ou texto colado,
+// função ler-briefing preenche os campos), 4 roteiro editável (produto, formato, ideia, no set, ganchos, cenas
+// Cena | Áudio | Imagem | Lettering | Referência...). "Enviar para o link do cliente" grava o roteiro em
+// aprovacao_envios no formato que o /cliente/ entende, a logo e a paleta em logosMarcas e o briefing no job
+// (app_state) e em aprovacao_links.extra. "Criar aba no Docs" manda o texto para o Doc ROTEIROS PARA MARCAS
+// OFICIAL pela Ligação com o Google (ação docAba do Apps Script). Dados em roteiros_marca (RLS só a dona).
+// =========================================================
+(function () {
+  "use strict";
+  const $ = (s, r = document) => r.querySelector(s);
+  const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+  const banco = () => window.banco;
+  const esc = (v) => String(v == null ? "" : v).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const DOC_ID = "1V7i4HEZhTdVCwgfPYsrdJ4zQ7S3_R8xDJw9I9RzcLzI";
+  const LINK_CLIENTE = "https://marianabonetto.com.br/cliente/";
+  const toast = (m, erro) => { const t = $("#toast"); if (!t) return; t.textContent = m; t.classList.toggle("erro", !!erro); t.classList.add("visivel"); clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.remove("visivel"), 3800); };
+  const dataHora = (d) => { const x = new Date(d), p = (n) => String(n).padStart(2, "0"); return `${x.getDate()} de ${["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"][x.getMonth()]}., ${p(x.getHours())}:${p(x.getMinutes())}`; };
+  const chaveMarca = (m) => String(m || "").trim().toLowerCase();
+  const semTrav = (t) => String(t || "").replace(/\s*[—–]\s*/g, ", ");
+
+  // campos do roteiro (todos editáveis)
+  const INFO = [["produto", "Produto"], ["entrega", "Entrega"], ["formato", "Formato"], ["duracao", "Duração"], ["onde", "Onde vai rodar"], ["funil", "Tipo de funil"], ["tipo", "Tipo de UGC"]];
+  const TEXTOS = [["ideia", "Ideia do vídeo"], ["noset", "No set"], ["lettering", "Lettering (texto na tela)"], ["tempo", "Tempo"], ["confirmar", "Pra confirmar com a marca"], ["pode", "Do's (pode / precisa falar), um por linha"], ["naoPode", "Don'ts (não pode falar), um por linha"]];
+  const novo = () => ({ marca: "", job_id: "", logo: "", paleta: null, pesquisa: null, briefing: "", briefing_campos: null, doc_tab: "",
+    campos: { titulo: "", formato: "Vertical 9:16", duracao: "Até 60 s", ganchos: [{ fala: "", imagem: "" }, { fala: "", imagem: "" }], cenas: [{ nome: "Problema", audio: "", imagem: "", lettering: "", ref: "" }] } });
+
+  const st = { lista: [], envios: [], eventos: [], jobs: [], finalizados: false, abertos: {}, ed: null, carregado: false };
+
+  // ---------- estilos (paleta do painel) ----------
+  const css = `
+  .rm{max-width:1180px;margin:0 auto;padding:8px 4px 60px}
+  .rm-top{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin-bottom:14px}
+  .rm-top p{margin:0;color:var(--suave);font-size:13px}
+  .rm-tab{width:100%;border-collapse:separate;border-spacing:0;background:var(--cartao);border:1px solid var(--linha);border-radius:14px;overflow:hidden}
+  .rm-tab th{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--suave);text-align:left;padding:12px 14px;border-bottom:1px solid var(--linha);font-weight:600}
+  .rm-tab td{padding:13px 14px;border-bottom:1px solid var(--linha);font-size:13px;vertical-align:middle}
+  .rm-tab tr.rm-marca{cursor:pointer}.rm-tab tr.rm-marca:hover td{background:var(--principal-suave)}
+  .rm-tab tr.rm-sub td{background:#fbf6ef;font-size:12.5px}
+  .rm-dot{display:inline-flex;width:26px;height:26px;border-radius:50%;vertical-align:middle;margin-right:9px;background:var(--bege) center/contain no-repeat;border:1px solid var(--linha)}
+  .rm-pil{display:inline-block;padding:3px 9px;border-radius:999px;font-size:11.5px;font-weight:600;background:#f7ecc9;color:#7a5a12}
+  .rm-pil.ok{background:var(--verde-suave);color:var(--verde)}.rm-pil.aj{background:var(--vermelho-suave);color:var(--vermelho)}.rm-pil.cz{background:var(--bege);color:var(--suave)}
+  .rm-pend{display:inline-block;padding:3px 9px;border-radius:999px;font-size:11.5px;background:var(--principal-suave);color:var(--principal);margin-right:4px}
+  .rm-acoes{display:flex;gap:6px;justify-content:flex-end;flex-wrap:wrap}
+  .rm-vazio{padding:40px;text-align:center;color:var(--suave)}
+  .rm-ed{display:grid;gap:14px}
+  .rm-bloco{background:var(--cartao);border:1px solid var(--linha);border-radius:14px;padding:16px 18px}
+  .rm-bloco h3{font-family:"DM Serif Display",serif;font-weight:400;color:#705548;font-size:20px;margin:0 0 4px}
+  .rm-bloco h3 em{color:var(--terracota)}
+  .rm-bloco .rm-ajuda{color:var(--suave);font-size:12.5px;margin:0 0 12px}
+  .rm-grade{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px}
+  .rm label{display:grid;gap:4px;font-size:12px;color:var(--suave);font-weight:500}
+  .rm input[type=text],.rm input[type=url],.rm textarea,.rm select{width:100%;box-sizing:border-box;border:1px solid var(--linha-forte);border-radius:9px;padding:8px 10px;font:inherit;font-size:13.5px;color:var(--texto);background:#fff}
+  .rm textarea{min-height:64px;resize:vertical}
+  .rm-linha{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+  .rm-logo{width:84px;height:84px;border-radius:14px;border:1px dashed var(--linha-forte);background:#fff center/contain no-repeat;flex:none}
+  .rm-cores{display:flex;gap:8px;flex-wrap:wrap}
+  .rm-cor{display:grid;gap:3px;justify-items:center;font-size:11px;color:var(--suave)}
+  .rm-cor input[type=color]{width:42px;height:42px;border:1px solid var(--linha);border-radius:10px;padding:2px;background:#fff;cursor:pointer}
+  .rm-cenas{width:100%;border-collapse:collapse}
+  .rm-cenas th{background:var(--principal);color:#fff;font-size:11.5px;text-align:left;padding:8px;font-weight:600}
+  .rm-cenas td{border:1px solid var(--linha);padding:6px;vertical-align:top}
+  .rm-cenas textarea{min-height:70px;font-size:13px}
+  .rm-res{background:#fbf6ef;border:1px solid var(--linha);border-radius:10px;padding:12px 14px;font-size:13px;line-height:1.5}
+  .rm-res b{color:var(--principal)} .rm-res ul{margin:4px 0 10px 18px;padding:0}
+  .rm-barra{position:sticky;bottom:0;background:rgba(255,253,249,.96);border:1px solid var(--linha);border-radius:14px;padding:10px 14px;display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end;align-items:center}
+  .rm-barra small{margin-right:auto;color:var(--suave)}
+  @media (max-width:760px){.rm-tab thead{display:none}.rm-tab td{display:block;border:0;padding:6px 14px}.rm-tab tr{border-bottom:1px solid var(--linha);display:block;padding:6px 0}.rm-cenas,.rm-cenas tbody,.rm-cenas tr,.rm-cenas td{display:block;width:100%}.rm-cenas thead{display:none}.rm-cenas td::before{content:attr(data-r);display:block;font-size:11px;color:var(--suave)}}
+  `;
+  function estilos() { if ($("#rm-css")) return; const s = document.createElement("style"); s.id = "rm-css"; s.textContent = css; document.head.appendChild(s); }
+
+  // ---------- dados ----------
+  async function lerAppState() {
+    const { data } = await banco().from("app_state").select("data, updated_at").limit(1).maybeSingle();
+    return data;
+  }
+  async function carregar() {
+    const [{ data: rs, error }, app] = await Promise.all([banco().from("roteiros_marca").select("*").order("atualizado_em", { ascending: false }), lerAppState()]);
+    if (error) { $("#aba-roteirosmarca").innerHTML = `<div class="rm"><div class="rm-vazio">A tabela dos roteiros ainda não existe no banco (falta autorizar a criação). ${esc(error.message)}</div></div>`; return false; }
+    st.lista = rs || [];
+    const d = (app && app.data) || {};
+    st.jobs = (d.jobs || []).filter((j) => !/cancelad|declin/i.test(j.status || "")).map((j) => ({ id: j.id, marca: j.marca || "", status: j.status || "", produto: j.produto || "" }));
+    st.logos = d.logosMarcas || {};
+    const ids = [...new Set(st.lista.map((r) => r.job_id).filter(Boolean))];
+    if (ids.length) {
+      const [{ data: envs }, { data: evs }] = await Promise.all([
+        banco().from("aprovacao_envios").select("id, job_id, versao, situacao, enviado_em").eq("tipo", "roteiro").in("job_id", ids),
+        banco().from("aprovacao_eventos").select("envio_id, job_id, tipo, criado_em").in("job_id", ids),
+      ]);
+      st.envios = envs || []; st.eventos = evs || [];
+    } else { st.envios = []; st.eventos = []; }
+    st.carregado = true;
+    return true;
+  }
+
+  // situação de um roteiro: pelo envio dele (ou o último do job)
+  function situacao(r) {
+    const env = st.envios.find((e) => e.id === r.envio_id);
+    const evs = env ? st.eventos.filter((x) => x.envio_id === env.id) : [];
+    const abriu = evs.filter((x) => x.tipo === "abriu").sort((a, b) => a.criado_em < b.criado_em ? 1 : -1);
+    return {
+      env, sit: env ? env.situacao : "rascunho",
+      abriu: abriu.length, ultAbriu: abriu[0] ? abriu[0].criado_em : null,
+      com: evs.filter((x) => x.tipo === "comentario" || x.tipo === "resposta").length,
+      sug: evs.filter((x) => x.tipo === "sugestao").length,
+    };
+  }
+  const PIL = { rascunho: ["Rascunho", "cz"], enviado: ["Em revisão", ""], aprovado: ["Aprovado", "ok"], ajustes: ["Ajustes pedidos", "aj"], refacao: ["Ajustes pedidos", "aj"] };
+
+  // ---------- lista por marca ----------
+  function pintarLista() {
+    const raiz = $("#aba-roteirosmarca");
+    const fin = (r) => situacao(r).sit === "aprovado";
+    const vis = st.lista.filter((r) => st.finalizados ? fin(r) : !fin(r));
+    const nFin = st.lista.filter(fin).length;
+    const grupos = {};
+    vis.forEach((r) => { (grupos[chaveMarca(r.marca)] = grupos[chaveMarca(r.marca)] || []).push(r); });
+    const linhas = Object.values(grupos).map((rs) => {
+      const m = rs[0], k = chaveMarca(m.marca), ss = rs.map(situacao);
+      const aprov = ss.filter((s) => s.sit === "aprovado").length;
+      const pil = aprov === rs.length ? `<span class="rm-pil ok">${aprov} aprovado${aprov > 1 ? "s" : ""}</span>` : aprov ? `<span class="rm-pil">${aprov} de ${rs.length} aprovados</span>` : ss.some((s) => s.sit === "ajustes" || s.sit === "refacao") ? `<span class="rm-pil aj">Ajustes pedidos</span>` : ss.every((s) => s.sit === "rascunho") ? `<span class="rm-pil cz">Rascunho</span>` : `<span class="rm-pil">Em revisão</span>`;
+      const ab = ss.reduce((a, s) => a + s.abriu, 0), ult = ss.map((s) => s.ultAbriu).filter(Boolean).sort().pop();
+      const com = ss.reduce((a, s) => a + s.com, 0), sug = ss.reduce((a, s) => a + s.sug, 0);
+      const cor = (m.paleta && m.paleta.principal) || "var(--bege)";
+      const logo = m.logo ? `background-image:url('${m.logo}');background-color:#fff` : `background-color:${cor}`;
+      let h = `<tr class="rm-marca" data-marca="${esc(k)}"><td><span class="rm-dot" style="${logo}"></span><b>${esc(m.marca)}</b></td><td>${rs.length}</td><td>${pil}</td>
+        <td>${ab ? `👀 ${ab}x · ${dataHora(ult)}` : `<span style="color:var(--suave)">Ainda não abriu</span>`}</td>
+        <td>${com ? `<span class="rm-pend">💬 ${com} comentário${com > 1 ? "s" : ""}</span>` : ""}${sug ? `<span class="rm-pend">✏️ ${sug} sugest${sug > 1 ? "ões" : "ão"}</span>` : ""}${!com && !sug ? "–" : ""}</td></tr>`;
+      if (st.abertos[k]) h += rs.map((r) => {
+        const s = situacao(r), p = PIL[s.sit] || PIL.enviado;
+        return `<tr class="rm-sub"><td style="padding-left:48px">${esc((r.campos && r.campos.titulo) || (r.campos && r.campos.produto) || "Roteiro")}</td><td></td><td><span class="rm-pil ${p[1]}">${p[0]}</span></td>
+          <td>${s.abriu ? `👀 ${s.abriu}x · ${dataHora(s.ultAbriu)}` : "Ainda não abriu"}</td>
+          <td><div class="rm-acoes"><button class="btn" data-abrir="${r.id}">Abrir</button><button class="btn" data-copiar>Copiar link da marca</button><button class="btn" data-dup="${r.id}">Duplicar</button></div></td></tr>`;
+      }).join("");
+      return h;
+    }).join("");
+    raiz.innerHTML = `<div class="rm">
+      <div class="rm-top"><p>A marca recebe só o link da Área do cliente. Clique na marca pra ver os roteiros dela.</p>
+        <div class="rm-linha"><button class="btn" data-fin>${st.finalizados ? "Ver em andamento" : `Ver finalizados (${nFin})`}</button><button class="btn principal" data-novo>+ Novo roteiro</button></div></div>
+      ${linhas ? `<table class="rm-tab"><thead><tr><th>Marca</th><th>Roteiros</th><th>Aprovação</th><th>Marca abriu</th><th>Pendências</th></tr></thead><tbody>${linhas}</tbody></table>`
+        : `<div class="rm-tab rm-vazio">${st.finalizados ? "Nenhum roteiro aprovado ainda." : "Nenhum roteiro em andamento. Clique em + Novo roteiro."}</div>`}
+    </div>`;
+    raiz.querySelector("[data-novo]").onclick = () => abrirEditor(novo());
+    raiz.querySelector("[data-fin]").onclick = () => { st.finalizados = !st.finalizados; pintarLista(); };
+    $$("tr.rm-marca", raiz).forEach((tr) => tr.onclick = () => { st.abertos[tr.dataset.marca] = !st.abertos[tr.dataset.marca]; pintarLista(); });
+    $$("[data-abrir]", raiz).forEach((b) => b.onclick = () => abrirEditor(JSON.parse(JSON.stringify(st.lista.find((r) => r.id === b.dataset.abrir)))));
+    $$("[data-copiar]", raiz).forEach((b) => b.onclick = async () => { try { await navigator.clipboard.writeText(LINK_CLIENTE); toast("Link da Área do cliente copiado."); } catch (e) { toast(LINK_CLIENTE); } });
+    $$("[data-dup]", raiz).forEach((b) => b.onclick = () => { const r = JSON.parse(JSON.stringify(st.lista.find((x) => x.id === b.dataset.dup))); delete r.id; r.envio_id = null; r.doc_tab = ""; r.campos.titulo = (r.campos.titulo || "Roteiro") + " (cópia)"; abrirEditor(r); });
+  }
+
+  // ---------- paleta a partir da logo (navegador) ----------
+  function hex(r, g, b) { return "#" + [r, g, b].map((v) => Math.max(0, Math.min(255, Math.round(v))).toString(16).padStart(2, "0")).join(""); }
+  function lum(h) { const n = parseInt(h.slice(1), 16); return (0.299 * (n >> 16) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255)) / 255; }
+  function sat(h) { const n = parseInt(h.slice(1), 16), r = n >> 16, g = (n >> 8) & 255, b = n & 255, mx = Math.max(r, g, b), mn = Math.min(r, g, b); return mx ? (mx - mn) / mx : 0; }
+  function misturar(h, alvo, t) { const a = parseInt(h.slice(1), 16), b = parseInt(alvo.slice(1), 16); return hex(((a >> 16) * (1 - t)) + ((b >> 16) * t), (((a >> 8) & 255) * (1 - t)) + (((b >> 8) & 255) * t), ((a & 255) * (1 - t)) + ((b & 255) * t)); }
+  function paletaDaImagem(img) {
+    const c = document.createElement("canvas"); c.width = c.height = 80;
+    const x = c.getContext("2d"); x.drawImage(img, 0, 0, 80, 80);
+    const px = x.getImageData(0, 0, 80, 80).data, cont = {};
+    for (let i = 0; i < px.length; i += 4) {
+      if (px[i + 3] < 128) continue;
+      const k = [px[i], px[i + 1], px[i + 2]].map((v) => Math.round(v / 24) * 24).join(",");
+      cont[k] = (cont[k] || 0) + 1;
+    }
+    const cores = [];
+    Object.entries(cont).sort((a, b) => b[1] - a[1]).forEach(([k]) => {
+      const [r, g, b] = k.split(",").map(Number), h = hex(r, g, b);
+      if (cores.length >= 5) return;
+      if (cores.some((o) => { const n = parseInt(o.slice(1), 16); return Math.abs((n >> 16) - r) + Math.abs(((n >> 8) & 255) - g) + Math.abs((n & 255) - b) < 70; })) return;
+      cores.push(h);
+    });
+    const vivas = cores.filter((h) => lum(h) < 0.93 && lum(h) > 0.06);
+    const principal = [...(vivas.length ? vivas : cores)].sort((a, b) => sat(b) - sat(a))[0] || "#6b4a35";
+    const titulo = [...cores].sort((a, b) => lum(a) - lum(b))[0] || principal;
+    const destaque = vivas.filter((h) => h !== principal).sort((a, b) => sat(b) - sat(a))[0] || misturar(principal, "#ffffff", 0.35);
+    return { principal, titulo: lum(titulo) > 0.5 ? misturar(principal, "#000000", 0.35) : titulo, destaque, fundo: misturar(principal, "#ffffff", 0.92),
+      cores: cores.map((h, i) => ({ hex: h, nome: "Cor " + (i + 1) })) };
+  }
+  function lerLogo(arq) {
+    return new Promise((ok, erro) => {
+      const fr = new FileReader();
+      fr.onload = () => {
+        const img = new Image();
+        img.onload = () => {
+          const lado = 240, esc2 = Math.min(1, lado / Math.max(img.width, img.height));
+          const c = document.createElement("canvas"); c.width = Math.round(img.width * esc2); c.height = Math.round(img.height * esc2);
+          c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+          ok({ logo: c.toDataURL("image/png"), paleta: paletaDaImagem(img) });
+        };
+        img.onerror = () => erro(new Error("Não consegui abrir essa imagem."));
+        img.src = fr.result;
+      };
+      fr.readAsDataURL(arq);
+    });
+  }
+
+  // ---------- briefing ----------
+  let pdfjs = null;
+  async function carregarPdf() {
+    if (pdfjs) return pdfjs;
+    await new Promise((ok, erro) => { const s = document.createElement("script"); s.src = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"; s.onload = ok; s.onerror = () => erro(new Error("Não carregou o leitor de PDF.")); document.head.appendChild(s); });
+    window.pdfjsLib.GlobalWorkerOptions.workerSrc = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
+    return (pdfjs = window.pdfjsLib);
+  }
+  async function textoDoPdf(dados) {
+    const lib = await carregarPdf(), doc = await lib.getDocument({ data: dados }).promise;
+    let t = "", imgs = [];
+    for (let i = 1; i <= Math.min(doc.numPages, 25); i++) {
+      const p = await doc.getPage(i), c = await p.getTextContent();
+      t += c.items.map((x) => x.str + (x.hasEOL ? "\n" : " ")).join("") + "\n\n";
+    }
+    if (t.replace(/\s/g, "").length < 200) { // escaneado: manda as primeiras páginas como imagem
+      for (let i = 1; i <= Math.min(doc.numPages, 6); i++) {
+        const p = await doc.getPage(i), v = p.getViewport({ scale: 1.4 }), c = document.createElement("canvas");
+        c.width = v.width; c.height = v.height; await p.render({ canvasContext: c.getContext("2d"), viewport: v }).promise;
+        imgs.push(c.toDataURL("image/jpeg", 0.8));
+      }
+    }
+    return { texto: t.trim(), imagens: imgs };
+  }
+  const reduzirImg = (arq) => new Promise((ok) => { const fr = new FileReader(); fr.onload = () => { const img = new Image(); img.onload = () => { const k = Math.min(1, 1600 / Math.max(img.width, img.height)), c = document.createElement("canvas"); c.width = img.width * k; c.height = img.height * k; c.getContext("2d").drawImage(img, 0, 0, c.width, c.height); ok(c.toDataURL("image/jpeg", 0.85)); }; img.src = fr.result; }; fr.readAsDataURL(arq); });
+
+  async function invocar(nome, body) {
+    const { data, error } = await banco().functions.invoke(nome, { body });
+    if (error) {
+      let msg = error.message;
+      try { const j = await error.context.json(); msg = j.error || msg; if (j.semApify) msg = "SEM_APIFY:" + msg; } catch (e) { /* sem corpo */ }
+      throw new Error(msg);
+    }
+    if (data && data.error) throw new Error(data.error);
+    return data;
+  }
+  const juntar = (v) => Array.isArray(v) ? v.filter(Boolean).join("\n") : String(v || "");
+  // preenche o roteiro com o que o briefing trouxe (só campo vazio; listas são somadas sem repetir)
+  function aplicarBriefing(r, c) {
+    const k = r.campos, por = (campo, val) => { if (val && !String(k[campo] || "").trim()) k[campo] = juntar(val); };
+    por("produto", c.produto); por("formato", c.formato); por("duracao", c.duracao); por("entrega", c.prazos);
+    por("ideia", c.resumo || c.objetivo); por("noset", c.cenas);
+    const soma = (campo, val) => { const ja = String(k[campo] || "").split("\n").map((x) => x.trim()).filter(Boolean); juntar(val).split("\n").map((x) => x.trim()).filter(Boolean).forEach((x) => { if (!ja.includes(x)) ja.push(x); }); k[campo] = ja.join("\n"); };
+    soma("pode", [].concat(c.obrigatorias || [], c.mensagens_chave || [], c.mencoes || []));
+    soma("naoPode", c.proibicoes || []);
+    if (!r.marca && c.marca) r.marca = juntar(c.marca);
+  }
+
+  // ---------- texto no formato do Doc (o /cliente/ lê esse formato) ----------
+  function textoRoteiro(r) {
+    const k = r.campos, L = ["ROTEIRO", "CREATOR: Mari Bonetto · @mari.bonetto", "MARCA: " + r.marca];
+    INFO.forEach(([c, rot]) => { if (String(k[c] || "").trim()) L.push(rot.toUpperCase() + ": " + k[c].trim()); });
+    L.push("");
+    const sec = (rot, v) => { if (String(v || "").trim()) L.push(rot, String(v).trim(), ""); };
+    sec("IDEIA DO VÍDEO", k.ideia); sec("NO SET", k.noset);
+    (k.ganchos || []).filter((g) => g.fala.trim()).forEach((g, i) => { L.push(`Gancho ${i + 1}: "${g.fala.trim().replace(/^"|"$/g, "")}"`); if (g.imagem.trim()) L.push(g.imagem.trim()); L.push(""); });
+    (k.cenas || []).filter((c) => (c.audio + c.imagem).trim()).forEach((c, i) => {
+      L.push(`Cena ${i + 1}${c.nome.trim() ? " · " + c.nome.trim() : ""}`);
+      if (c.audio.trim()) L.push("Fala: " + c.audio.trim().replace(/\n+/g, " "));
+      if (c.imagem.trim()) L.push("Imagem: " + c.imagem.trim().replace(/\n+/g, " "));
+      if (c.lettering.trim()) L.push("Lettering: " + c.lettering.trim().replace(/\n+/g, " "));
+      if (c.ref.trim()) L.push("Referência: " + c.ref.trim().replace(/\n+/g, " "));
+      L.push("");
+    });
+    sec("LETTERING", k.lettering); sec("TEMPO", k.tempo); sec("PRA CONFIRMAR COM A MARCA", k.confirmar);
+    return semTrav(L.join("\n")).trim();
+  }
+
+  // ---------- editor ----------
+  function abrirEditor(r) {
+    st.ed = r;
+    r.campos = Object.assign(novo().campos, r.campos || {});
+    pintarEditor();
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+  function inp(id, rot, val, tipo = "text") { return `<label>${esc(rot)}<input type="${tipo}" data-c="${id}" value="${esc(val || "")}"></label>`; }
+  function area(id, rot, val, h) { return `<label>${esc(rot)}<textarea data-c="${id}" ${h ? `style="min-height:${h}px"` : ""}>${esc(val || "")}</textarea></label>`; }
+  function pintarEditor() {
+    const r = st.ed, k = r.campos, raiz = $("#aba-roteirosmarca"), p = r.paleta;
+    const jobs = st.jobs.filter((j) => !/finalizado · pago/i.test(j.status));
+    const an = r.pesquisa && r.pesquisa.analise;
+    const lista = (t, v) => (v && v.length ? `<b>${esc(t)}</b><ul>${v.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>` : "");
+    raiz.innerHTML = `<div class="rm"><div class="rm-ed">
+      <div class="rm-top"><button class="btn" data-voltar>← Voltar aos roteiros</button><small style="color:var(--suave)">${r.id ? "Salvo" : "Novo roteiro"}${r.envio_id ? " · já está no link do cliente" : ""}${r.doc_tab ? " · tem aba no Docs" : ""}</small></div>
+
+      <section class="rm-bloco"><h3>1. <em>Marca</em> e identidade</h3><p class="rm-ajuda">Coloque a logo: eu tiro a paleta. As cores pintam a Área do cliente da marca (as fontes continuam as suas).</p>
+        <div class="rm-grade">${inp("marca", "Marca", r.marca)}
+          <label>Job em UGC's & Publis (liga ao link do cliente)<select data-job><option value="">Escolher o job</option>${jobs.map((j) => `<option value="${esc(j.id)}" ${j.id === r.job_id ? "selected" : ""}>${esc(j.marca)}${j.status ? " · " + esc(j.status) : ""}</option>`).join("")}</select></label>
+          ${inp("titulo", "Nome do roteiro (aparece na lista)", k.titulo)}</div>
+        <div class="rm-linha" style="margin-top:12px;align-items:flex-start">
+          <div class="rm-logo" style="${r.logo ? `background-image:url('${r.logo}')` : ""}"></div>
+          <div style="display:grid;gap:8px"><label class="btn" style="width:max-content">${r.logo ? "Trocar a logo" : "Enviar a logo"}<input type="file" accept="image/*" data-logo hidden></label>
+            ${p ? `<div class="rm-cores">${[["principal", "Principal"], ["titulo", "Títulos"], ["destaque", "Destaque"], ["fundo", "Fundo"]].map(([c, n]) => `<div class="rm-cor"><input type="color" data-pal="${c}" value="${esc(p[c])}">${n}</div>`).join("")}</div>
+              <small style="color:var(--suave)">Cores da logo: ${(p.cores || []).map((c) => `<span title="${c.hex}" style="display:inline-block;width:14px;height:14px;border-radius:4px;background:${c.hex};vertical-align:middle;border:1px solid var(--linha)"></span>`).join(" ")}</small>` : `<small style="color:var(--suave)">A paleta aparece aqui quando você enviar a logo.</small>`}</div></div>
+      </section>
+
+      <section class="rm-bloco"><h3>2. <em>Pesquisa</em> da marca</h3><p class="rm-ajuda">Cole o Instagram, TikTok ou site. No perfil, eu acho os 3 vídeos que mais bombaram, transcrevo e analiso o tom de linguagem e o que faz viralizar.</p>
+        <div class="rm-linha"><input type="url" data-url placeholder="instagram.com/marca, @marca, tiktok.com/@marca ou site" value="${esc((r.pesquisa && r.pesquisa.url) || "")}" style="flex:1;min-width:220px"><button class="btn principal" data-pesquisar>Pesquisar</button></div>
+        <details style="margin-top:8px" ${r._semApify ? "open" : ""}><summary style="font-size:12.5px;color:var(--suave);cursor:pointer">Ou cole os links dos 3 vídeos que mais bombaram</summary>
+          <div class="rm-grade" style="margin-top:8px">${[0, 1, 2].map((i) => `<input type="url" data-vid="${i}" placeholder="Link do vídeo ${i + 1}">`).join("")}</div>
+          <button class="btn" data-pesqvid style="margin-top:8px">Transcrever e analisar estes</button></details>
+        ${an ? `<div class="rm-res" style="margin-top:12px"><b>Tom de linguagem:</b> ${esc(an.tom || "")}<br>${an.publico ? `<b>Fala com:</b> ${esc(an.publico)}<br>` : ""}<br>
+          ${lista("Como a marca fala", an.linguagem)}${lista("Expressões da marca", an.expressoes)}${lista("Por que viralizou", an.porque_viralizou)}${lista("Ganchos usados", an.ganchos)}${lista("Formatos que funcionam", an.formatos)}${lista("Pra viralizar o seu", an.para_viralizar_o_seu)}${lista("Evitar", an.evitar)}
+          ${(r.pesquisa.videos || []).length ? `<b>Vídeos analisados</b><ul>${r.pesquisa.videos.map((v) => `<li><a href="${esc(v.link)}" target="_blank" rel="noopener">${esc(v.link)}</a>${v.views ? ` · ${Number(v.views).toLocaleString("pt-BR")} views` : ""}${v.transcricao ? `<details><summary>Transcrição</summary>${esc(v.transcricao)}</details>` : " · sem fala transcrita"}</li>`).join("")}</ul>` : ""}</div>` : ""}
+      </section>
+
+      <section class="rm-bloco"><h3>3. <em>Briefing</em></h3><p class="rm-ajuda">Anexe (PDF, imagem, .txt), cole o link ou o texto. Eu puxo o que importa e preencho o roteiro; tudo vai para a aba Briefing do link do cliente.</p>
+        <div class="rm-linha"><label class="btn">Anexar briefing<input type="file" accept=".pdf,image/*,.txt,.md,.csv" data-brfile hidden></label><input type="url" data-brlink placeholder="ou cole o link (Google Docs, Drive, PDF...)" style="flex:1;min-width:220px"></div>
+        <div style="margin-top:8px">${area("briefing", "Texto do briefing", r.briefing, 110)}</div>
+        <button class="btn principal" data-extrair style="margin-top:8px">Extrair e preencher</button>
+        ${r.briefing_campos ? `<small style="display:block;margin-top:6px;color:var(--verde)">Briefing lido: campos vazios preenchidos, do's e don'ts somados.</small>` : ""}
+      </section>
+
+      <section class="rm-bloco"><h3>4. <em>Roteiro</em></h3><p class="rm-ajuda">Tudo editável. É assim que a marca vê no link (tabela Cena | Áudio | Lettering | Referência).</p>
+        <div class="rm-grade">${INFO.map(([c, rot]) => inp(c, rot, k[c])).join("")}</div>
+        <div class="rm-grade" style="margin-top:10px">${area("ideia", "Ideia do vídeo", k.ideia, 90)}${area("noset", "No set", k.noset, 90)}</div>
+        <h4 style="margin:16px 0 6px;font-size:13px">Ganchos (a marca escolhe um)</h4>
+        <table class="rm-cenas"><thead><tr><th style="width:60px">#</th><th>Áudio (o que eu falo)</th><th>Imagem (o que aparece)</th><th style="width:40px"></th></tr></thead><tbody>
+          ${k.ganchos.map((g, i) => `<tr><td data-r="#">Gancho ${i + 1}</td><td data-r="Áudio"><textarea data-g="${i}" data-f="fala">${esc(g.fala)}</textarea></td><td data-r="Imagem"><textarea data-g="${i}" data-f="imagem">${esc(g.imagem)}</textarea></td><td><button class="btn" data-tirag="${i}" title="Tirar">×</button></td></tr>`).join("")}
+        </tbody></table><button class="btn" data-maisg style="margin-top:6px">+ Gancho</button>
+        <h4 style="margin:16px 0 6px;font-size:13px">Cenas (depois do gancho)</h4>
+        <table class="rm-cenas"><thead><tr><th style="width:120px">Cena</th><th>Áudio</th><th>Imagem</th><th>Lettering</th><th style="width:130px">Referência</th><th style="width:70px"></th></tr></thead><tbody>
+          ${k.cenas.map((c, i) => `<tr><td data-r="Cena"><b>Cena ${i + 1}</b><input type="text" data-s="${i}" data-f="nome" value="${esc(c.nome)}" placeholder="Ex.: Problema"></td>
+            ${["audio", "imagem", "lettering", "ref"].map((f) => `<td data-r="${{ audio: "Áudio", imagem: "Imagem", lettering: "Lettering", ref: "Referência" }[f]}"><textarea data-s="${i}" data-f="${f}">${esc(c[f])}</textarea></td>`).join("")}
+            <td><div style="display:grid;gap:4px"><button class="btn" data-sobe="${i}" title="Subir">↑</button><button class="btn" data-tiras="${i}" title="Tirar">×</button></div></td></tr>`).join("")}
+        </tbody></table><button class="btn" data-maiss style="margin-top:6px">+ Cena</button>
+        <div class="rm-grade" style="margin-top:14px">${TEXTOS.slice(2).map(([c, rot]) => area(c, rot, k[c])).join("")}</div>
+      </section>
+
+      <div class="rm-barra"><small>${r.job_id ? "" : "Escolha o job para mandar ao link do cliente."}</small>
+        ${r.id ? `<button class="btn" data-excluir>Excluir</button>` : ""}
+        <button class="btn" data-salvar>Salvar</button>
+        <button class="btn" data-docs>${r.doc_tab ? "Atualizar aba no Docs" : "Criar aba no Docs"}</button>
+        <button class="btn principal" data-enviar>${r.envio_id ? "Mandar versão nova ao cliente" : "Enviar para o link do cliente"}</button></div>
+    </div></div>`;
+    ligarEditor(raiz);
+  }
+  function lerCampos(raiz) {
+    const r = st.ed, k = r.campos;
+    $$("[data-c]", raiz).forEach((e) => { if (e.dataset.c === "marca") r.marca = e.value.trim(); else if (e.dataset.c === "briefing") r.briefing = e.value; else k[e.dataset.c] = e.value; });
+    $$("[data-g]", raiz).forEach((e) => { k.ganchos[+e.dataset.g][e.dataset.f] = e.value; });
+    $$("[data-s]", raiz).forEach((e) => { k.cenas[+e.dataset.s][e.dataset.f] = e.value; });
+    const j = $("[data-job]", raiz); r.job_id = j ? j.value : r.job_id;
+    $$("[data-pal]", raiz).forEach((e) => { if (r.paleta) r.paleta[e.dataset.pal] = e.value; });
+  }
+  function ligarEditor(raiz) {
+    const re = () => { lerCampos(raiz); pintarEditor(); };
+    const ocupado = async (b, txt, fn) => { const ant = b.textContent; b.disabled = true; b.textContent = txt; try { await fn(); } catch (e) { toast(e.message, true); } finally { b.disabled = false; b.textContent = ant; } };
+    raiz.querySelector("[data-voltar]").onclick = async () => { await carregar(); pintarLista(); };
+    raiz.querySelector("[data-job]").onchange = (e) => { const j = st.jobs.find((x) => x.id === e.target.value); lerCampos(raiz); if (j && !st.ed.marca) st.ed.marca = j.marca.split(/\s+[·|]\s+/)[0]; if (j && j.produto && !st.ed.campos.produto) st.ed.campos.produto = j.produto; pintarEditor(); };
+    raiz.querySelector("[data-logo]").onchange = async (e) => { const f = e.target.files[0]; if (!f) return; try { lerCampos(raiz); const x = await lerLogo(f); st.ed.logo = x.logo; st.ed.paleta = x.paleta; pintarEditor(); toast("Paleta tirada da logo. Ajuste as cores se quiser."); } catch (err) { toast(err.message, true); } };
+    raiz.querySelector("[data-maisg]").onclick = () => { lerCampos(raiz); st.ed.campos.ganchos.push({ fala: "", imagem: "" }); pintarEditor(); };
+    raiz.querySelector("[data-maiss]").onclick = () => { lerCampos(raiz); st.ed.campos.cenas.push({ nome: "", audio: "", imagem: "", lettering: "", ref: "" }); pintarEditor(); };
+    $$("[data-tirag]", raiz).forEach((b) => b.onclick = () => { lerCampos(raiz); st.ed.campos.ganchos.splice(+b.dataset.tirag, 1); pintarEditor(); });
+    $$("[data-tiras]", raiz).forEach((b) => b.onclick = () => { lerCampos(raiz); st.ed.campos.cenas.splice(+b.dataset.tiras, 1); pintarEditor(); });
+    $$("[data-sobe]", raiz).forEach((b) => b.onclick = () => { const i = +b.dataset.sobe; if (!i) return; lerCampos(raiz); const c = st.ed.campos.cenas; [c[i - 1], c[i]] = [c[i], c[i - 1]]; pintarEditor(); });
+    const pesquisar = (body) => async () => { lerCampos(raiz);
+      try { const d = await invocar("pesquisa-marca", body); st.ed.pesquisa = d; st.ed._semApify = false; if (d.aviso) toast(d.aviso, true); pintarEditor(); await salvar(true); }
+      catch (e) { if (/^SEM_APIFY:/.test(e.message)) { st.ed._semApify = true; pintarEditor(); toast(e.message.slice(10), true); } else throw e; } };
+    raiz.querySelector("[data-pesquisar]").onclick = (e) => { const url = $("[data-url]", raiz).value.trim(); if (!url) return toast("Cole o link da marca.", true); ocupado(e.target, "Pesquisando (até 2 min)...", pesquisar({ url })); };
+    raiz.querySelector("[data-pesqvid]").onclick = (e) => { const videos = $$("[data-vid]", raiz).map((x) => x.value.trim()).filter(Boolean); if (!videos.length) return toast("Cole pelo menos um link.", true); ocupado(e.target, "Transcrevendo...", pesquisar({ videos, url: $("[data-url]", raiz).value.trim() })); };
+    raiz.querySelector("[data-extrair]").onclick = (e) => ocupado(e.target, "Lendo o briefing...", async () => {
+      lerCampos(raiz);
+      const arq = $("[data-brfile]", raiz).files[0], link = $("[data-brlink]", raiz).value.trim();
+      const body = {};
+      if (arq) {
+        if (/pdf$/i.test(arq.name)) { const x = await textoDoPdf(new Uint8Array(await arq.arrayBuffer())); body.texto = x.texto; if (x.imagens.length) body.imagens = x.imagens; }
+        else if (/^image\//.test(arq.type)) body.imagens = [await reduzirImg(arq)];
+        else body.texto = await arq.text();
+        body.nome = arq.name;
+      } else if (link) body.url = link;
+      else if (st.ed.briefing.trim()) body.texto = st.ed.briefing;
+      else throw new Error("Anexe, cole o link ou o texto do briefing.");
+      let d = await invocar("ler-briefing", body);
+      if (d.pdf) { const bin = Uint8Array.from(atob(d.pdf), (c) => c.charCodeAt(0)); const x = await textoDoPdf(bin); d = await invocar("ler-briefing", { texto: x.texto, imagens: x.imagens.length ? x.imagens : undefined, nome: d.nome }); }
+      const texto = d.texto || body.texto || "";
+      if (texto && !st.ed.briefing.includes(texto.slice(0, 80))) st.ed.briefing = (st.ed.briefing.trim() ? st.ed.briefing.trim() + "\n\n" : "") + (link ? `[Link: ${link}]\n` : "") + texto;
+      st.ed.briefing_campos = d.campos || {};
+      aplicarBriefing(st.ed, st.ed.briefing_campos);
+      pintarEditor(); await salvar(true); toast("Briefing lido e roteiro preenchido.");
+    });
+    raiz.querySelector("[data-salvar]").onclick = (e) => ocupado(e.target, "Salvando...", async () => { lerCampos(raiz); await salvar(); toast("Roteiro salvo."); });
+    raiz.querySelector("[data-enviar]").onclick = (e) => ocupado(e.target, "Enviando...", async () => { lerCampos(raiz); await enviarCliente(); });
+    raiz.querySelector("[data-docs]").onclick = (e) => ocupado(e.target, "Mandando para o Docs...", async () => { lerCampos(raiz); await mandarDocs(); });
+    const ex = raiz.querySelector("[data-excluir]");
+    if (ex) ex.onclick = async () => {
+      const ok = window.painelDialogo ? await window.painelDialogo.confirmar("Excluir este roteiro do painel? O que já foi para o link do cliente continua lá.", { ok: "Excluir", perigo: true }) : true;
+      if (!ok) return; await banco().from("roteiros_marca").delete().eq("id", st.ed.id); await carregar(); pintarLista(); toast("Roteiro excluído.");
+    };
+  }
+
+  async function salvar(quieto) {
+    const r = st.ed;
+    if (!r.marca) { if (quieto) return; throw new Error("Escreva o nome da marca."); }
+    const linha = { marca: r.marca, job_id: r.job_id || null, logo: r.logo || null, paleta: r.paleta || null, pesquisa: r.pesquisa || null, briefing: r.briefing || null,
+      briefing_campos: r.briefing_campos || null, campos: r.campos, doc_tab: r.doc_tab || null, envio_id: r.envio_id || null, atualizado_em: new Date().toISOString() };
+    if (r.id) { const { error } = await banco().from("roteiros_marca").update(linha).eq("id", r.id); if (error) throw new Error(error.message); }
+    else { const { data, error } = await banco().from("roteiros_marca").insert(linha).select("id").single(); if (error) throw new Error(error.message); r.id = data.id; }
+  }
+
+  // logo, paleta e briefing também no job (o aplicativo regrava o extra do link a partir do job e de logosMarcas)
+  async function gravarNoApp(r) {
+    for (let tentativa = 0; tentativa < 3; tentativa++) {
+      const a = await lerAppState(); if (!a) return;
+      const d = a.data || {};
+      const k = chaveMarca(r.marca);
+      if (r.logo || r.paleta) d.logosMarcas = { ...(d.logosMarcas || {}), [k]: { ...((d.logosMarcas || {})[k] || {}), ...(r.logo ? { logo: r.logo, manual: true } : {}), ...(r.paleta ? { paleta: r.paleta } : {}) } };
+      const j = (d.jobs || []).find((x) => x.id === r.job_id);
+      if (j) {
+        const c = r.briefing_campos || {};
+        if (r.briefing && !String(j.briefing || "").includes(r.briefing.slice(0, 80))) j.briefing = (String(j.briefing || "").trim() ? j.briefing.trim() + "\n\n" : "") + r.briefing;
+        if (Object.keys(c).length) j.briefingAnalise = { ...(j.briefingAnalise || {}), campos: { ...((j.briefingAnalise || {}).campos || {}), ...c }, em: new Date().toISOString() };
+        j.refsMarca = { ...(j.refsMarca || {}), pode: r.campos.pode || "", naoPode: r.campos.naoPode || "" };
+        if (!j.obsMarca && c.resumo) j.obsMarca = juntar(c.resumo);
+      }
+      const { data: mud } = await banco().from("app_state").update({ data: d, updated_at: new Date().toISOString() }).eq("updated_at", a.updated_at).select("updated_at");
+      if (mud && mud.length) return;
+    }
+  }
+
+  async function enviarCliente() {
+    const r = st.ed;
+    if (!r.marca) throw new Error("Escreva o nome da marca.");
+    if (!r.job_id) throw new Error("Escolha o job em UGC's & Publis para ligar ao link do cliente.");
+    const { data: link } = await banco().from("aprovacao_links").select("job_id, extra, portal_marca_id").eq("job_id", r.job_id).maybeSingle();
+    if (!link || !link.portal_marca_id) throw new Error("Este job ainda não tem Área do cliente. Crie o acesso da marca em Aprovações e volte aqui.");
+    const conteudo = textoRoteiro(r);
+    const { data: ult } = await banco().from("aprovacao_envios").select("versao").eq("job_id", r.job_id).eq("tipo", "roteiro").order("versao", { ascending: false }).limit(1);
+    const versao = ((ult && ult[0] && ult[0].versao) || 0) + 1;
+    const { data: env, error } = await banco().from("aprovacao_envios").insert({ job_id: r.job_id, tipo: "roteiro", versao, titulo: r.campos.titulo || "Roteiro " + r.marca, conteudo, situacao: "enviado", enviado_em: new Date().toISOString() }).select("id").single();
+    if (error) throw new Error("Não consegui mandar: " + error.message);
+    r.envio_id = env.id;
+    const c = r.briefing_campos || {}, ex = link.extra || {};
+    const linhas = (t) => String(t || "").split("\n").map((x) => x.trim()).filter(Boolean);
+    const obs = [ex.obs, c.resumo ? "Resumo: " + juntar(c.resumo) : ""].filter(Boolean).join("\n\n").slice(0, 2000);
+    await banco().from("aprovacao_links").update({ extra: { ...ex, ...(r.logo ? { logo: r.logo, logos: [r.logo] } : {}), ...(r.paleta ? { paleta: r.paleta } : {}), obs: ex.obs || obs,
+      refs: { ...(ex.refs || {}), pode: linhas(r.campos.pode), naoPode: linhas(r.campos.naoPode) } } }).eq("job_id", r.job_id);
+    await gravarNoApp(r).catch(() => null);
+    await salvar(true);
+    pintarEditor();
+    toast(`Roteiro na Área do cliente (versão ${versao}). Copie o link e mande pra marca.`);
+  }
+
+  async function mandarDocs() {
+    const r = st.ed;
+    if (!r.marca) throw new Error("Escreva o nome da marca.");
+    if (!window.painelGoogle || !(await window.painelGoogle.ligado())) throw new Error("A Ligação com o Google não está pronta. Veja em Ajustes > Notificações no celular.");
+    const titulo = (r.marca + (r.campos.titulo ? " - " + r.campos.titulo : "")).slice(0, 90);
+    let j;
+    try { j = await window.painelGoogle.chamar("docAba", { doc: DOC_ID, titulo, texto: textoRoteiro(r), tab: r.doc_tab || "" }); }
+    catch (e) { throw new Error(/desatualizado/.test(e.message) ? "O Apps Script ainda é o antigo. Cole o código novo (Ajustes > Notificações no celular > Ligação com o Google) e ligue o serviço Google Docs API." : e.message); }
+    r.doc_tab = j.tab || r.doc_tab;
+    await salvar(true); pintarEditor();
+    toast(r.doc_tab ? "Aba no Docs pronta." : "Texto mandado ao Docs.");
+  }
+
+  async function abrir() {
+    estilos();
+    if (st.ed) return pintarEditor();
+    $("#aba-roteirosmarca").innerHTML = `<div class="rm"><div class="rm-vazio">Carregando roteiros...</div></div>`;
+    if (await carregar()) pintarLista();
+  }
+  document.addEventListener("painel:aba", (e) => { if (e.detail === "roteirosmarca") abrir(); });
+  if (location.hash === "#roteirosmarca") setTimeout(() => document.dispatchEvent(new CustomEvent("painel:aba", { detail: "roteirosmarca" })), 700);
+  window.painelRoteirosMarca = { abrir, textoRoteiro };
+})();
