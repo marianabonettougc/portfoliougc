@@ -537,9 +537,35 @@
         (c && c.pagador && c.situacao === "aguardando" && px.avisou ? '<p class="pg-ok">Pagamento avisado. A Mari confere e libera o download aqui.</p>' : campoNome("n-pix-" + p.id) + '<p class="erro" data-erro hidden></p><button type="button" class="pri" data-paguei="' + esc(p.id) + '">Já paguei</button>') + "</div>";
       else if (c && c.situacao === "aguardando") s += '<p class="pg-ok neutro">Aguardando a Mari confirmar o pagamento.</p><button type="button" data-comprar="' + esc(p.id) + '">Ver o Pix de novo</button>';
       else s += '<button type="button" class="pri" data-comprar="' + esc(p.id) + '">Comprar</button>';
+      if (!p.link) s += '<button type="button" class="pg-falar" data-falar="' + esc(p.id) + '">Preciso de nota fiscal ou quero falar antes</button>';
       return s + "</section>";
     }).join("");
     return h + "</div>";
+  }
+  // popup "falar com a Mari" (dez/2026): NF do conteúdo extra ou comprar depois de conversar
+  var CONTATO_MARI = { whats: "5519983974502", email: "marianabonettougc@gmail.com" };
+  function abrirFalar(j, p){
+    var v = document.createElement("div"); v.className = "pv-fundo"; v.dataset.fundo = "falar";
+    v.innerHTML = '<div class="pv-modal of fl" role="dialog" aria-modal="true" aria-label="Falar com a Mari"><button type="button" class="pv-x" data-fl-x aria-label="Fechar">×</button>' +
+      '<h3 class="of-tit">Quer <em>falar comigo</em> antes?</h3><p class="meta">' + esc(p.nome) + " · " + brl(p.valor) + '</p>' +
+      '<div class="fl-ops"><label><input type="checkbox" name="nf"> Preciso de nota fiscal deste conteúdo</label><label><input type="checkbox" name="antes" checked> Desejo comprar, mas quero falar com você antes</label></div>' +
+      '<label class="fl-campo">Seu nome<input name="nome" value="' + esc(nomeSalvo()) + '"></label><label class="fl-campo">Recado (opcional)<textarea name="obs" rows="2"></textarea></label>' +
+      '<div class="fl-bts"><button type="button" class="pri" data-fl="w">Falar no WhatsApp</button><button type="button" data-fl="e">Enviar e-mail</button></div></div>';
+    document.body.appendChild(v);
+    function fechar(){ v.remove(); }
+    v.addEventListener("click", function(e){
+      if (e.target === v || e.target.closest("[data-fl-x]")) return fechar();
+      var b = e.target.closest("[data-fl]"); if (!b) return;
+      var q = function(n){ return v.querySelector('[name="' + n + '"]'); };
+      var linhas = ["Oi, Mari! Sou " + (q("nome").value.trim() || "da marca") + " (" + marcaLimpa(j.marca) + ").", "Tenho interesse no conteúdo extra: " + p.nome + " (" + brl(p.valor) + ")."];
+      if (q("antes").checked) linhas.push("Desejo comprar, mas quero falar com você antes.");
+      if (q("nf").checked) linhas.push("Preciso de nota fiscal deste conteúdo.");
+      if (q("obs").value.trim()) linhas.push(q("obs").value.trim());
+      var t = linhas.join("\n");
+      window.open(b.dataset.fl === "w" ? "https://wa.me/" + CONTATO_MARI.whats + "?text=" + encodeURIComponent(t)
+        : "mailto:" + CONTATO_MARI.email + "?subject=" + encodeURIComponent("Conteúdo extra · " + marcaLimpa(j.marca)) + "&body=" + encodeURIComponent(t), "_blank");
+      fechar();
+    });
   }
   // nome da marca sem campanha/mês ("SBP · Outubro" -> SBP)
   function marcaLimpa(m){ var t = String(m || "").split(/\s+[·|]\s+|\s+[-–]\s+/)[0]; return t.replace(/^(promo[çc][ãa]o|campanha|a[çc][ãa]o)\s+/i, "").trim() || String(m || ""); }
@@ -664,6 +690,7 @@
       guardaNome(nd); var dia = escolhaDia[j.id];
       return enviar(b, { acao: "data", data: dia }, { job: j.id, nome: nd }, e2, function(){ delete escolhaDia[j.id]; });
     }
+    if (b.dataset.falar){ var pf = ((j.extra || {}).pacotes || []).filter(function(x){ return x.id === b.dataset.falar; })[0]; if (pf) abrirFalar(j, pf); return true; }
     if (b.dataset.comprar){
       if (PREVIA) return true;
       b.disabled = true; b.textContent = "Gerando o Pix...";
