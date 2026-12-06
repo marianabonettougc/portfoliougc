@@ -254,7 +254,7 @@ Deno.serve(async (req) => {
     }
 
     // ---------- ações novas da página (v11) ----------
-    if (["comentar", "aprovar_parte", "data", "comprar", "paguei", "vi"].includes(acao)) {
+    if (["comentar", "aprovar_parte", "data", "comprar", "paguei", "vi", "falar"].includes(acao)) {
       const jobId = txt(corpo.job, 80);
       const { data: link } = await adm.from("aprovacao_links").select("job_id, marca, extra").eq("job_id", jobId).eq("portal_marca_id", m.id).eq("ativo", true).maybeSingle();
       if (!link) return resposta({ error: "Não encontrei este projeto na sua pasta." }, 404);
@@ -278,6 +278,12 @@ Deno.serve(async (req) => {
         const ult = (envs || []).slice(-1)[0];
         return ult && ult.id === Number(corpo.envio) ? ult : null;
       };
+      // conteúdo extra: quer NF ou falar antes de comprar (dez/2026); avisa no painel, celular e e-mail
+      if (acao === "falar") {
+        const msg = txt(corpo.texto, 1500);
+        await avisar(`📩 ${nome} (${quem}) quer falar sobre conteúdo extra`, msg || "Quer falar antes de comprar.", "f" + Date.now());
+        return resposta({ ok: true });
+      }
       if (acao === "comentar") {
         const env = await pegaEnvio(); if (!env) return resposta({ error: "A Mari já mandou uma versão nova. Atualize a página.", versaoNova: true }, 409);
         const texto = txt(corpo.texto, 2000), trecho = txt(corpo.trecho, 400), parte = txt(corpo.parte, 40);
