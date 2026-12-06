@@ -6,8 +6,11 @@
 // transcreve o texto de cada página. Depois o modelo de texto separa os campos
 // que a Skill usa (marca, produto, objetivo, público, formato, duração, falas
 // obrigatórias, proibições, menções) sem inventar nada.
-// Corpo JSON: { texto?: string, imagens?: dataURL[] (até 6), nome?: string }
-// Devolve: { texto, campos, paginas, cortado }
+// Corpo JSON: { texto?: string, imagens?: dataURL[] (até 6), nome?: string, url?: string }
+// Devolve: { texto, campos, paginas, cortado } (com url: também titulo e fonte;
+// se o link for um PDF, devolve { pdf: base64, nome } e o navegador lê com o pdf.js)
+// Links (dez/2026, pedido da Mari): Google Docs, Apresentações e Planilhas, arquivo
+// do Drive, Dropbox, PDF ou imagem direto e páginas comuns (Notion público, site).
 // Chave do Groq só no segredo GROQ_API_KEY. Só a dona do painel pode usar.
 // =========================================================
 import { createClient } from "jsr:@supabase/supabase-js@2";
@@ -120,6 +123,83 @@ function limparTextoBriefing(texto: unknown): string {
   return sem.join("\n").replace(/\n{3,}/g, "\n\n").trim();
 }
 
+// ----- briefing por link -----
+class ErroLink extends Error {}
+const decodificar = (t: string) => t.replace(/&nbsp;/g, " ").replace(/&amp;/g, "&").replace(/&lt;/g, "<").replace(/&gt;/g, ">")
+  .replace(/&quot;/g, '"').replace(/&#39;|&apos;/g, "'").replace(/&#(\d+);/g, (_, n) => String.fromCharCode(Number(n)))
+  .replace(/&#x([0-9a-f]+);/gi, (_, n) => String.fromCharCode(parseInt(n, 16)));
+function textoDoHtml(html: string) {
+  const titulo = decodificar((html.match(/<title[^>]*>([\s\S]*?)<\/title>/i)?.[1] || "").trim());
+  const desc = decodificar(html.match(/<meta[^>]+(?:property|name)=["'](?:og:)?description["'][^>]*content=["']([^"']*)/i)?.[1] || "");
+  let corpo = (html.match(/<body[\s\S]*<\/body>/i)?.[0] || html)
+    .replace(/<(script|style|noscript|svg|template|iframe)[\s\S]*?<\/\1>/gi, " ")
+    .replace(/<(br|\/p|\/div|\/li|\/h[1-6]|\/tr|\/section|\/article)[^>]*>/gi, "\n")
+    .replace(/<li[^>]*>/gi, "\n- ").replace(/<td[^>]*>/gi, " | ").replace(/<[^>]+>/g, " ");
+  corpo = decodificar(corpo).split("\n").map((l) => l.replace(/\s+/g, " ").trim()).filter(Boolean).join("\n");
+  return { titulo, texto: corpo.length > desc.length ? corpo : [desc, corpo].filter(Boolean).join("\n") };
+}
+function b64(bytes: Uint8Array) {
+  let s = ""; for (let i = 0; i < bytes.length; i += 0x8000) s += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+  return btoa(s);
+}
+// troca o link de visualização pelo link que entrega o conteúdo
+function linkDeLeitura(bruto: string) {
+  let u: URL;
+  try { u = new URL(bruto.trim()); } catch { throw new ErroLink("Esse link não parece válido. Copie o endereço inteiro (começa com https://)."); }
+  if (!/^https?:$/.test(u.protocol)) throw new ErroLink("Só consigo abrir links que começam com https://.");
+  const h = u.hostname.toLowerCase();
+  if (/^(localhost|127\.|10\.|192\.168\.|169\.254\.|0\.)|\.local$|\.internal$/.test(h) || /^172\.(1[6-9]|2\d|3[01])\./.test(h)) throw new ErroLink("Esse endereço não é público.");
+  const id = u.pathname.match(/\/d\/([\w-]{10,})/)?.[1] || u.searchParams.get("id") || "";
+  if (h === "docs.google.com") {
+    if (/^\/document\//.test(u.pathname) && id) return { url: `https://docs.google.com/document/d/${id}/export?format=txt`, fonte: "Google Docs", google: true };
+    if (/^\/presentation\//.test(u.pathname) && id) return { url: `https://docs.google.com/presentation/d/${id}/export/txt`, fonte: "Google Apresentações", google: true };
+    if (/^\/spreadsheets\//.test(u.pathname) && id) { const gid = (u.hash.match(/gid=(\d+)/) || u.search.match(/gid=(\d+)/))?.[1]; return { url: `https://docs.google.com/spreadsheets/d/${id}/export?format=csv${gid ? "&gid=" + gid : ""}`, fonte: "Google Planilhas", google: true }; }
+    if (/^\/forms\//.test(u.pathname)) throw new ErroLink("Esse é um link de formulário do Google. Mande o link do documento do briefing.");
+  }
+  if (h === "drive.google.com") {
+    if (/\/folders\//.test(u.pathname)) throw new ErroLink("Esse link é de uma pasta do Drive. Abra a pasta e copie o link do arquivo do briefing.");
+    if (id) return { url: `https://drive.usercontent.google.com/download?id=${id}&export=download&confirm=t`, fonte: "Google Drive", google: true };
+  }
+  if (/(^|\.)dropbox\.com$/.test(h)) { u.searchParams.set("dl", "1"); return { url: u.toString(), fonte: "Dropbox", google: false }; }
+  if (/(^|\.)wetransfer\.com$|we\.tl$/.test(h)) throw new ErroLink("Link do WeTransfer não abre direto. Baixe o arquivo e anexe aqui.");
+  return { url: u.toString(), fonte: h.replace(/^www\./, ""), google: false };
+}
+async function lerLink(bruto: string) {
+  const alvo = linkDeLeitura(bruto);
+  const ctl = new AbortController(); const t = setTimeout(() => ctl.abort(), 25000);
+  let r: Response;
+  try { r = await fetch(alvo.url, { redirect: "follow", signal: ctl.signal, headers: { "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/131 Safari/537.36", "Accept-Language": "pt-BR,pt;q=0.9" } }); }
+  catch { throw new ErroLink("O link não respondeu. Confira se ele abre no navegador."); }
+  finally { clearTimeout(t); }
+  const final = r.url || alvo.url, tipo = (r.headers.get("content-type") || "").toLowerCase();
+  const privado = /accounts\.google\.com|ServiceLogin|\/signin|\/login/i.test(final) || r.status === 401 || r.status === 403;
+  if (privado) throw new ErroLink(alvo.google ? "Esse arquivo do Google é privado. No Google, toque em Compartilhar e mude para \"Qualquer pessoa com o link\", depois tente de novo." : "Esse link pede login, então não consigo abrir. Baixe o briefing em PDF (ou tire print) e anexe aqui.");
+  if (r.status === 404) throw new ErroLink("Esse link não existe mais (erro 404). Confira com a marca.");
+  if (!r.ok) throw new ErroLink(`O site respondeu com erro ${r.status}. Baixe o briefing e anexe o arquivo.`);
+  const bytes = new Uint8Array(await r.arrayBuffer());
+  if (bytes.length > 15_000_000) throw new ErroLink("O arquivo desse link é grande demais (mais de 15 MB). Baixe e anexe aqui.");
+  const dec = (x: string) => { try { return decodeURIComponent(x); } catch { return x; } };
+  const nomeCab = dec((r.headers.get("content-disposition") || "").match(/filename\*?=(?:UTF-8'')?"?([^";]+)/i)?.[1] || "");
+  const nomeUrl = dec(new URL(final).pathname.split("/").pop() || "");
+  const nome = nomeCab || (/\.\w{2,4}$/.test(nomeUrl) ? nomeUrl : "") || alvo.fonte;
+  const comeco = new TextDecoder().decode(bytes.subarray(0, 5));
+  if (/pdf/.test(tipo) || comeco === "%PDF-") return { pdf: b64(bytes), nome: /\.pdf$/i.test(nome) ? nome : nome + ".pdf", fonte: alvo.fonte };
+  if (/^image\/(png|jpe?g|webp)/.test(tipo)) {
+    if (bytes.length > 3_800_000) throw new ErroLink("A imagem desse link é grande demais. Baixe e anexe aqui (o painel reduz sozinho).");
+    return { imagem: `data:${tipo.split(";")[0]};base64,${b64(bytes)}`, nome, fonte: alvo.fonte };
+  }
+  if (/officedocument|msword|opendocument/.test(tipo) || /\.(docx?|pptx?|xlsx?|odt)$/i.test(nome)) throw new ErroLink(`"${nome}" é um arquivo do Word/PowerPoint/Excel. Abra no Google Drive como Google Docs e mande esse link, ou salve em PDF e anexe.`);
+  const texto = new TextDecoder().decode(bytes);
+  if (/html/.test(tipo) || /^\s*<(!doctype|html)/i.test(texto)) {
+    const h = textoDoHtml(texto);
+    if (alvo.google && /drive\.usercontent|accounts\.google/.test(final + texto.slice(0, 3000)) && h.texto.length < 400) throw new ErroLink("O Google não liberou esse arquivo. Confira se está como \"Qualquer pessoa com o link\".");
+    if (h.texto.replace(/\s/g, "").length < 200) throw new ErroLink("Essa página monta o conteúdo só no navegador (Canva, Notion privado, Figma...) e eu não consigo ler por fora. Baixe o briefing em PDF ou tire print e anexe aqui.");
+    return { texto: h.texto, titulo: h.titulo, nome: h.titulo || nome, fonte: alvo.fonte };
+  }
+  const primeira = texto.split("\n").map((l) => l.trim()).find(Boolean) || "";
+  return { texto, titulo: alvo.google ? primeira.slice(0, 120) : "", nome: alvo.google ? (primeira.slice(0, 80) || alvo.fonte) : nome, fonte: alvo.fonte };
+}
+
 const lerJson = (t: string) => { try { return JSON.parse(t); } catch { const m = t.match(/\{[\s\S]*\}/); try { return m ? JSON.parse(m[0]) : {}; } catch { return {}; } } };
 
 async function separarCampos(chave: string, texto: string) {
@@ -158,7 +238,14 @@ Deno.serve(async (req) => {
     if (!chave) return resposta({ error: "Falta a chave do Groq no Supabase (GROQ_API_KEY)." }, 500);
 
     const c = await req.json().catch(() => ({}));
-    const imagens = (Array.isArray(c.imagens) ? c.imagens : []).map(String).filter((i: string) => /^data:image\/(png|jpe?g|webp);base64,/.test(i) && i.length < 4_000_000).slice(0, 6);
+    let doLink: any = null;
+    if (c.url) {
+      doLink = await lerLink(String(c.url));
+      if (doLink.pdf) return resposta({ pdf: doLink.pdf, nome: doLink.nome, fonte: doLink.fonte });
+      if (doLink.imagem) c.imagens = [doLink.imagem];
+      if (doLink.texto) c.texto = doLink.texto;
+    }
+    const imagens = (Array.isArray(c.imagens) ? c.imagens : []).map(String).filter((i: string) => /^data:image\/(png|jpe?g|webp);base64,/.test(i) && i.length < 5_300_000).slice(0, 6);
     let texto = limparTextoBriefing(c.texto || "");
     const paginas: string[] = [];
     for (let i = 0; i < imagens.length; i++) paginas.push(await lerPagina(chave, imagens[i], i + 1));
@@ -167,8 +254,9 @@ Deno.serve(async (req) => {
     // limite grátis do Groq: 8000 tokens por minuto, então o modelo lê no máximo uns 15 mil caracteres
     const cortado = texto.length > 15000;
     const campos = await separarCampos(chave, texto.slice(0, 15000));
-    return resposta({ texto: semTravessao(texto).slice(0, 30000), campos, paginas: paginas.length, cortado });
+    return resposta({ texto: semTravessao(texto).slice(0, 30000), campos, paginas: paginas.length, cortado, ...(doLink ? { titulo: doLink.titulo || "", nome: doLink.nome, fonte: doLink.fonte } : {}) });
   } catch (e) {
+    if (e instanceof ErroLink) return resposta({ error: e.message, link: true }, 422);
     if (e instanceof Limite) return resposta({ error: "O limite grátis da IA (Groq) encheu neste minuto. Espere 1 minuto e tente de novo.", limite: true }, 429);
     console.error(e);
     return resposta({ error: "Não consegui ler o briefing agora. Tente de novo em instantes." }, 502);
