@@ -7993,7 +7993,8 @@ const BRIEF_OBS = [["produto","Produto"],["objetivo","Objetivo"],["publico","Pú
 function obsCompletoMarca(j){
   const c = (j.briefingAnalise && j.briefingAnalise.campos) || {}, base = String(j.obsMarca||"").trim();
   const val = (v) => Array.isArray(v) ? v.filter(Boolean).map(x=>String(x).trim()).filter(Boolean) : (String(v||"").trim() ? [String(v).trim()] : []);
-  const partes = base ? [base] : [];
+  const itensBase = base.split(/,(?=\S)/).map(x=>x.trim()).filter(Boolean); // resumo antigo vinha como lista juntada por vírgula
+  const partes = !base ? [] : itensBase.length > 2 ? [`Resumo:\n${itensBase.map(x=>"• "+x).join("\n")}`] : [base];
   BRIEF_OBS.forEach(([k,rot])=>{ const v = val(c[k]); if(!v.length) return;
     partes.push(v.length===1 && v[0].length < 160 && !/\n/.test(v[0]) ? `${rot}: ${v[0]}` : `${rot}:\n${v.map(x=>"• "+x).join("\n")}`); });
   let t = partes.join("\n\n");
