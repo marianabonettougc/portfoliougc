@@ -482,7 +482,7 @@
   }
   // a página inteira do projeto na paleta da marca (cores que o painel manda em extra.paleta)
   function aplicarPaleta(j){
-    var st = document.body.style, p = j ? paletaDe(j) : null;
+    var st = document.documentElement.style, p = j ? paletaDe(j) : null;
     [["--c-pri", "principal"], ["--c-tit", "titulo"], ["--c-ace", "destaque"], ["--c-ace2", "destaque"], ["--c-fundo", "fundo"]].forEach(function(v){
       if (p && /^#[0-9a-f]{3,8}$/i.test(p[v[1]] || "")) st.setProperty(v[0], p[v[1]]); else st.removeProperty(v[0]);
     });
