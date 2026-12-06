@@ -16,10 +16,10 @@
   // O aplicativo só roda dentro do painel (cada página é uma aba). Aberto sozinho, volta para o painel.
   if (window.top === window.self) location.replace("../#dashboard");
 </script>
-<script src="../../js/banco.js?v=202612060230"></script>
-<script src="../../js/dialogos.js?v=202612060230"></script>
-<script src="../../js/metricool-ig.js?v=202612060230"></script>
-<script src="../../js/corretor.js?v=202612060230"></script>
+<script src="../../js/banco.js?v=202612061200"></script>
+<script src="../../js/dialogos.js?v=202612061200"></script>
+<script src="../../js/metricool-ig.js?v=202612061200"></script>
+<script src="../../js/corretor.js?v=202612061200"></script>
 <script>
   // Usa o mesmo banco e o mesmo login do painel (projeto Admin UGC)
   window.APP_CONFIG = { SUPABASE_URL: window.BANCO_URL, SUPABASE_ANON_KEY: window.BANCO_CHAVE };
@@ -1995,7 +1995,7 @@
   .jt-pg{display:inline-block;padding:4px 11px;border-radius:999px;font-size:13px;font-weight:600;white-space:nowrap;}
   .jt-pg.pago{background:#e4eee2;color:#3f6644;} .jt-pg.aberto{background:#f6ead9;color:#8e5d43;} .jt-pg.neutro{background:#ece6df;color:#7a6a5c;}
   .jt-prazo{white-space:nowrap;font-weight:600;} .jt-prazo small{display:block;font-size:12.5px;font-weight:500;color:#8a7262;}
-  .jt-prazo.atrasado,.jt-prazo.atrasado small{color:#c5533f;}
+  .jt-prazo.atrasado,.jt-prazo.atrasado small{color:#c5533f;} .jt-prazo.com-marca small{color:#8a634b;font-weight:600;}
   .jt-vazio{color:#b3a090;font-weight:500;}
   .jt tr.jt-atrasado{background:#fbeee9;} .jt tr.jt-atrasado:hover{background:#f8e5de;}
   .jt tr.jt-atrasado td:first-child{box-shadow:inset 4px 0 0 #c5533f;}
@@ -6168,16 +6168,28 @@ function abaInicialJob(j){
 function proximoPrazoDoJob(f){
   if(statusSemAtraso(f.status)) return null;
   const hoje = new Date().toISOString().slice(0,10), lista = [];
+  // dez/2026 (pedido da Mari): em aprovação quem está devendo é a marca, não ela.
+  // Prazo de enviar roteiro/conteúdo que ela já cumpriu sai da conta e o job mostra "Com a marca".
+  const jIdx = JOB_STATUS.indexOf(f.status);
+  const comMarca = jIdx===EI.aprRot || jIdx===EI.ent || jIdx===EI.aprCont;
   itensDoJobTodos(f).forEach(([i,t])=>{
     if(i.concluido) return;
-    if(i.prazoRoteiro && t!=="fotos") lista.push({data:i.prazoRoteiro, rotulo:"Roteiro"});
-    if(i.prazoConteudo && !i.semAprovacao) lista.push({data:i.prazoConteudo, rotulo:"Aprovação"});
+    const idx = Math.max(jIdx, t==="fotos" ? -1 : ROTEIRO_STATUS_OPTIONS.indexOf(statusDoItem(i, t)));
+    const roteiroEnviado = idx>=EI.aprRot;
+    const conteudoEnviado = idx===EI.ent || idx===EI.aprCont || idx>=EI.fim;
+    if(i.prazoRoteiro && t!=="fotos" && !roteiroEnviado) lista.push({data:i.prazoRoteiro, rotulo:"Roteiro"});
+    if(i.prazoConteudo && !i.semAprovacao && !conteudoEnviado) lista.push({data:i.prazoConteudo, rotulo:"Aprovação"});
     if(i.dataEntrega) lista.push({data:i.dataEntrega, rotulo:"Entrega"});
     if(i.prazoPostagem) lista.push({data:i.prazoPostagem, rotulo:"Postagem"});
   });
-  if(!lista.length) return null;
   lista.sort((a,b)=>a.data<b.data?-1:a.data>b.data?1:0);
   const x = lista[0];
+  if(comMarca){
+    // com a marca: nada fica vermelho; mostra o próximo prazo que ainda vale (postagem/entrega) ou só "Com a marca"
+    if(x && x.data>=hoje) return {...x, rotulo: x.rotulo+" · com a marca", atrasado:false, comMarca:true};
+    return {data:"", rotulo:"Aguardando a marca", atrasado:false, comMarca:true};
+  }
+  if(!x) return null;
   return {...x, atrasado: x.data < hoje};
 }
 // bolinha na aba quando tem algo pendente ou já preenchido
@@ -6654,7 +6666,7 @@ function JobModal({onClose, onSave, onAutosave, initial, state, updateState}){
             {f.tipoJob==="Permuta" ? <span className="job-resumo-info">Permuta</span> : (Number(f.valor)>0 && <span className="job-resumo-info">{fmtMoneyCur(f.valor, f.moeda)}</span>)}
             {seloNF(f)==="emitir" && <span className="job-resumo-info nf-selo emitir"><Icon name="receipt_long" size={14}/>Emitir NF</span>}
             {seloNF(f)==="ok" && <span className="job-resumo-info nf-selo ok"><Icon name="check" size={14}/>NF emitida</span>}
-            {(()=>{ const pz = proximoPrazoDoJob(f); return pz ? <span className={"job-resumo-info"+(pz.atrasado?" atrasado":"")}><Icon name="event" size={14}/>{pz.rotulo} {fmtDataBR(pz.data)}{pz.atrasado?" (atrasado)":""}</span> : null; })()}
+            {(()=>{ const pz = proximoPrazoDoJob(f); return pz ? <span className={"job-resumo-info"+(pz.atrasado?" atrasado":"")}><Icon name="event" size={14}/>{pz.rotulo} {pz.data ? fmtDataBR(pz.data) : ""}{pz.atrasado?" (atrasado)":""}</span> : null; })()}
             <label className="job-resumo-status" title="Status do job">
               <select value={f.status} onChange={async e=>{
                 const v = e.target.value;
@@ -7118,7 +7130,7 @@ function JobsTabela({list, colunasStatus, onEdit, setStatus, markPaid, duplicate
     status:(a,b)=>colunasStatus.indexOf(a.j.status)-colunasStatus.indexOf(b.j.status),
     qtd:(a,b)=>a.qtd-b.qtd, valor:(a,b)=>a.valor-b.valor,
     pagamento:(a,b)=>(a.pago?1:0)-(b.pago?1:0),
-    prazo:(a,b)=>String(a.pz?a.pz.data:"9999").localeCompare(String(b.pz?b.pz.data:"9999")),
+    prazo:(a,b)=>String((a.pz&&a.pz.data)||"9999").localeCompare(String((b.pz&&b.pz.data)||"9999")),
   }[ordem.k] || (()=>0);
   linhas.sort((a,b)=>cmp(a,b)*ordem.d);
   function ordenar(k){ const n = {k, d: ordem.k===k ? -ordem.d : 1}; setOrdem(n); try{ localStorage.setItem("jbOrdem", JSON.stringify(n)); }catch(e){} }
@@ -7148,7 +7160,7 @@ function JobsTabela({list, colunasStatus, onEdit, setStatus, markPaid, duplicate
                 <td data-r="Valor" className="jt-num" onClick={e=>{ if(j.tipoJob!=="Permuta"){ e.stopPropagation(); markPaid(j.id); } }} title={j.tipoJob==="Permuta"?"":(pago?"Toque para desmarcar pago":"Toque para marcar pago")}>
                   {j.tipoJob==="Permuta" ? <span className="jt-vazio">Permuta</span> : <><span className="jt-valor">{fmtMoneyCur(j.valor, j.moeda)}</span><span className={"jt-pg "+(pago?"pago":"aberto")}>{pago ? "Pago" : "A receber"}</span></>}
                 </td>
-                <td data-r="Prazo" className={atrasado?"jt-prazo atrasado":"jt-prazo"}>{pz ? <>{br(pz.data)}<small>{pz.rotulo}{atrasado?" · atrasado":""}</small></> : <span className="jt-vazio">sem prazo</span>}</td>
+                <td data-r="Prazo" className={atrasado?"jt-prazo atrasado":pz&&pz.comMarca?"jt-prazo com-marca":"jt-prazo"}>{pz ? <>{pz.data ? br(pz.data) : null}<small>{pz.rotulo}{atrasado?" · atrasado":""}</small></> : <span className="jt-vazio">sem prazo</span>}</td>
                 <td className="jt-acoes" onClick={e=>e.stopPropagation()}>
                   <button className="icon-btn" title="Duplicar" onClick={()=>duplicate(j)}><Icon name="content_copy" size={16}/></button>
                   <button className="icon-btn" title="Excluir" onClick={async()=>{ if(await painelDialogo.confirmar(`Excluir o job "${j.marca}"?`, {ok:"Excluir", perigo:true})) remove(j.id); }}><Icon name="delete" size={17}/></button>
