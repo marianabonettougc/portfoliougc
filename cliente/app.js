@@ -647,8 +647,9 @@
     aplicarPaleta(j);
     var nomeProj = j.produto || j.marca || "Seu projeto";
     // título só quando diz algo novo: sem produto, o nome da marca já está na logo do topo (pedido da Mari, 06/12/2026)
-    var temTitulo = !!(j.produto && marcaLimpa(j.produto).toLowerCase() !== marcaLimpa(j.marca || "").toLowerCase());
-    var sub = [j.marca && j.marca !== nomeProj ? j.marca : "", j.resumo].filter(Boolean).join(" · ");
+    // marca com vários projetos ("SBP · Outubro", "SBP · Novembro"): o nome do projeto sempre aparece (06/12/2026)
+    var temTitulo = !!(j.produto && String(j.produto).trim().toLowerCase() !== marcaLimpa(j.marca || "").toLowerCase());
+    var sub = [j.marca && nomeProj.toLowerCase().indexOf(String(j.marca).toLowerCase()) < 0 ? j.marca : "", j.resumo].filter(Boolean).join(" · ");
     var logos = logosDe(j);
     var h = '<header class="pg-topo"><div class="pg-topo-e">' + (logos.length ? '<img class="pg-logo" src="' + esc(logos[0]) + '" data-logos="' + esc(logos.slice(1).join(" ")) + '" alt="' + esc(j.marca || "") + '" referrerpolicy="no-referrer"><b class="pg-marca" hidden>' + esc(marcaLimpa(j.marca || dados.marca || "")) + "</b>" : '<b class="pg-marca">' + esc(marcaLimpa(j.marca || dados.marca || "")) + "</b>") + "</div>" +
       '<nav class="pg-abas" aria-label="Partes do projeto">' + (temBriefing(j) ? '<button type="button" data-aba="briefing"' + (aba === "briefing" ? ' class="on" aria-current="page"' : "") + ">Briefing</button>" : "") + '<button type="button" data-aba="roteiro"' + (aba === "roteiro" ? ' class="on" aria-current="page"' : "") + '>Roteiro</button><button type="button" data-aba="videos"' + (aba === "videos" ? ' class="on" aria-current="page"' : "") + ">Vídeos</button>" +
