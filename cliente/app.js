@@ -636,6 +636,8 @@
     document.body.classList.add("branco");
     aplicarPaleta(j);
     var nomeProj = j.produto || j.marca || "Seu projeto";
+    // título só quando diz algo novo: sem produto, o nome da marca já está na logo do topo (pedido da Mari, 06/12/2026)
+    var temTitulo = !!(j.produto && marcaLimpa(j.produto).toLowerCase() !== marcaLimpa(j.marca || "").toLowerCase());
     var sub = [j.marca && j.marca !== nomeProj ? j.marca : "", j.resumo].filter(Boolean).join(" · ");
     var logos = logosDe(j);
     var h = '<header class="pg-topo"><div class="pg-topo-e">' + (logos.length ? '<img class="pg-logo" src="' + esc(logos[0]) + '" data-logos="' + esc(logos.slice(1).join(" ")) + '" alt="' + esc(j.marca || "") + '" referrerpolicy="no-referrer"><b class="pg-marca" hidden>' + esc(marcaLimpa(j.marca || dados.marca || "")) + "</b>" : '<b class="pg-marca">' + esc(marcaLimpa(j.marca || dados.marca || "")) + "</b>") + "</div>" +
@@ -643,7 +645,7 @@
       (temMais ? '<button type="button" data-aba="mais"' + (aba === "mais" ? ' class="on" aria-current="page"' : "") + ">Mais conteúdos</button>" : "") + "</nav>" +
       '<div class="pg-topo-d"><button type="button" class="pg-voltar" data-voltar>‹ Projetos</button></div></header>';
     if (PREVIA) h += '<p class="pg-previa">Prévia: é assim que a marca vê. Os botões ficam desligados aqui.</p>';
-    h += '<div class="pg-titulo"><span class="pg-eyebrow">' + esc(nomeEtapa(j)) + (x.publi ? " · Publi" : " · UGC") + '</span><h1 class="pg-h1">' + esc(nomeProj) + "</h1>" + (sub ? '<p class="meta">' + esc(sub) + "</p>" : "") + "</div>";
+    h += '<div class="pg-titulo"><span class="pg-eyebrow">' + esc(nomeEtapa(j)) + (x.publi ? " · Publi" : " · UGC") + '</span>' + (temTitulo ? '<h1 class="pg-h1">' + esc(nomeProj) + "</h1>" : "") + (sub ? '<p class="meta">' + esc(sub) + "</p>" : "") + "</div>";
     h += aba === "briefing" ? abaBriefing(j) : aba === "roteiro" ? abaRoteiro(j) : aba === "mais" ? abaMais(j) : abaVideos(j);
     h += '<details class="pg-det pg-and"><summary>Andamento do projeto</summary>' + barraHtml(j, true) + (j.historico.length ? '<div class="hist">' + j.historico.slice().reverse().map(function(y){
       var oque = y.tipo === "data" ? "escolheu o dia " + dataBR(y.texto) : y.tipo === "comentario" ? "comentou o roteiro" + (y.parte ? " " + y.parte : "") : y.tipo === "sugestao" ? "sugeriu uma mudança no roteiro" + (y.parte ? " " + y.parte : "") : y.tipo === "resposta" ? "respondeu um comentário" : (FRASE[y.tipo] || y.tipo) + " · " + (y.de === "video" ? (y.titulo ? "vídeo " + y.titulo : "vídeo") : "roteiro" + (y.parte ? " " + y.parte : ""));
