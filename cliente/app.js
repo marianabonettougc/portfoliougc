@@ -208,7 +208,7 @@
     h += '<div style="display:flex;align-items:baseline;justify-content:space-between;gap:12px"><h2>Seus projetos</h2><span class="rot">Acompanhamento</span></div>';
     if (!jobs.length) h += '<p class="cartao">Ainda não há projetos na sua pasta. Assim que a Mari enviar um roteiro, ele aparece aqui.</p>';
     else {
-      var ord = jobs.slice().sort(function(a, b){ return (situacaoDoJob(a).cls === "enviado" ? 0 : 1) - (situacaoDoJob(b).cls === "enviado" ? 0 : 1); });
+      var ord = ordemMes(jobs);
       h += '<div class="lista">' + ord.map(function(j){
         var s = situacaoDoJob(j);
         return '<button type="button" class="job" data-job="' + esc(j.id) + '"><span class="info"><span class="nome">' + esc(j.produto || j.marca || "Projeto") + "</span>" +
@@ -323,6 +323,15 @@
       }).join("\n");
     });
     return r;
+  }
+  // projetos em ordem de mês (06/12/2026, pedido da Mari): "SBP · Outubro", "· Novembro", "· Dezembro"; virada do ano conta
+  var MESES_N = ["janeiro","fevereiro","marco","abril","maio","junho","julho","agosto","setembro","outubro","novembro","dezembro"];
+  function mesDoJob(j){ var t = String(j.produto || j.marca || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+    for (var i = 0; i < 12; i++) if (new RegExp("\\b" + MESES_N[i] + "\\b").test(t)) return i + 1; return 0; }
+  function ordemMes(jobs){
+    var ms = jobs.map(mesDoJob), virada = ms.some(function(m){ return m >= 10; }) && ms.some(function(m){ return m && m <= 3; });
+    var chave = function(j){ var m = mesDoJob(j); return m ? (virada && m <= 3 ? m + 12 : m) : 99; };
+    return jobs.map(function(j, i){ return [j, i]; }).sort(function(a, b){ return (chave(a[0]) - chave(b[0])) || (a[1] - b[1]); }).map(function(x){ return x[0]; });
   }
   function roteirosDe(texto){
     var L = String(texto || "").replace(/\r/g, "").split("\n"), blocos = [], cur = null;
@@ -460,6 +469,15 @@
   function chaveMarcaCli(j){ return marcaLimpa(j.marca || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]/g, ""); }
   function daMarca(j){ return (MARCAS || {})[chaveMarcaCli(j)] || null; }
   function paletaDe(j){ var p = (j.extra || {}).paleta, m = daMarca(j); if (!(p && (p.cores || []).length) && m) p = m.paleta; return p && (p.cores || []).length ? p : null; }
+  // briefing completo (06/12/2026): blocos "Rótulo: valor" ou "Rótulo:" + itens viram linhas com rótulo
+  function obsBriefing(t){
+    return '<div class="bf-info">' + String(t).split(/\n{2,}/).map(function(b){
+      var m = b.match(/^([^:\n]{2,40}):\s*([\s\S]*)$/);
+      if (!m) return "<p>" + linhasP(b) + "</p>";
+      var itens = m[2].split("\n").map(function(x){ return x.replace(/^\s*[•\-*]\s*/, "").trim(); }).filter(Boolean);
+      return '<div class="bf-lin"><b>' + esc(m[1]) + "</b>" + (itens.length > 1 ? "<ul>" + itens.map(function(i){ return "<li>" + esc(i) + "</li>"; }).join("") + "</ul>" : "<span>" + esc(itens[0] || "") + "</span>") + "</div>";
+    }).join("") + "</div>";
+  }
   function abaBriefing(j){
     var unico = function(a){ var v = {}; return (a || []).filter(function(t){ var k = String(t).toLowerCase().replace(/\s+/g, " ").trim(); if (!k || v[k]) return false; v[k] = 1; return true; }); };
     var x = j.extra || {}, r = x.refs || {}, ls = unico(r.links), pode = unico(r.pode), nao = unico(r.naoPode), pal = paletaDe(j), logos = logosDe(j);
@@ -467,7 +485,7 @@
     if (pal || logos.length) h += '<section class="bf-card"><span class="pg-eyebrow">Identidade da marca</span><div class="bf-marca">' +
       (logos.length ? '<img class="bf-logo" src="' + esc(logos[0]) + '" alt="' + esc(marcaLimpa(j.marca || "")) + '" referrerpolicy="no-referrer" onerror="this.remove()">' : "") +
       (pal ? '<div class="bf-pal">' + pal.cores.map(function(c){ return '<button type="button" class="bf-cor" data-copiar-cor="' + esc(c.hex) + '" title="Copiar ' + esc(c.hex) + '"><i style="background:' + esc(c.hex) + '"></i><b>' + esc(c.nome || "") + "</b><span>" + esc(c.hex.toUpperCase()) + "</span></button>"; }).join("") + "</div>" : "") + "</div></section>";
-    if (x.obs) h += '<section class="bf-card"><span class="pg-eyebrow">Observação do briefing</span><p>' + linhasP(x.obs) + "</p></section>";
+    if (x.obs) h += '<section class="bf-card"><span class="pg-eyebrow">Briefing da campanha</span>' + obsBriefing(x.obs) + "</section>";
     if (pode.length || nao.length) h += '<section class="bf-card"><span class="pg-eyebrow">Do\'s e don\'ts da campanha</span><div class="bf-dd">' +
       '<div class="faz"><h4>Do\'s · Pode falar</h4><ul>' + (pode.length ? pode.map(function(t){ return "<li>" + esc(t) + "</li>"; }).join("") : "<li>—</li>") + "</ul></div>" +
       '<div class="nao"><h4>Don\'ts · Não pode falar</h4><ul>' + (nao.length ? nao.map(function(t){ return "<li>" + esc(t) + "</li>"; }).join("") : "<li>—</li>") + "</ul></div></div></section>";
@@ -699,7 +717,7 @@
     var b = t.closest("button"); if (!b) return false;
     if (b.dataset.copiarCor){ try{ navigator.clipboard.writeText(b.dataset.copiarCor); b.querySelector("span").textContent = "Copiado"; setTimeout(function(){ b.querySelector("span").textContent = b.dataset.copiarCor.toUpperCase(); }, 1200); }catch(e){} return true; }
     if (b.dataset.aba){ abaAtual[j.id] = b.dataset.aba; telaJob(j, hashJob().e); return true; }
-    if (b.dataset.rqAbrir){ var k = j.id + ":rq"; abaAtual[k] = abaAtual[k] === b.dataset.rqAbrir ? "-" : b.dataset.rqAbrir; telaJob(j, 0); return true; }
+    if (b.dataset.rqAbrir){ var k = j.id + ":rq", sec = b.closest(".rq"); abaAtual[k] = (sec && sec.classList.contains("aberto")) ? "-" : b.dataset.rqAbrir; telaJob(j, 0); return true; }
     if (b.dataset.mes){ var m0 = abaAtual[j.id + ":mes"] || ((j.extra || {}).dataPostagem || new Date().toISOString()).slice(0, 7), d0 = new Date(Number(m0.slice(0, 4)), Number(m0.slice(5, 7)) - 1 + Number(b.dataset.mes), 1);
       abaAtual[j.id + ":mes"] = d0.getFullYear() + "-" + String(d0.getMonth() + 1).padStart(2, "0"); telaJob(j, hashJob().e); return true; }
     if (b.dataset.dia){ if (PREVIA) return true; escolhaDia[j.id] = b.dataset.dia; telaJob(j, hashJob().e); return true; }
