@@ -562,6 +562,7 @@
       if (q("nf").checked) linhas.push("Preciso de nota fiscal deste conteúdo.");
       if (q("obs").value.trim()) linhas.push(q("obs").value.trim());
       var t = linhas.join("\n");
+      chamar({ acao: "falar", job: j.id, nome: q("nome").value.trim() || "Marca", texto: t + "\n(por " + (b.dataset.fl === "w" ? "WhatsApp" : "e-mail") + ")" }).catch(function(){});
       window.open(b.dataset.fl === "w" ? "https://wa.me/" + CONTATO_MARI.whats + "?text=" + encodeURIComponent(t)
         : "mailto:" + CONTATO_MARI.email + "?subject=" + encodeURIComponent("Conteúdo extra · " + marcaLimpa(j.marca)) + "&body=" + encodeURIComponent(t), "_blank");
       fechar();
