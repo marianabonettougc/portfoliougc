@@ -16,10 +16,10 @@
   // O aplicativo só roda dentro do painel (cada página é uma aba). Aberto sozinho, volta para o painel.
   if (window.top === window.self) location.replace("../#dashboard");
 </script>
-<script src="../../js/banco.js?v=202612061510"></script>
-<script src="../../js/dialogos.js?v=202612061510"></script>
-<script src="../../js/metricool-ig.js?v=202612061510"></script>
-<script src="../../js/corretor.js?v=202612061510"></script>
+<script src="../../js/banco.js?v=202612061630"></script>
+<script src="../../js/dialogos.js?v=202612061630"></script>
+<script src="../../js/metricool-ig.js?v=202612061630"></script>
+<script src="../../js/corretor.js?v=202612061630"></script>
 <script>
   // Usa o mesmo banco e o mesmo login do painel (projeto Admin UGC)
   window.APP_CONFIG = { SUPABASE_URL: window.BANCO_URL, SUPABASE_ANON_KEY: window.BANCO_CHAVE };
@@ -2126,6 +2126,14 @@
     .jt-prazo{font-size:14px;} .jt-prazo small{font-size:12px;}
     .jt td[data-r]::before{font-size:10.5px!important;margin-bottom:2px!important;}
   }
+
+/* identidade da marca nos acessos (06/12/2026) */
+.apv-ident{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:8px}
+.apv-ident .db-logo{width:44px;height:44px}
+.apv-pal{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.apv-pal label{position:relative;cursor:pointer}
+.apv-pal input{position:absolute;inset:0;opacity:0;width:100%;height:100%;cursor:pointer}
+.apv-pal i{display:block;width:26px;height:26px;border-radius:8px;border:1px solid rgba(107,74,53,.18)}
 </style>
 </head>
 <body>
@@ -7737,7 +7745,46 @@ function AcessoModal({acesso, jobs, ligados, onClose, onSalvo, onJob}){
     </Modal>
   );
 }
-function AcessosMarcas({jobs, onJob}){
+/* IDENTIDADE DA MARCA (06/12/2026, pedido da Mari): subiu a logo, a paleta sai sozinha no navegador (sem IA, sem custo)
+   e vai para logosMarcas[marca].paleta; o extraDoJob manda logo + paleta para a Área do cliente (aba Briefing e cores da página). */
+function hexDe(r,g,b){ return "#"+[r,g,b].map(v=>Math.max(0,Math.min(255,Math.round(v))).toString(16).padStart(2,"0")).join("").toUpperCase(); }
+function misturar(hex, alvo, t){ const a = hex.match(/\w\w/g).map(x=>parseInt(x,16)), b = alvo.match(/\w\w/g).map(x=>parseInt(x,16)); return hexDe(...a.map((v,i)=>v+(b[i]-v)*t)); }
+function luzDe(hex){ const [r,g,b] = hex.match(/\w\w/g).map(x=>parseInt(x,16)/255); return .2126*r+.7152*g+.0722*b; }
+function paletaDaLogo(src){
+  return new Promise((ok,erro)=>{ const im = new Image(); im.crossOrigin = "anonymous";
+    im.onload = ()=>{ try{
+      const t = 64, c = document.createElement("canvas"); c.width = c.height = t; const x = c.getContext("2d"); x.drawImage(im,0,0,t,t);
+      const d = x.getImageData(0,0,t,t).data, cont = {};
+      for(let i=0;i<d.length;i+=4){ if(d[i+3]<200) continue; const r=d[i],g=d[i+1],b=d[i+2], mx=Math.max(r,g,b), mn=Math.min(r,g,b);
+        if(mx>235 && mn>225) continue; if(mx<25) continue; // branco e preto puros ficam de fora
+        const k = [r,g,b].map(v=>Math.round(v/24)*24).join(","); cont[k] = (cont[k]||0)+1 + (mx-mn)/80; }
+      const ord = Object.entries(cont).sort((a,b)=>b[1]-a[1]).map(([k])=>hexDe(...k.split(",").map(Number)));
+      const cores = []; ord.forEach(h=>{ if(cores.length<4 && cores.every(o=>{ const a=h.match(/\w\w/g).map(v=>parseInt(v,16)), b=o.match(/\w\w/g).map(v=>parseInt(v,16)); return Math.abs(a[0]-b[0])+Math.abs(a[1]-b[1])+Math.abs(a[2]-b[2])>90; })) cores.push(h); });
+      if(!cores.length) return erro(new Error("sem cor"));
+      const forte = cores[0];
+      const principal = luzDe(forte)>.45 ? misturar(forte,"#000000",.35) : forte;
+      ok({ principal, titulo: misturar(principal,"#000000",.25), destaque: forte, fundo: misturar(forte,"#ffffff",.93),
+        cores: [...cores.map((h,i)=>({hex:h, nome:"Cor "+(i+1)})), {hex:"#FFFFFF", nome:"Branco"}] });
+    }catch(e){ erro(e); } };
+    im.onerror = ()=>erro(new Error("imagem")); im.src = src; });
+}
+function IdentidadeMarca({marca, logos, onLogo}){
+  const info = infoLogo(marca, logos) || {}, pal = info.paleta;
+  async function trocar(novo){
+    if(!novo){ onLogo(marca, {logo:null, manual:false, paleta:null}); return; }
+    let paleta = null; try{ paleta = await paletaDaLogo(novo.logo); }catch(e){}
+    onLogo(marca, {...novo, paleta});
+  }
+  async function tirarDeNovo(){ if(!info.logo) return; try{ onLogo(marca, {paleta: await paletaDaLogo(info.logo)}); }catch(e){ painelDialogo.confirmar("Não consegui ler as cores dessa logo. Envie a logo como imagem (PNG ou JPG).", {ok:"Ok"}); } }
+  function mudarCor(i, hex){ const cores = pal.cores.map((c,j)=>j===i?{...c, hex:hex.toUpperCase()}:c); const novo = {...pal, cores}; if(i===0){ novo.destaque = hex; novo.principal = luzDe(hex)>.45 ? misturar(hex,"#000000",.35) : hex; novo.titulo = misturar(novo.principal,"#000000",.25); novo.fundo = misturar(hex,"#ffffff",.93); } onLogo(marca, {paleta:novo}); }
+  return <div className="apv-ident">
+    <DbLogo marca={marca} logos={logos} onTrocar={trocar}/>
+    {pal ? <div className="apv-pal">{pal.cores.map((c,i)=><label key={i} title={"Trocar "+c.hex}><input type="color" value={/^#[0-9a-f]{6}$/i.test(c.hex)?c.hex:"#ffffff"} onChange={e=>mudarCor(i, e.target.value)}/><i style={{background:c.hex}}/></label>)}
+        <button type="button" className="btn btn-ghost btn-sm" onClick={tirarDeNovo}>Tirar cores da logo</button></div>
+      : <span className="apv-linha">Toque na logo para enviar. A paleta sai sozinha.</span>}
+  </div>;
+}
+function AcessosMarcas({jobs, onJob, logos, onLogo}){
   const [lista,setLista] = useState(null);
   const [ligacoes,setLigacoes] = useState([]); // [{job_id, portal_marca_id}]
   const [editando,setEditando] = useState(null); // {} = novo, acesso = editar
@@ -7780,6 +7827,7 @@ function AcessosMarcas({jobs, onJob}){
               <div style={{flex:1, minWidth:0}}>
                 <div><b>{a.marca}</b> <span className="apv-selo" style={a.ativo?{background:"#e4eee2", color:"#4f7a54"}:{}}>{a.ativo?"Ligado":"Desligado"}</span></div>
                 <div className="apv-linha">{n} {n===1?"projeto":"projetos"} · {a.ultimo_acesso ? "entrou "+apvHa(a.ultimo_acesso) : "ainda não entrou"}</div>
+                {onLogo && <IdentidadeMarca marca={a.marca} logos={logos||{}} onLogo={onLogo}/>}
               </div>
               <div className="apv-botoes">
                 <button type="button" className="btn btn-ghost btn-sm" onClick={()=>copiarLink(a)}><Icon name={copiado===a.id?"check":"content_copy"} size={15}/>{copiado===a.id?"Link copiado":"Copiar link"}</button>
@@ -8608,7 +8656,7 @@ function PaginaAprovacoes({state, updateState}){
           <button type="button" className={aba==="acessos"?"on":""} onClick={()=>trocarAba("acessos")}>Acessos das marcas</button>
         </div>
       </div>
-      {aba==="acessos" && <AcessosMarcas jobs={state.jobs||[]} onJob={persistJob}/>}
+      {aba==="acessos" && <AcessosMarcas jobs={state.jobs||[]} onJob={persistJob} logos={state.logosMarcas||{}} onLogo={(marca, novo)=>updateState(st=>{ const k = chaveMarca(marca), b = chaveMarca(marcaBase(marca)), l = {...(st.logosMarcas||{})}; const v = {...(l[k]||l[b]||{}), ...novo, tentadoEm:Date.now(), v:3}; l[k] = v; if(b!==k) l[b] = v; return {...st, logosMarcas:l}; })}/>}
       {aba==="fila" && <ComprasPortal jobs={state.jobs||[]}/>}
       {aba==="fila" && <CentralAprovacoes jobs={state.jobs||[]} onAbrir={(j)=>setEditing(j)} onSalvar={persistJob}/>}
       {editing && <JobModal state={state} updateState={updateState} initial={(state.jobs||[]).find(j=>j.id===editing.id) || editing} onClose={()=>setEditing(null)} onSave={(job)=>{ persistJob(job); setEditing(null); }} onAutosave={persistJob}/>}
