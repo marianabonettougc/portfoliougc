@@ -192,9 +192,17 @@
     var jobs = dados.jobs || [];
     var cont = { esp: 0, prod: 0, ent: 0 };
     jobs.forEach(function(j){ var i = etapaIdx(j); if (situacaoDoJob(j).cls === "enviado") cont.esp++; else if (i === 6) cont.ent++; else if (i >= 0) cont.prod++; });
-    var h = '<div class="barra">' + topo + (PREVIA ? "" : '<button id="b-sair" type="button">Sair</button>') + "</div>";
+    // pasta na paleta e com a logo da marca (06/12/2026); fontes sempre as da Mari
+    carregarMarcas();
+    var ref = jobs[0] || { marca: dados.marca, extra: {} };
+    aplicarPaleta(ref);
+    var lg = logosDe(ref);
+    var h = '<div class="barra pz-topo">' + (lg.length ? '<img class="pg-logo pz-logo" src="' + esc(lg[0]) + '" data-logos="' + esc(lg.join("|")) + '" alt="' + esc(dados.marca || "") + '" referrerpolicy="no-referrer">' : "") +
+      '<span class="pz-com">com <b>Mari Bonetto</b> · UGC Creator</span>' + (PREVIA ? "" : '<button id="b-sair" type="button">Sair</button>') + "</div>";
     h += "<h1>Olá, <em>" + esc(dados.marca || "marca") + "</em></h1>";
-    h += '<p class="meta" style="margin:-8px 0 2px">Acompanhe por aqui o andamento dos seus conteúdos, aprovações e entregas.</p>';
+    var minha = jobs.filter(function(j){ return situacaoDoJob(j).cls === "enviado"; });
+    h += '<p class="meta" style="margin:-8px 0 2px">' + (minha.length ? "Você tem <b>" + minha.length + (minha.length > 1 ? " itens esperando" : " item esperando") + " a sua aprovação</b>. Toque no projeto para revisar." : "Por aqui você acompanha seus conteúdos, aprova roteiros e vídeos e baixa as entregas.") + "</p>";
+    h += '<ol class="pz-passos"><li><b>Briefing</b><span>o que combinamos</span></li><li><b>Roteiro</b><span>você aprova</span></li><li><b>Gravação e edição</b><span>comigo</span></li><li><b>Vídeo</b><span>você aprova e baixa em alta</span></li></ol>';
     if (PREVIA) h += '<p class="feito aj">Prévia: é assim que a marca vê a pasta dela. Os botões ficam desligados aqui.</p>';
     h += '<div class="num"><div><strong>' + cont.esp + '</strong><span>Para você aprovar</span></div><div><strong>' + cont.prod + '</strong><span>Em produção</span></div><div><strong>' + cont.ent + '</strong><span>Entregues</span></div></div>';
     h += '<div style="display:flex;align-items:baseline;justify-content:space-between;gap:12px"><h2>Seus projetos</h2><span class="rot">Acompanhamento</span></div>';
@@ -206,7 +214,8 @@
         return '<button type="button" class="job" data-job="' + esc(j.id) + '"><span class="info"><span class="nome">' + esc(j.produto || j.marca || "Projeto") + "</span>" +
           (j.resumo ? '<span class="meta">' + esc(j.resumo) + "</span>" : "") +
           (j.etapa_em ? '<span class="meta" style="font-size:11.5px">Atualizado em ' + quando(j.etapa_em) + "</span>" : "") +
-          '<span class="et-agora"><b>' + esc(nomeEtapa(j)) + "</b>" + barraHtml(j) + "</span>" + etapasHtml(j) + "</span>" +
+          '<span class="et-agora"><b>' + esc(nomeEtapa(j)) + "</b>" + barraHtml(j) + "</span>" + etapasHtml(j) +
+          '<span class="pz-prox' + (s.cls === "enviado" ? " sua" : "") + '">' + (s.cls === "enviado" ? "Sua vez: revisar e aprovar" : "Com a Mari: " + esc(nomeEtapa(j).toLowerCase())) + "</span></span>" +
           '<span class="seta" aria-hidden="true">›</span></button>';
       }).join("") + "</div>";
       // todas as aprovações, da mais nova para a mais antiga
@@ -223,6 +232,7 @@
     }
     h += '<p class="pe">Área exclusiva da sua marca. Não compartilhe o link e a senha fora da equipe.</p>';
     pagina.innerHTML = h;
+    var pl = pagina.querySelector(".pz-logo"); if (pl){ var ls = pl.getAttribute("data-logos").split("|"), k = 0; pl.onerror = function(){ k++; if (ls[k]) pl.src = ls[k]; else pl.remove(); }; }
   }
 
   // ---------- um projeto (dez/2026, v3: visual limpo na paleta da Mari) ----------
@@ -612,7 +622,7 @@
   function marcaLimpa(m){ var t = String(m || "").split(/\s+[·|]\s+|\s+[-–]\s+/)[0]; return t.replace(/^(promo[çc][ãa]o|campanha|a[çc][ãa]o)\s+/i, "").trim() || String(m || ""); }
   // logos para tentar: as que o painel mandou e, se faltar, o ícone do site da marca pelo nome
   function logosDe(j){
-    var x = j.extra || {}, m = daMarca(j), l = [].concat(m && m.logo ? [m.logo] : [], x.logo && !/google\.com\/s2/.test(x.logo) ? [x.logo] : [], x.logos || [], x.logo ? [x.logo] : []);
+    var x = j.extra || {}, m = daMarca(j), l = [].concat(/^data:image\//.test(x.logo || "") ? [x.logo] : [], m && m.logo ? [m.logo] : [], x.logo && !/google\.com\/s2/.test(x.logo) ? [x.logo] : [], x.logos || [], x.logo ? [x.logo] : []);
     var base = marcaLimpa(j.marca || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]/g, "");
     if (base.length > 1 && !/^teste/.test(base)) ["com.br", "com"].forEach(function(d){ l.push("https://www.google.com/s2/favicons?domain=" + base + "." + d + "&sz=256"); });
     var vistos = {}; return l.filter(function(u){ if (!u || vistos[u]) return false; vistos[u] = 1; return true; });
