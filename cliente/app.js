@@ -379,8 +379,8 @@
     else if (env.situacao === "ajustes") h += '<p class="rq-feito aj">Ajustes pedidos. A Mari vai mandar a nova versão aqui.</p>';
     if (r.info.length) h += '<dl class="rq-info">' + r.info.map(function(i){ return "<div><dt>" + esc(i.rot.charAt(0).toUpperCase() + i.rot.slice(1).toLowerCase()) + "</dt><dd>" + esc(i.txt) + "</dd></div>"; }).join("") + "</dl>";
     var base = r.secs.filter(function(s){ return /ideia|objetivo/i.test(s.rot) && s.txt; });
-    if (base.length || (j.extra && j.extra.obs)) h += '<div class="rq-base">' + base.map(function(s){ return '<div><span class="pg-eyebrow">' + esc(s.rot) + "</span><p>" + linhasP(s.txt) + "</p></div>"; }).join("") +
-      (j.extra && j.extra.obs ? '<div class="rq-obs"><span class="pg-eyebrow">Observação do briefing</span><p>' + linhasP(j.extra.obs) + "</p></div>" : "") + "</div>";
+    if (base.length) h += '<div class="rq-base">' + base.map(function(s){ return '<div><span class="pg-eyebrow">' + esc(s.rot) + "</span><p>" + linhasP(s.txt) + "</p></div>"; }).join("") + "</div>";
+    if (j.extra && j.extra.obs) h += caixaBriefing("obs:" + j.id, "Observação do briefing", "rq-obs", "<p>" + linhasP(j.extra.obs) + "</p>");
     if (r.intro.length) h += '<div class="rq-intro">' + r.intro.map(function(t){ return "<p>" + esc(t) + "</p>"; }).join("") + "</div>";
     var passo = 0;
     if (r.ganchos.length){
@@ -443,12 +443,17 @@
   function refsHtml(j){
     var r = (j.extra && j.extra.refs) || {}, ls = r.links || [], pode = r.pode || [], nao = r.naoPode || [];
     if (!ls.length && !pode.length && !nao.length) return "";
-    var h = '<section class="pg-bloco-v"><h3>Referências</h3>';
+    var h = "";
     var imgs = ls.filter(function(l){ return /\.(png|jpe?g|webp|gif)(\?|$)/i.test(l); }), links = ls.filter(function(l){ return imgs.indexOf(l) < 0; });
     if (imgs.length) h += '<div class="pg-imgs">' + imgs.map(function(l){ return '<a href="' + esc(l) + '" target="_blank" rel="noopener"><img src="' + esc(l) + '" alt="" loading="lazy"></a>'; }).join("") + "</div>";
     if (links.length) h += '<ul class="pg-links">' + links.map(function(l){ return '<li><a href="' + esc(l) + '" target="_blank" rel="noopener">' + esc(l.replace(/^https?:\/\/(www\.)?/, "").slice(0, 60)) + "</a></li>"; }).join("") + "</ul>";
     if (pode.length || nao.length) h += '<div class="pg-pode"><div><b>Pode falar</b><ul>' + pode.map(function(x){ return "<li>" + esc(x) + "</li>"; }).join("") + '</ul></div><div class="nao"><b>Não pode falar</b><ul>' + nao.map(function(x){ return "<li>" + esc(x) + "</li>"; }).join("") + "</ul></div></div>";
-    return h + "</section>";
+    return caixaBriefing("refs:" + j.id, "Referências do briefing", "pg-bloco-v", h);
+  }
+  // briefing da marca em caixa de abrir e fechar (pedido da Mari, 06/12/2026); começa fechada e lembra a escolha enquanto a página estiver aberta
+  var briefAberto = {};
+  function caixaBriefing(chave, titulo, classe, corpo){
+    return '<details class="pg-brief ' + classe + '" data-brief="' + esc(chave) + '"' + (briefAberto[chave] ? " open" : "") + '><summary><span class="pg-brief-t">' + esc(titulo) + '</span><span class="pg-brief-a" aria-hidden="true"></span></summary><div class="pg-brief-c">' + corpo + "</div></details>";
   }
   // calendário da postagem (só publi): dias ocupados riscados, passado desligado
   function calendarioHtml(j){
@@ -770,6 +775,9 @@
     aprovado: ["Confirmar aprovação", "Ao confirmar, a aprovação fica registrada com seu nome, data e hora.", "Confirmar aprovação"],
     ajustes: ["Pedir ajustes", "Diga o que precisa mudar: o trecho e como deve ficar.", "Enviar pedido de ajustes"]
   };
+  pagina.addEventListener("toggle", function(ev){
+    var d = ev.target; if (d && d.dataset && d.dataset.brief) briefAberto[d.dataset.brief] = d.open;
+  }, true);
   pagina.addEventListener("click", function(ev){
     if (cliqueNovo(ev)) return;
     var b = ev.target.closest("button"); if (!b) return;
