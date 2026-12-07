@@ -25,8 +25,22 @@
   // campos do roteiro (todos editáveis)
   const INFO = [["produto", "Produto"], ["entrega", "Entrega"], ["formato", "Formato"], ["duracao", "Duração"], ["onde", "Onde vai rodar"], ["funil", "Tipo de funil"], ["tipo", "Tipo de UGC"]];
   const TEXTOS = [["ideia", "Ideia do vídeo"], ["noset", "No set"], ["lettering", "Lettering (texto na tela)"], ["tempo", "Tempo"], ["confirmar", "Pra confirmar com a marca"], ["pode", "Do's (pode / precisa falar), um por linha"], ["naoPode", "Don'ts (não pode falar), um por linha"]];
+  const COMUNS = ["titulo", "produto", "entrega", "formato", "pode", "naoPode"];
+  const INFO_COMUM = INFO.filter(([c]) => COMUNS.includes(c)), INFO_BLOCO = INFO.filter(([c]) => !COMUNS.includes(c));
+  const blocoVazio = (nome) => ({ nome: nome || "", duracao: "", onde: "", funil: "", tipo: "", ideia: "", noset: "", lettering: "", tempo: "", confirmar: "",
+    ganchos: [{ fala: "", imagem: "" }, { fala: "", imagem: "" }], cenas: [{ nome: "", audio: "", imagem: "", lettering: "", ref: "" }] });
+  // roteiro antigo (campos soltos) vira um bloco só
+  function garantirBlocos(k) {
+    if (!Array.isArray(k.blocos) || !k.blocos.length) {
+      const b = blocoVazio("");
+      Object.keys(b).forEach((c) => { if (c !== "nome" && k[c] != null) { b[c] = k[c]; delete k[c]; } });
+      k.blocos = [b];
+    }
+    if (!(k.sel >= 0 && k.sel < k.blocos.length)) k.sel = 0;
+    return k.blocos[k.sel];
+  }
   const novo = () => ({ marca: "", job_id: "", logo: "", paleta: null, pesquisa: null, briefing: "", briefing_campos: null, doc_tab: "",
-    campos: { titulo: "", formato: "Vertical 9:16", duracao: "Até 60 s", ganchos: [{ fala: "", imagem: "" }, { fala: "", imagem: "" }], cenas: [{ nome: "Problema", audio: "", imagem: "", lettering: "", ref: "" }] } });
+    campos: { titulo: "", formato: "Vertical 9:16", sel: 0, blocos: [Object.assign(blocoVazio(""), { duracao: "Até 60 s", cenas: [{ nome: "Problema", audio: "", imagem: "", lettering: "", ref: "" }] })] } });
 
   const st = { lista: [], envios: [], eventos: [], jobs: [], finalizados: false, abertos: {}, ed: null, carregado: false };
 
@@ -84,14 +98,22 @@
     const d = (app && app.data) || {};
     st.jobs = (d.jobs || []).filter((j) => !/cancelad|declin/i.test(j.status || "")).map((j) => ({ id: j.id, marca: j.marca || "", status: j.status || "", produto: j.produto || "" }));
     st.logos = d.logosMarcas || {};
-    const ids = [...new Set(st.lista.map((r) => r.job_id).filter(Boolean))];
-    if (ids.length) {
-      const [{ data: envs }, { data: evs }] = await Promise.all([
-        banco().from("aprovacao_envios").select("id, job_id, versao, situacao, enviado_em").eq("tipo", "roteiro").in("job_id", ids),
-        banco().from("aprovacao_eventos").select("envio_id, job_id, tipo, criado_em").in("job_id", ids),
-      ]);
-      st.envios = envs || []; st.eventos = evs || [];
-    } else { st.envios = []; st.eventos = []; }
+    // todos os roteiros que já foram para a Área do cliente (Doc ou painel) entram na lista
+    const [{ data: links }, { data: envs }, { data: evs }] = await Promise.all([
+      banco().from("aprovacao_links").select("job_id, marca, produto, extra"),
+      banco().from("aprovacao_envios").select("id, job_id, versao, titulo, situacao, enviado_em").eq("tipo", "roteiro").order("enviado_em", { ascending: true }),
+      banco().from("aprovacao_eventos").select("envio_id, job_id, tipo, criado_em"),
+    ]);
+    st.envios = envs || []; st.eventos = evs || [];
+    const comLinha = new Set(st.lista.map((r) => r.job_id).filter(Boolean));
+    const ultimo = {};
+    st.envios.forEach((e) => { ultimo[e.job_id] = e; });
+    Object.values(ultimo).filter((e) => !comLinha.has(e.job_id)).forEach((e) => {
+      const l = (links || []).find((x) => x.job_id === e.job_id) || {}, ex = l.extra || {};
+      const j = st.jobs.find((x) => x.id === e.job_id);
+      st.lista.push({ id: null, importado: true, marca: l.marca || (j && j.marca) || "Sem marca", job_id: e.job_id, envio_id: e.id,
+        logo: ex.logo || "", paleta: ex.paleta || null, campos: { titulo: l.produto || e.titulo || "" }, atualizado_em: e.enviado_em });
+    });
     st.carregado = true;
     return true;
   }
@@ -131,9 +153,9 @@
         <td>${com ? `<span class="rm-pend">💬 ${com} comentário${com > 1 ? "s" : ""}</span>` : ""}${sug ? `<span class="rm-pend">✏️ ${sug} sugest${sug > 1 ? "ões" : "ão"}</span>` : ""}${!com && !sug ? "–" : ""}</td></tr>`;
       if (st.abertos[k]) h += rs.map((r) => {
         const s = situacao(r), p = PIL[s.sit] || PIL.enviado;
-        return `<tr class="rm-sub"><td style="padding-left:48px">${esc((r.campos && r.campos.titulo) || (r.campos && r.campos.produto) || "Roteiro")}</td><td></td><td><span class="rm-pil ${p[1]}">${p[0]}</span></td>
+        return `<tr class="rm-sub"><td style="padding-left:48px">${esc((r.campos && r.campos.titulo) || (r.campos && r.campos.produto) || "Roteiro")}${r.importado ? ` <small style="color:var(--suave)">· enviado antes</small>` : ""}</td><td></td><td><span class="rm-pil ${p[1]}">${p[0]}</span></td>
           <td>${s.abriu ? `👀 ${s.abriu}x · ${dataHora(s.ultAbriu)}` : "Ainda não abriu"}</td>
-          <td><div class="rm-acoes"><button class="btn" data-abrir="${r.id}">Abrir</button><button class="btn" data-copiar>Copiar link da marca</button><button class="btn" data-dup="${r.id}">Duplicar</button></div></td></tr>`;
+          <td><div class="rm-acoes"><button class="btn" data-abrir="${st.lista.indexOf(r)}">Abrir</button><button class="btn" data-copiar>Copiar link da marca</button><button class="btn" data-dup="${st.lista.indexOf(r)}">Duplicar</button></div></td></tr>`;
       }).join("");
       return h;
     }).join("");
@@ -146,10 +168,23 @@
     raiz.querySelector("[data-novo]").onclick = () => abrirEditor(novo());
     raiz.querySelector("[data-fin]").onclick = () => { st.finalizados = !st.finalizados; pintarLista(); };
     $$("tr.rm-marca", raiz).forEach((tr) => tr.onclick = () => { st.abertos[tr.dataset.marca] = !st.abertos[tr.dataset.marca]; pintarLista(); });
-    $$("[data-abrir]", raiz).forEach((b) => b.onclick = () => abrirEditor(JSON.parse(JSON.stringify(st.lista.find((r) => r.id === b.dataset.abrir)))));
+    $$("[data-abrir]", raiz).forEach((b) => b.onclick = () => abrirLinha(st.lista[+b.dataset.abrir]));
     $$("[data-copiar]", raiz).forEach((b) => b.onclick = async () => { try { await navigator.clipboard.writeText(LINK_CLIENTE); toast("Link da Área do cliente copiado."); } catch (e) { toast(LINK_CLIENTE); } });
-    $$("[data-dup]", raiz).forEach((b) => b.onclick = () => { const r = JSON.parse(JSON.stringify(st.lista.find((x) => x.id === b.dataset.dup))); delete r.id; r.envio_id = null; r.doc_tab = ""; r.campos.titulo = (r.campos.titulo || "Roteiro") + " (cópia)"; abrirEditor(r); });
+    $$("[data-dup]", raiz).forEach((b) => b.onclick = async () => { const r = await linhaCompleta(st.lista[+b.dataset.dup]); delete r.id; r.envio_id = null; r.doc_tab = ""; r.campos.titulo = (r.campos.titulo || "Roteiro") + " (cópia)"; abrirEditor(r); });
   }
+
+  // linha da lista pronta para o editor (roteiro antigo: lê o texto enviado e separa os campos)
+  async function linhaCompleta(r0) {
+    const r = JSON.parse(JSON.stringify(r0));
+    if (r.importado) {
+      const { data } = await banco().from("aprovacao_envios").select("conteudo").eq("id", r.envio_id).maybeSingle();
+      const titulo = r.campos.titulo;
+      r.campos = camposDoTexto((data && data.conteudo) || ""); r.campos.titulo = titulo;
+      delete r.importado;
+    }
+    return r;
+  }
+  async function abrirLinha(r0) { try { abrirEditor(await linhaCompleta(r0)); } catch (e) { toast(e.message, true); } }
 
   // ---------- paleta a partir da logo (navegador) ----------
   function hex(r, g, b) { return "#" + [r, g, b].map((v) => Math.max(0, Math.min(255, Math.round(v))).toString(16).padStart(2, "0")).join(""); }
@@ -236,7 +271,7 @@
   const juntar = (v) => Array.isArray(v) ? v.filter(Boolean).join("\n") : String(v || "");
   // preenche o roteiro com o que o briefing trouxe (só campo vazio; listas são somadas sem repetir)
   function aplicarBriefing(r, c) {
-    const k = r.campos, por = (campo, val) => { if (val && !String(k[campo] || "").trim()) k[campo] = juntar(val); };
+    const k = r.campos, b0 = garantirBlocos(k), por = (campo, val) => { const o = COMUNS.includes(campo) ? k : b0; if (val && !String(o[campo] || "").trim()) o[campo] = juntar(val); };
     por("produto", c.produto); por("formato", c.formato); por("duracao", c.duracao); por("entrega", c.prazos);
     por("ideia", c.resumo || c.objetivo); por("noset", c.cenas);
     const soma = (campo, val) => { const ja = String(k[campo] || "").split("\n").map((x) => x.trim()).filter(Boolean); juntar(val).split("\n").map((x) => x.trim()).filter(Boolean).forEach((x) => { if (!ja.includes(x)) ja.push(x); }); k[campo] = ja.join("\n"); };
@@ -247,35 +282,97 @@
 
   // ---------- texto no formato do Doc (o /cliente/ lê esse formato) ----------
   function textoRoteiro(r) {
-    const k = r.campos, L = ["ROTEIRO", "CREATOR: Mari Bonetto · @mari.bonetto", "MARCA: " + r.marca];
-    INFO.forEach(([c, rot]) => { if (String(k[c] || "").trim()) L.push(rot.toUpperCase() + ": " + k[c].trim()); });
+    const k = r.campos; garantirBlocos(k);
+    const L = ["ROTEIRO", "CREATOR: Mari Bonetto · @mari.bonetto", "MARCA: " + r.marca];
+    INFO_COMUM.forEach(([c, rot]) => { if (String(k[c] || "").trim()) L.push(rot.toUpperCase() + ": " + k[c].trim()); });
     L.push("");
-    const sec = (rot, v) => { if (String(v || "").trim()) L.push(rot, String(v).trim(), ""); };
-    sec("IDEIA DO VÍDEO", k.ideia); sec("NO SET", k.noset);
-    (k.ganchos || []).filter((g) => g.fala.trim()).forEach((g, i) => { L.push(`Gancho ${i + 1}: "${g.fala.trim().replace(/^"|"$/g, "")}"`); if (g.imagem.trim()) L.push(g.imagem.trim()); L.push(""); });
-    (k.cenas || []).filter((c) => (c.audio + c.imagem).trim()).forEach((c, i) => {
-      L.push(`Cena ${i + 1}${c.nome.trim() ? " · " + c.nome.trim() : ""}`);
-      if (c.audio.trim()) L.push("Fala: " + c.audio.trim().replace(/\n+/g, " "));
-      if (c.imagem.trim()) L.push("Imagem: " + c.imagem.trim().replace(/\n+/g, " "));
-      if (c.lettering.trim()) L.push("Lettering: " + c.lettering.trim().replace(/\n+/g, " "));
-      if (c.ref.trim()) L.push("Referência: " + c.ref.trim().replace(/\n+/g, " "));
-      L.push("");
+    const varios = k.blocos.length > 1;
+    k.blocos.forEach((b, bi) => {
+      if (varios) L.push(`ROTEIRO ${String(bi + 1).padStart(2, "0")}${b.nome.trim() ? " · " + b.nome.trim().toUpperCase() : ""}`);
+      INFO_BLOCO.forEach(([c, rot]) => { if (String(b[c] || "").trim()) L.push(rot.toUpperCase() + ": " + b[c].trim()); });
+      const sec = (rot, v) => { if (String(v || "").trim()) L.push(rot, String(v).trim(), ""); };
+      sec("IDEIA DO VÍDEO", b.ideia); sec("NO SET", b.noset);
+      (b.ganchos || []).filter((g) => (g.fala || "").trim()).forEach((g, i) => { L.push(`Gancho ${i + 1}: "${g.fala.trim().replace(/^["“]|["”]$/g, "")}"`); if ((g.imagem || "").trim()) L.push(g.imagem.trim()); L.push(""); });
+      (b.cenas || []).filter((c) => ((c.audio || "") + (c.imagem || "")).trim()).forEach((c, i) => {
+        L.push(`Cena ${i + 1}${(c.nome || "").trim() ? " · " + c.nome.trim() : ""}`);
+        if ((c.audio || "").trim()) L.push("Fala: " + c.audio.trim().replace(/\n+/g, " "));
+        if ((c.imagem || "").trim()) L.push("Imagem: " + c.imagem.trim().replace(/\n+/g, " "));
+        if ((c.lettering || "").trim()) L.push("Lettering: " + c.lettering.trim().replace(/\n+/g, " "));
+        if ((c.ref || "").trim()) L.push("Referência: " + c.ref.trim().replace(/\n+/g, " "));
+        L.push("");
+      });
+      sec("LETTERING", b.lettering); sec("TEMPO", b.tempo); sec("PRA CONFIRMAR COM A MARCA", b.confirmar);
     });
-    sec("LETTERING", k.lettering); sec("TEMPO", k.tempo); sec("PRA CONFIRMAR COM A MARCA", k.confirmar);
     return semTrav(L.join("\n")).trim();
+  }
+
+  // ---------- roteiro já enviado (Doc / Área do cliente) vira campos editáveis ----------
+  const R_INFO = /^(creator|marca|produto|entrega|formato|dura[cç][aã]o|onde vai rodar|tipo de funil|tipo de ugc)\s*[:\-]\s*(.+)$/i;
+  const R_SEC = /^(ideia do v[ií]deo|no set|lettering|tempo|pra confirmar com a marca|para confirmar com a marca)\s*(?::\s*(.*))?$/i;
+  const R_GANCHO = /^[\s☐□✅•*\-]*(?:gancho|op[cç][aã]o)\s*(\d+)\s*[:.)\-·–]*\s*(.*)$/i;
+  const R_CENA = /^(cena|etapa|parte|bloco|story|stories|tela|take)\s*(\d+)\s*(?:[·:\-–|]\s*(.*))?$/i;
+  const R_CAMPO = /^(fala|voz|[aá]udio|imagem|cena|texto na tela|lettering|refer[eê]ncia|ref)\s*[:\-]\s*(.*)$/i;
+  const R_PULA = /^(roteiro\s*[|·\-]\s*v[ií]deo.*|status da aprova[cç][aã]o.*|como revisar.*|ganchos?\s*[·\-–:]\s*escolha.*|roteiro|roteiro\s*[·\-–|]\s*depois.*|\d+\.\s*(?:selecione|marque)\b.*|escolha|[aá]udio.*|imagem.*|refer[eê]ncia.*|o que eu falo|o que aparece|descrever toda .*)$/i;
+  const MAPA_INFO = { produto: "produto", entrega: "entrega", formato: "formato", "duracao": "duracao", "onde vai rodar": "onde", "tipo de funil": "funil", "tipo de ugc": "tipo" };
+  const MAPA_SEC = { "ideia do video": "ideia", "no set": "noset", lettering: "lettering", tempo: "tempo", "pra confirmar com a marca": "confirmar", "para confirmar com a marca": "confirmar" };
+  const tira = (t) => String(t || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
+  const semAsp = (t) => String(t || "").trim().replace(/^["“]+|["”]+$/g, "").trim();
+  function camposDoTexto(texto) {
+    const k = { titulo: "", produto: "", entrega: "", formato: "", pode: "", naoPode: "", sel: 0, blocos: [] };
+    let b = null, g = null, c = null, sec = null, modo = "";
+    const novoBloco = (nome) => { b = blocoVazio(nome); b.ganchos = []; b.cenas = []; k.blocos.push(b); g = c = sec = null; modo = ""; };
+    const poe = (o, campo, t) => { o[campo] = o[campo] ? o[campo] + "\n" + t : t; };
+    String(texto || "").replace(/\r/g, "").split("\n").forEach((l) => {
+      const t = l.replace(/\t/g, " ").trim(); let m;
+      if (!t || /^[-_=]{5,}$/.test(t) || (/☐|_{6,}/.test(t) && /aprovado|revis[aã]o|ajustes/i.test(t))) return;
+      if ((m = t.match(/^roteiro\s*0*(\d+)\s*(?:[·:\-–|]\s*(.*))?$/i))) { novoBloco(m[2] || ""); return; }
+      if (R_PULA.test(t) && !R_CAMPO.test(t)) return;
+      if ((m = t.match(R_INFO)) && !c) {
+        const ch = MAPA_INFO[tira(m[1])]; if (!ch) return;
+        if (["produto", "entrega", "formato"].includes(ch)) k[ch] = k[ch] || m[2].trim();
+        else { if (!b) novoBloco(""); b[ch] = m[2].trim(); }
+        return;
+      }
+      if (!b) novoBloco("");
+      if ((m = t.match(R_GANCHO))) { g = { fala: semAsp(m[2]), imagem: "" }; b.ganchos.push(g); c = null; sec = null; modo = "gancho"; return; }
+      if ((m = t.match(R_CENA)) && t.length < 90) {
+        const ja = b.cenas.find((x) => x._n === m[2]);
+        if (!m[3] && ja) { c = ja; modo = "img"; return; }
+        c = { _n: m[2], nome: (m[3] || "").trim(), audio: "", imagem: "", lettering: "", ref: "" }; b.cenas.push(c); g = null; sec = null; modo = "fala"; return;
+      }
+      if ((m = t.match(R_CAMPO)) && m[2] && c) {
+        const kk = tira(m[1]);
+        const campo = /fala|voz|audio/.test(kk) ? "audio" : /texto|lettering/.test(kk) ? "lettering" : /^ref/.test(kk) ? "ref" : "imagem";
+        poe(c, campo, campo === "audio" ? semAsp(m[2]) : m[2].trim()); modo = campo === "audio" ? "fala" : "img"; return;
+      }
+      if ((m = t.match(R_SEC)) && t.length < 60) { sec = MAPA_SEC[tira(m[1])]; c = null; g = null; modo = "sec"; if (m[2]) poe(b, sec, m[2].trim()); return; }
+      if (modo === "gancho" && g) { if (!g.fala) g.fala = semAsp(t); else poe(g, "imagem", t); return; }
+      if (c && (modo === "fala" || modo === "img")) {
+        if (/^["“]/.test(t) || modo === "fala") poe(c, "audio", semAsp(t));
+        else if (!c.imagem) c.imagem = t;
+        else if (t.length < 60) poe(c, "ref", t);
+        else poe(c, "imagem", t);
+        return;
+      }
+      if (modo === "sec" && sec) { poe(b, sec, t); return; }
+    });
+    k.blocos.forEach((x) => { x.cenas.forEach((y) => delete y._n); if (!x.ganchos.length) x.ganchos = [{ fala: "", imagem: "" }]; if (!x.cenas.length) x.cenas = [{ nome: "", audio: "", imagem: "", lettering: "", ref: "" }]; });
+    if (!k.blocos.length) k.blocos = [blocoVazio("")];
+    return k;
   }
 
   // ---------- editor ----------
   function abrirEditor(r) {
     st.ed = r;
-    r.campos = Object.assign(novo().campos, r.campos || {});
+    r.campos = Object.assign({ titulo: "", formato: "" }, r.campos || {});
+    garantirBlocos(r.campos);
     pintarEditor();
     window.scrollTo({ top: 0, behavior: "smooth" });
   }
   function inp(id, rot, val, tipo = "text") { return `<label>${esc(rot)}<input type="${tipo}" data-c="${id}" value="${esc(val || "")}"></label>`; }
   function area(id, rot, val, h) { return `<label>${esc(rot)}<textarea data-c="${id}" ${h ? `style="min-height:${h}px"` : ""}>${esc(val || "")}</textarea></label>`; }
   function pintarEditor() {
-    const r = st.ed, k = r.campos, raiz = $("#aba-roteirosmarca"), p = r.paleta;
+    const r = st.ed, k = r.campos, raiz = $("#aba-roteirosmarca"), p = r.paleta, b = garantirBlocos(k);
     const jobs = st.jobs.filter((j) => !/finalizado · pago/i.test(j.status));
     const an = r.pesquisa && r.pesquisa.analise;
     const lista = (t, v) => (v && v.length ? `<b>${esc(t)}</b><ul>${v.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>` : "");
@@ -311,19 +408,22 @@
       </section>
 
       <section class="rm-bloco"><h3>4. <em>Roteiro</em></h3><p class="rm-ajuda">Tudo editável. É assim que a marca vê no link (tabela Cena | Áudio | Lettering | Referência).</p>
-        <div class="rm-grade">${INFO.map(([c, rot]) => inp(c, rot, k[c])).join("")}</div>
-        <div class="rm-grade" style="margin-top:10px">${area("ideia", "Ideia do vídeo", k.ideia, 90)}${area("noset", "No set", k.noset, 90)}</div>
+        <div class="rm-grade">${INFO_COMUM.map(([c, rot]) => inp(c, rot, k[c])).join("")}</div>
+        <div class="rm-linha" style="margin:14px 0 8px">${k.blocos.map((x, i) => `<button class="btn${i === k.sel ? " principal" : ""}" data-bloco="${i}">Roteiro ${String(i + 1).padStart(2, "0")}${x.nome ? " · " + esc(x.nome) : ""}</button>`).join("")}
+          <button class="btn" data-maisb>+ Roteiro (ex.: Stories)</button>${k.blocos.length > 1 ? `<button class="btn" data-tirab title="Tirar este roteiro">Tirar este</button>` : ""}</div>
+        <div class="rm-grade">${k.blocos.length > 1 ? `<label>Nome deste roteiro<input type="text" data-b="nome" value="${esc(b.nome)}" placeholder="Ex.: Reels"></label>` : ""}${INFO_BLOCO.map(([c, rot]) => `<label>${esc(rot)}<input type="text" data-b="${c}" value="${esc(b[c] || "")}"></label>`).join("")}</div>
+        <div class="rm-grade" style="margin-top:10px">${["ideia", "noset"].map((c) => `<label>${c === "ideia" ? "Ideia do vídeo" : "No set"}<textarea data-b="${c}" style="min-height:90px">${esc(b[c] || "")}</textarea></label>`).join("")}</div>
         <h4 style="margin:16px 0 6px;font-size:13px">Ganchos (a marca escolhe um)</h4>
         <table class="rm-cenas"><thead><tr><th style="width:60px">#</th><th>Áudio (o que eu falo)</th><th>Imagem (o que aparece)</th><th style="width:40px"></th></tr></thead><tbody>
-          ${k.ganchos.map((g, i) => `<tr><td data-r="#">Gancho ${i + 1}</td><td data-r="Áudio"><textarea data-g="${i}" data-f="fala">${esc(g.fala)}</textarea></td><td data-r="Imagem"><textarea data-g="${i}" data-f="imagem">${esc(g.imagem)}</textarea></td><td><button class="btn" data-tirag="${i}" title="Tirar">×</button></td></tr>`).join("")}
+          ${b.ganchos.map((g, i) => `<tr><td data-r="#">Gancho ${i + 1}</td><td data-r="Áudio"><textarea data-g="${i}" data-f="fala">${esc(g.fala)}</textarea></td><td data-r="Imagem"><textarea data-g="${i}" data-f="imagem">${esc(g.imagem)}</textarea></td><td><button class="btn" data-tirag="${i}" title="Tirar">×</button></td></tr>`).join("")}
         </tbody></table><button class="btn" data-maisg style="margin-top:6px">+ Gancho</button>
         <h4 style="margin:16px 0 6px;font-size:13px">Cenas (depois do gancho)</h4>
         <table class="rm-cenas"><thead><tr><th style="width:120px">Cena</th><th>Áudio</th><th>Imagem</th><th>Lettering</th><th style="width:130px">Referência</th><th style="width:70px"></th></tr></thead><tbody>
-          ${k.cenas.map((c, i) => `<tr><td data-r="Cena"><b>Cena ${i + 1}</b><input type="text" data-s="${i}" data-f="nome" value="${esc(c.nome)}" placeholder="Ex.: Problema"></td>
+          ${b.cenas.map((c, i) => `<tr><td data-r="Cena"><b>Cena ${i + 1}</b><input type="text" data-s="${i}" data-f="nome" value="${esc(c.nome)}" placeholder="Ex.: Problema"></td>
             ${["audio", "imagem", "lettering", "ref"].map((f) => `<td data-r="${{ audio: "Áudio", imagem: "Imagem", lettering: "Lettering", ref: "Referência" }[f]}"><textarea data-s="${i}" data-f="${f}">${esc(c[f])}</textarea></td>`).join("")}
             <td><div style="display:grid;gap:4px"><button class="btn" data-sobe="${i}" title="Subir">↑</button><button class="btn" data-tiras="${i}" title="Tirar">×</button></div></td></tr>`).join("")}
         </tbody></table><button class="btn" data-maiss style="margin-top:6px">+ Cena</button>
-        <div class="rm-grade" style="margin-top:14px">${TEXTOS.slice(2).map(([c, rot]) => area(c, rot, k[c])).join("")}</div>
+        <div class="rm-grade" style="margin-top:14px">${TEXTOS.slice(2, 5).map(([c, rot]) => `<label>${esc(rot)}<textarea data-b="${c}">${esc(b[c] || "")}</textarea></label>`).join("")}${TEXTOS.slice(5).map(([c, rot]) => area(c, rot, k[c])).join("")}</div>
       </section>
 
       <div class="rm-barra"><small>${r.job_id ? "" : "Escolha o job para mandar ao link do cliente."}</small>
@@ -337,8 +437,10 @@
   function lerCampos(raiz) {
     const r = st.ed, k = r.campos;
     $$("[data-c]", raiz).forEach((e) => { if (e.dataset.c === "marca") r.marca = e.value.trim(); else if (e.dataset.c === "briefing") r.briefing = e.value; else k[e.dataset.c] = e.value; });
-    $$("[data-g]", raiz).forEach((e) => { k.ganchos[+e.dataset.g][e.dataset.f] = e.value; });
-    $$("[data-s]", raiz).forEach((e) => { k.cenas[+e.dataset.s][e.dataset.f] = e.value; });
+    const b = garantirBlocos(k);
+    $$("[data-b]", raiz).forEach((e) => { b[e.dataset.b] = e.value; });
+    $$("[data-g]", raiz).forEach((e) => { b.ganchos[+e.dataset.g][e.dataset.f] = e.value; });
+    $$("[data-s]", raiz).forEach((e) => { b.cenas[+e.dataset.s][e.dataset.f] = e.value; });
     const j = $("[data-job]", raiz); r.job_id = j ? j.value : r.job_id;
     $$("[data-pal]", raiz).forEach((e) => { if (r.paleta) r.paleta[e.dataset.pal] = e.value; });
   }
@@ -348,11 +450,16 @@
     raiz.querySelector("[data-voltar]").onclick = async () => { await carregar(); pintarLista(); };
     raiz.querySelector("[data-job]").onchange = (e) => { const j = st.jobs.find((x) => x.id === e.target.value); lerCampos(raiz); if (j && !st.ed.marca) st.ed.marca = j.marca.split(/\s+[·|]\s+/)[0]; if (j && j.produto && !st.ed.campos.produto) st.ed.campos.produto = j.produto; pintarEditor(); };
     raiz.querySelector("[data-logo]").onchange = async (e) => { const f = e.target.files[0]; if (!f) return; try { lerCampos(raiz); const x = await lerLogo(f); st.ed.logo = x.logo; st.ed.paleta = x.paleta; pintarEditor(); toast("Paleta tirada da logo. Ajuste as cores se quiser."); } catch (err) { toast(err.message, true); } };
-    raiz.querySelector("[data-maisg]").onclick = () => { lerCampos(raiz); st.ed.campos.ganchos.push({ fala: "", imagem: "" }); pintarEditor(); };
-    raiz.querySelector("[data-maiss]").onclick = () => { lerCampos(raiz); st.ed.campos.cenas.push({ nome: "", audio: "", imagem: "", lettering: "", ref: "" }); pintarEditor(); };
-    $$("[data-tirag]", raiz).forEach((b) => b.onclick = () => { lerCampos(raiz); st.ed.campos.ganchos.splice(+b.dataset.tirag, 1); pintarEditor(); });
-    $$("[data-tiras]", raiz).forEach((b) => b.onclick = () => { lerCampos(raiz); st.ed.campos.cenas.splice(+b.dataset.tiras, 1); pintarEditor(); });
-    $$("[data-sobe]", raiz).forEach((b) => b.onclick = () => { const i = +b.dataset.sobe; if (!i) return; lerCampos(raiz); const c = st.ed.campos.cenas; [c[i - 1], c[i]] = [c[i], c[i - 1]]; pintarEditor(); });
+    const bl = () => garantirBlocos(st.ed.campos);
+    $$("[data-bloco]", raiz).forEach((x) => x.onclick = () => { lerCampos(raiz); st.ed.campos.sel = +x.dataset.bloco; pintarEditor(); });
+    raiz.querySelector("[data-maisb]").onclick = () => { lerCampos(raiz); const k = st.ed.campos; k.blocos.push(blocoVazio(k.blocos.length === 1 ? "Stories" : "")); if (k.blocos.length === 2 && !k.blocos[0].nome) k.blocos[0].nome = "Reels"; k.sel = k.blocos.length - 1; pintarEditor(); };
+    const tb = raiz.querySelector("[data-tirab]");
+    if (tb) tb.onclick = async () => { const ok = window.painelDialogo ? await window.painelDialogo.confirmar("Tirar este roteiro (cenas e ganchos dele)?", { ok: "Tirar", perigo: true }) : true; if (!ok) return; lerCampos(raiz); const k = st.ed.campos; k.blocos.splice(k.sel, 1); k.sel = 0; pintarEditor(); };
+    raiz.querySelector("[data-maisg]").onclick = () => { lerCampos(raiz); bl().ganchos.push({ fala: "", imagem: "" }); pintarEditor(); };
+    raiz.querySelector("[data-maiss]").onclick = () => { lerCampos(raiz); bl().cenas.push({ nome: "", audio: "", imagem: "", lettering: "", ref: "" }); pintarEditor(); };
+    $$("[data-tirag]", raiz).forEach((b) => b.onclick = () => { lerCampos(raiz); bl().ganchos.splice(+b.dataset.tirag, 1); pintarEditor(); });
+    $$("[data-tiras]", raiz).forEach((b) => b.onclick = () => { lerCampos(raiz); bl().cenas.splice(+b.dataset.tiras, 1); pintarEditor(); });
+    $$("[data-sobe]", raiz).forEach((b) => b.onclick = () => { const i = +b.dataset.sobe; if (!i) return; lerCampos(raiz); const c = bl().cenas; [c[i - 1], c[i]] = [c[i], c[i - 1]]; pintarEditor(); });
     const pesquisar = (body) => async () => { lerCampos(raiz);
       try { const d = await invocar("pesquisa-marca", body); st.ed.pesquisa = d; st.ed._semApify = false; if (d.aviso) toast(d.aviso, true); pintarEditor(); await salvar(true); }
       catch (e) { if (/^SEM_APIFY:/.test(e.message)) { st.ed._semApify = true; pintarEditor(); toast(e.message.slice(10), true); } else throw e; } };
