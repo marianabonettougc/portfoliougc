@@ -16,10 +16,10 @@
   // O aplicativo só roda dentro do painel (cada página é uma aba). Aberto sozinho, volta para o painel.
   if (window.top === window.self) location.replace("../#dashboard");
 </script>
-<script src="../../js/banco.js?v=202612071410"></script>
-<script src="../../js/dialogos.js?v=202612071410"></script>
-<script src="../../js/metricool-ig.js?v=202612071410"></script>
-<script src="../../js/corretor.js?v=202612071410"></script>
+<script src="../../js/banco.js?v=202612071430"></script>
+<script src="../../js/dialogos.js?v=202612071430"></script>
+<script src="../../js/metricool-ig.js?v=202612071430"></script>
+<script src="../../js/corretor.js?v=202612071430"></script>
 <script>
   // Usa o mesmo banco e o mesmo login do painel (projeto Admin UGC)
   window.APP_CONFIG = { SUPABASE_URL: window.BANCO_URL, SUPABASE_ANON_KEY: window.BANCO_CHAVE };
@@ -8011,13 +8011,15 @@ function extraDoJob(j, jobs, logos){
   const paleta = (info && info.paleta && (info.paleta.cores||[]).length) ? info.paleta : null;
   return { logo, logos: cands.slice(0,4), paleta, publi: j.categoria==="Publi", legenda: String(j.legendaMarca||""), obs: obsCompletoMarca(j),
     refs: {links: linhasDe(r.links), pode: linhasDe(r.pode), naoPode: linhasDe(r.naoPode)}, ocupados,
-    pacotes: (j.pacotesMarca||[]).filter(p=>p.nome && Number(p.valor)>0).map(p=>({id:p.id, nome:p.nome, descricao:p.descricao||"", valor:Number(p.valor), link:p.link||""})) };
+    pacotes: (j.pacotesMarca||[]).filter(p=>p.nome && Number(p.valor)>0).map(p=>({id:p.id, nome:p.nome, descricao:p.descricao||"", valor:Number(p.valor), link:p.link||""})),
+    capas: capasParaMarca(j) };
 }
 async function gravarExtraPortal(jobId, extra){
   const { data } = await supabaseClient.from("aprovacao_links").select("extra").eq("job_id", jobId).maybeSingle();
   const ant = (data && data.extra) || {};
   // o dia escolhido pela marca fica (quem grava é a página dela)
-  await supabaseClient.from("aprovacao_links").update({extra:{...extra, dataPostagem:ant.dataPostagem||"", dataPor:ant.dataPor||"", dataEm:ant.dataEm||""}}).eq("job_id", jobId);
+  await supabaseClient.from("aprovacao_links").update({extra:{...extra, dataPostagem:ant.dataPostagem||"", dataPor:ant.dataPor||"", dataEm:ant.dataEm||"",
+    capaEscolhida:ant.capaEscolhida||"", capaPor:ant.capaPor||"", capaEm:ant.capaEm||""}}).eq("job_id", jobId); // a capa escolhida pela marca também fica
 }
 // Análise do briefing (dez/2026, pedido da Mari): ela cola ou anexa e a IA separa; os campos manuais saíram
 const BRIEF_BLOCOS = [
@@ -8177,6 +8179,82 @@ function LegendaPubliJob({f, setF}){
       </label>
       <textarea style={{width:"100%", minHeight:110}} value={v} placeholder="Escreva ou cole a legenda do post, com as hashtags e a marcação da marca" onChange={e=>setF(p=>({...p, legendaMarca:e.target.value}))}/>
       {v && <small className="muted" style={{fontSize:12}}>{v.length} caracteres · {(v.match(/#[\wÀ-ÿ]+/g)||[]).length} hashtags</small>}
+    </div>
+  );
+}
+// Fotos de capa (dez/2026, pedido da Mari): em Publi ela escolhe quantas opções manda (1 a 6) e a marca escolhe uma na aba Vídeos.
+// Foto vai para a pasta do cliente no Drive (aberta para quem tem o link); sem Google ligado, vai reduzida dentro do job.
+const capaUrl = (o) => o.driveId ? "https://drive.google.com/thumbnail?id="+encodeURIComponent(o.driveId)+"&sz=w900" : (o.url||"");
+function capasParaMarca(j){
+  const c = j.capas || {}; if(j.categoria!=="Publi") return [];
+  return (c.opcoes||[]).slice(0, c.qtd||0).filter(o=>o && (o.driveId||o.url)).map((o,i)=>({id:o.id, nome:"Opção "+(i+1), url:capaUrl(o), baixar:o.driveId?"https://drive.google.com/uc?export=download&id="+encodeURIComponent(o.driveId):""}));
+}
+function reduzirCapa(arq, lado, q){
+  return new Promise((ok, erro)=>{
+    const u = URL.createObjectURL(arq), im = new Image();
+    im.onload = ()=>{ const e = Math.min(1, lado/Math.max(im.width, im.height)), c = document.createElement("canvas"); c.width = Math.round(im.width*e); c.height = Math.round(im.height*e);
+      c.getContext("2d").drawImage(im, 0, 0, c.width, c.height); URL.revokeObjectURL(u); c.toBlob(b=>b?ok(b):erro(new Error("Não consegui ler a foto.")), "image/jpeg", q); };
+    im.onerror = ()=>{ URL.revokeObjectURL(u); erro(new Error("Essa foto não abriu. Use JPG ou PNG.")); };
+    im.src = u;
+  });
+}
+const blobParaDataUrl = (b) => new Promise(ok=>{ const r = new FileReader(); r.onload = ()=>ok(r.result); r.readAsDataURL(b); });
+function CapasPubliJob({f, setF}){
+  const c = f.capas || {}, qtd = c.qtd || 0, opcoes = c.opcoes || [];
+  const [subindo, setSubindo] = useState(null), [erro, setErro] = useState(""), [escolha, setEscolha] = useState(null);
+  const inp = useRef(null), alvo = useRef(0);
+  useEffect(()=>{ if(!f.id) return; const ler = ()=>supabaseClient.from("aprovacao_links").select("extra").eq("job_id", f.id).maybeSingle().then(({data})=>{ const x = data && data.extra; setEscolha(x && x.capaEscolhida ? x : null); }); ler(); const t = setInterval(()=>{ if(document.visibilityState==="visible") ler(); }, 30000); return ()=>clearInterval(t); },[f.id]);
+  const setC = (fn) => setF(p=>{ const a = p.capas || {}; return {...p, capas:{...a, ...fn(a)}}; });
+  async function escolher(ev){
+    const arq = ev.target.files && ev.target.files[0]; ev.target.value = ""; if(!arq) return;
+    const i = alvo.current; setErro(""); setSubindo(i);
+    try{
+      const G = googleDoPainel(); let nova;
+      if(G && await G.ligado().catch(()=>false)){
+        const b = await reduzirCapa(arq, 2160, 0.92), pasta = await G.pasta(await clienteDoDrive(f));
+        const up = await G.enviarAlta(new File([b], "capa.jpg", {type:"image/jpeg"}), pasta.id, (marcaBase(f.marca)||f.marca||"Capa")+" - capa opção "+(i+1)+".jpg");
+        await G.liberar(up.id);
+        nova = {id:uid(), driveId:up.id, nome:arq.name};
+      } else {
+        const b = await reduzirCapa(arq, 900, 0.82);
+        nova = {id:uid(), url:await blobParaDataUrl(b), nome:arq.name};
+      }
+      const velha = opcoes[i];
+      setC(a=>{ const l = [...(a.opcoes||[])]; l[i] = nova; return {opcoes:l}; });
+      if(velha && velha.driveId){ const G = googleDoPainel(); if(G && G.lixeira) G.lixeira(velha.driveId).catch(()=>{}); }
+    }catch(e){ setErro((e && e.message) || "Não consegui subir a foto. Tente de novo."); }
+    setSubindo(null);
+  }
+  function tirar(i){ const velha = opcoes[i]; setC(a=>{ const l = [...(a.opcoes||[])]; l[i] = null; return {opcoes:l}; }); if(velha && velha.driveId){ const G = googleDoPainel(); if(G && G.lixeira) G.lixeira(velha.driveId).catch(()=>{}); } }
+  const escolhidaIdx = escolha ? opcoes.slice(0, qtd).findIndex(o=>o && o.id===escolha.capaEscolhida) : -1;
+  return (
+    <div className="field" style={{marginTop:6}}>
+      <label>Foto de capa <span className="dica" title="A marca vê as opções na aba Vídeos da página dela e escolhe uma.">ⓘ</span></label>
+      <div style={{display:"flex", alignItems:"center", gap:6, flexWrap:"wrap", fontSize:13}}>
+        <span style={{color:"var(--graphite-soft)"}}>Quantas opções vou mandar?</span>
+        {[0,1,2,3,4,5,6].map(n=><button key={n} type="button" className={"btn btn-sm "+(qtd===n?"btn-primary":"btn-ghost")} style={{minWidth:36}} onClick={()=>setC(()=>({qtd:n}))}>{n===0?"Nenhuma":n}</button>)}
+      </div>
+      {qtd>0 && <div style={{display:"grid", gridTemplateColumns:"repeat(auto-fill, minmax(110px, 1fr))", gap:10, marginTop:10}}>
+        {Array.from({length:qtd}, (_,i)=>{ const o = opcoes[i], esc = escolhidaIdx===i; return (
+          <div key={i} style={{display:"flex", flexDirection:"column", gap:6}}>
+            <button type="button" disabled={subindo!==null} onClick={()=>{ alvo.current = i; inp.current && inp.current.click(); }}
+              style={{aspectRatio:"9/16", borderRadius:12, overflow:"hidden", padding:0, cursor:"pointer", position:"relative", background:o?"#000":"#f6efe6",
+                border:esc?"3px solid #4f7a54":o?"1px solid rgba(107,74,53,.16)":"1.5px dashed rgba(107,74,53,.35)", display:"flex", alignItems:"center", justifyContent:"center", color:"var(--graphite-soft)", fontSize:12.5}}>
+              {o ? <img src={capaUrl(o)} alt={"Opção "+(i+1)} style={{width:"100%", height:"100%", objectFit:"cover"}}/>
+                 : subindo===i ? "Subindo..." : <span style={{display:"flex", flexDirection:"column", alignItems:"center", gap:4}}><Icon name="add_photo_alternate" size={22}/>Escolher foto</span>}
+              {esc && <span style={{position:"absolute", top:6, left:6, background:"#4f7a54", color:"#fff", fontSize:11, fontWeight:600, borderRadius:999, padding:"2px 8px"}}>Escolhida</span>}
+              {o && subindo===i && <span style={{position:"absolute", inset:0, background:"rgba(0,0,0,.5)", color:"#fff", display:"flex", alignItems:"center", justifyContent:"center"}}>Subindo...</span>}
+            </button>
+            <div style={{display:"flex", alignItems:"center", justifyContent:"space-between", fontSize:12}}>
+              <b>Opção {i+1}</b>
+              {o && <button type="button" className="btn btn-ghost btn-sm" style={{padding:"2px 8px"}} onClick={()=>tirar(i)}>Tirar</button>}
+            </div>
+          </div>); })}
+      </div>}
+      <input ref={inp} type="file" accept="image/*" hidden onChange={escolher}/>
+      {erro && <div className="apv-erro">{erro}</div>}
+      {escolhidaIdx>=0 && <div style={{background:"#e4eee2", color:"#4f7a54", borderRadius:10, padding:"8px 12px", fontSize:13, marginTop:8}}>A marca escolheu a <b>Opção {escolhidaIdx+1}</b>{escolha.capaPor?` (${escolha.capaPor})`:""}.</div>}
+      {qtd>0 && <small className="muted" style={{fontSize:12}}>{opcoes.slice(0,qtd).filter(Boolean).length} de {qtd} fotos prontas. A marca só vê as que você já subiu.</small>}
     </div>
   );
 }
@@ -8431,6 +8509,7 @@ function AprovacaoVideoJob({f, setF}){
         {sugestoes.length>0 && <div style={{display:"flex", gap:6, flexWrap:"wrap"}}>{sugestoes.slice(0,8).map(n=><button key={n} type="button" className="btn btn-ghost btn-sm" onClick={()=>setTitulo(n)}>{n}</button>)}</div>}
         <Field label="Comentário para a marca (opcional; dá para mudar depois)"><textarea rows="3" value={obs} onChange={e=>setObs(e.target.value)} placeholder="Ex.: fiz algumas alterações nas cenas finais..."/></Field>
         {f.categoria==="Publi" && <LegendaPubliJob f={f} setF={setF}/>}
+        {f.categoria==="Publi" && <CapasPubliJob f={f} setF={setF}/>}
       </div>
       <input ref={inp} type="file" accept="video/*,.mov,.mp4" hidden onChange={escolher}/>
       <input ref={inpAlta} type="file" accept="video/*,.mov,.mp4" hidden onChange={escolherAlta}/>

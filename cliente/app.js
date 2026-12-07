@@ -516,6 +516,21 @@
       if (p && /^#[0-9a-f]{3,8}$/i.test(p[v[1]] || "")) st.setProperty(v[0], p[v[1]]); else st.removeProperty(v[0]);
     });
   }
+  // fotos de capa (dez/2026): a Mari manda opções e a marca escolhe uma
+  var escolhaCapa = {};
+  function capasHtml(j){
+    var x = j.extra || {}, cs = x.capas || [], sel = escolhaCapa[j.id] || x.capaEscolhida || "";
+    var h = '<section class="pg-bloco-v pg-capas"><h3>Foto de capa</h3><p class="meta">' + (cs.length > 1 ? "Toque na opção que você prefere para a capa do post." : "Esta é a capa do post.") + '</p><div class="pg-capas-g">';
+    h += cs.map(function(o, i){
+      var es = o.id === sel;
+      return '<button type="button" class="pg-capa' + (es ? " sel" : "") + '" data-capa="' + esc(o.id) + '"' + (cs.length < 2 ? " disabled" : "") + '><img src="' + esc(o.url) + '" alt="' + esc(o.nome || "Opção " + (i + 1)) + '" loading="lazy"><span>' + esc(o.nome || "Opção " + (i + 1)) + (o.id === x.capaEscolhida ? " · escolhida" : "") + "</span></button>";
+    }).join("") + "</div>";
+    if (cs.length > 1){
+      if (escolhaCapa[j.id] && escolhaCapa[j.id] !== x.capaEscolhida) h += '<div class="pg-form" data-form-capa>' + campoNome("n-capa") + '<p class="erro" data-erro hidden></p><button type="button" class="pri" data-confirmar-capa>Confirmar esta capa</button></div>';
+      else if (x.capaEscolhida) h += '<p class="pg-ok">Capa escolhida' + (x.capaPor ? " por " + esc(x.capaPor) : "") + ". Para trocar, toque em outra opção.</p>";
+    }
+    return h + "</section>";
+  }
   // calendário da postagem (só publi): dias ocupados riscados, passado desligado
   function calendarioHtml(j){
     var x = j.extra || {}, hoje = new Date(); hoje.setHours(0, 0, 0, 0);
@@ -563,6 +578,7 @@
       h += '<section class="pg-bloco-v"><h3>Data da postagem</h3><p class="meta">Os dias em verde estão livres na agenda da Mari.</p>' + calendarioHtml(j) + "</section>";
       if (x.legenda) h += '<section class="pg-bloco-v"><h3>Legenda</h3><p class="meta">Vai no post do meu perfil.</p><div class="pg-leg-tx">' + esc(x.legenda) + '</div><button type="button" data-copiar-leg>Copiar legenda</button></section>';
       h += "</div>";
+      if ((x.capas || []).length) h += capasHtml(j);
     }
     return h;
   }
@@ -732,6 +748,13 @@
     if (b.dataset.mes){ var m0 = abaAtual[j.id + ":mes"] || ((j.extra || {}).dataPostagem || new Date().toISOString()).slice(0, 7), d0 = new Date(Number(m0.slice(0, 4)), Number(m0.slice(5, 7)) - 1 + Number(b.dataset.mes), 1);
       abaAtual[j.id + ":mes"] = d0.getFullYear() + "-" + String(d0.getMonth() + 1).padStart(2, "0"); telaJob(j, hashJob().e); return true; }
     if (b.dataset.dia){ if (PREVIA) return true; escolhaDia[j.id] = b.dataset.dia; telaJob(j, hashJob().e); return true; }
+    if (b.dataset.capa){ if (PREVIA) return true; escolhaCapa[j.id] = b.dataset.capa; telaJob(j, hashJob().e); var fc = pagina.querySelector("[data-form-capa]"); if (fc) fc.scrollIntoView({ block: "center" }); return true; }
+    if (b.hasAttribute("data-confirmar-capa")){
+      var nc = document.getElementById("n-capa").value.trim(), e4 = b.parentNode.querySelector("[data-erro]");
+      if (!nc){ e4.textContent = "Escreva seu nome."; e4.hidden = false; return true; }
+      guardaNome(nc); var capa = escolhaCapa[j.id];
+      return enviar(b, { acao: "capa", capa: capa }, { job: j.id, nome: nc }, e4, function(){ delete escolhaCapa[j.id]; });
+    }
     if (b.hasAttribute("data-copiar-leg")){ copiar((j.extra || {}).legenda || "", b); return true; }
     if (b.dataset.copiarPix){ copiar((pixAberto[b.dataset.copiarPix] || {}).pix || "", b); return true; }
     if (b.hasAttribute("data-oferta-fechar")){ fecharOferta(j); return true; }
