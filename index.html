@@ -1121,32 +1121,36 @@ const marcas = [
   { nome: "SBP",                 logo: "https://upload.wikimedia.org/wikipedia/commons/c/c3/Logotipo_SBP.png" },
   { nome: "Coza",                logo: "https://images.tcdn.com.br/files/1212588/themes/344/img/settings/Coza-Logo-novo.png" },
   { nome: "Cooper Energy",       logo: "logos/parceiros/cooper-energy.webp" },
-  { nome: "L'Oréal",            logo: "" },
-  { nome: "Garnier",            logo: "" },
-  { nome: "Tirolez",            logo: "" },
-  { nome: "Vale Bônus",         logo: "" },
-  { nome: "Cacau Show",         logo: "" },
-  { nome: "Lazzie",             logo: "" },
-  { nome: "Omo",                logo: "" },
-  { nome: "SunKids",            logo: "" },
-  { nome: "YPÊ",                logo: "" },
-  { nome: "Clube Life Mix",     logo: "" },
-  { nome: "Assaí",              logo: "" },
-  { nome: "Hellmann's",         logo: "" },
-  { nome: "Kinder Ovo",         logo: "" },
-  { nome: "Philips Avent",      logo: "" },
-  { nome: "Cartão de Todos",    logo: "" },
-  { nome: "WAAW by Alok",       logo: "" },
-  { nome: "Koin",               logo: "" },
-  { nome: "O Boticário",        logo: "" },
-  { nome: "Seda",               logo: "" },
+  { nome: "Shopee",              logo: "logos/parceiros/shopee.webp" },
+  { nome: "UniCesumar",          logo: "logos/parceiros/unicesumar.webp" },
+  { nome: "Eudora",              logo: "logos/parceiros/eudora.webp" },
+  { nome: "NatuHair",            logo: "logos/parceiros/natu-hair.webp" },
+  { nome: "L'Oréal",            logo: "logos/parceiros/loreal-paris.webp" },
+  { nome: "Garnier",            logo: "logos/parceiros/garnier.webp" },
+  { nome: "Tirolez",            logo: "logos/parceiros/tirolez.webp" },
+  { nome: "Vale Bônus",         logo: "logos/parceiros/vale-bonus.webp" },
+  { nome: "Cacau Show",         logo: "logos/parceiros/cacau-show.webp" },
+  { nome: "Lazzie",             logo: "logos/parceiros/lazzie.webp" },
+  { nome: "Omo",                logo: "logos/parceiros/omo.webp" },
+  { nome: "SunKids",            logo: "logos/parceiros/sunkids.webp" },
+  { nome: "YPÊ",                logo: "logos/parceiros/ype.webp" },
+  { nome: "Clube Life Mix",     logo: "logos/parceiros/life-mix.webp" },
+  { nome: "Assaí",              logo: "logos/parceiros/assai.webp" },
+  { nome: "Hellmann's",         logo: "logos/parceiros/hellmanns.webp" },
+  { nome: "Kinder Ovo",         logo: "logos/parceiros/kinder-ovo.webp" },
+  { nome: "Philips Avent",      logo: "logos/parceiros/philips-avent.webp" },
+  { nome: "Cartão de Todos",    logo: "logos/parceiros/cartao-de-todos.webp" },
+  { nome: "WAAW by Alok",       logo: "logos/parceiros/waaw-by-alok.webp" },
+  { nome: "Koin",               logo: "logos/parceiros/koin.webp" },
+  { nome: "O Boticário",        logo: "logos/parceiros/o-boticario.webp" },
+  { nome: "Seda",               logo: "logos/parceiros/seda.webp" },
   { nome: "Natuair",            logo: "" },
-  { nome: "Comfort",            logo: "" },
-  { nome: "Dentro da História", logo: "" },
-  { nome: "Leiturinha",         logo: "" },
-  { nome: "Lysol",              logo: "" },
-  { nome: "Vanish",             logo: "" },
-  { nome: "Neoenergia",         logo: "" }
+  { nome: "Comfort",            logo: "logos/parceiros/comfort.webp" },
+  { nome: "Dentro da História", logo: "logos/parceiros/dentro-da-historia.webp" },
+  { nome: "Leiturinha",         logo: "logos/parceiros/leiturinha.webp" },
+  { nome: "Lysol",              logo: "logos/parceiros/lysol.webp" },
+  { nome: "Vanish",             logo: "logos/parceiros/vanish.webp" },
+  { nome: "Neoenergia",         logo: "logos/parceiros/neoenergia.webp" }
 ];
 
 // ================================
@@ -1156,7 +1160,7 @@ const marcas = [
 // ================================
 // Lista reserva (igual aos vídeos do painel): só aparece se o banco não responder.
 const destaques = [
-  { link: "https://youtube.com/shorts/h58kGmKkbiM", capa: "", marca: "Unicesumar", logo: "logos/parceiros/unicesumar.webp", titulo: "Unicesumar", categoria: "Tech | Educação", resultado: "+1.2M" },
+  { link: "https://youtube.com/shorts/h58kGmKkbiM", capa: "", marca: "Unicesumar", logo: "logos/parceiros/unicesumar.webp", titulo: "Unicesumar", categoria: "Tech | Educação", resultado: "+5M" },
   { link: "https://youtube.com/shorts/x3cTwB7OKOY", capa: "", marca: "Cartão de Todos", logo: "logos/parceiros/cartao-de-todos.webp", titulo: "Cartão de todos", categoria: "Tech | Educação", resultado: "+471K" },
   { link: "https://youtube.com/shorts/0qjra2307vs", capa: "", marca: "Pague Menos", logo: "logos/parceiros/pague-menos.webp", titulo: "Pague Menos", categoria: "Maternidade", resultado: "+271K" },
   { link: "https://youtube.com/shorts/ntAA0AWlDbM", capa: "", marca: "Pantene", logo: "logos/parceiros/pantene.webp", titulo: "Pantene Biotinamina", categoria: "Cabelo", resultado: "+111K" },
@@ -1325,7 +1329,16 @@ const marcasGrade = [
   { nome: "SBP", logo: "https://upload.wikimedia.org/wikipedia/commons/c/c3/Logotipo_SBP.png" },
   { nome: "Zinho", logo: "logos/parceiros/zinho.webp" },
   { nome: "Coza", logo: "https://images.tcdn.com.br/files/1212588/themes/344/img/settings/Coza-Logo-novo.png" },
-  { nome: "Cooper Energy", logo: "logos/parceiros/cooper-energy.webp" }
+  { nome: "Cooper Energy", logo: "logos/parceiros/cooper-energy.webp" },
+  // Marcas dos vídeos do portfólio (07/12/2026)
+  { nome: "Shein", logo: "logos/parceiros/shein.webp" },
+  { nome: "Shopee", logo: "logos/parceiros/shopee.webp" },
+  { nome: "Leiturinha", logo: "logos/parceiros/leiturinha.webp" },
+  { nome: "Pague Menos", logo: "logos/parceiros/pague-menos.webp" },
+  { nome: "Piccadilly", logo: "logos/parceiros/piccadilly.webp" },
+  { nome: "Seguros Unimed", logo: "logos/parceiros/seguros-unimed.webp" },
+  { nome: "UniCesumar", logo: "logos/parceiros/unicesumar.webp" },
+  { nome: "WAP", logo: "logos/parceiros/wap.webp" }
 ];
 
 // ================================
