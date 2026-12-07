@@ -8663,19 +8663,21 @@ function AreaClienteJob({f, setF}){
 }
 
 // CRM de aprovações: página própria no menu (Marcas e jobs > Aprovações)
-function PaginaAprovacoes({state, updateState}){
+function PaginaAprovacoes({state, updateState, so}){
   const [editing,setEditing] = useState(null);
-  const [aba,setAba] = useState(()=>{ try{ return localStorage.getItem("apvAba")==="acessos" ? "acessos" : "fila"; }catch(e){ return "fila"; } });
+  // (dez/2026, pedido da Mari) dentro do painel, Aprovações e Área do cliente são abas do topo (so = "fila" | "acessos")
+  const [abaLivre,setAba] = useState(()=>{ try{ return localStorage.getItem("apvAba")==="acessos" ? "acessos" : "fila"; }catch(e){ return "fila"; } });
+  const aba = so || abaLivre;
   const trocarAba = (a) => { setAba(a); try{ localStorage.setItem("apvAba", a); }catch(e){} };
   function persistJob(job){ job = statusPelaNota(job); updateState(st=>({...st, jobs:(st.jobs||[]).map(j=>j.id===job.id?job:j), followups:syncFollowups(st.followups, job), transacoes:syncTransacaoFromJob(st.transacoes, job)})); }
   return (
     <div>
-      <div className="apv2-topo">
+      {!so && <div className="apv2-topo">
         <div className="apv2-abas">
           <button type="button" className={aba==="fila"?"on":""} onClick={()=>trocarAba("fila")}>Aprovações</button>
           <button type="button" className={aba==="acessos"?"on":""} onClick={()=>trocarAba("acessos")}>Acessos das marcas</button>
         </div>
-      </div>
+      </div>}
       {aba==="acessos" && <AcessosMarcas jobs={state.jobs||[]} onJob={persistJob} logos={state.logosMarcas||{}} onLogo={(marca, novo)=>updateState(st=>{ const k = chaveMarca(marca), b = chaveMarca(marcaBase(marca)), l = {...(st.logosMarcas||{})}; const v = {...(l[k]||l[b]||{}), ...novo, tentadoEm:Date.now(), v:3}; l[k] = v; if(b!==k) l[b] = v; return {...st, logosMarcas:l}; })}/>}
       {aba==="fila" && <ComprasPortal jobs={state.jobs||[]}/>}
       {aba==="fila" && <CentralAprovacoes jobs={state.jobs||[]} onAbrir={(j)=>setEditing(j)} onSalvar={persistJob}/>}
@@ -13937,7 +13939,7 @@ function App({session}){
   // Páginas que viraram abas do próprio painel (somem do menu do aplicativo quando ele está dentro do painel)
   const NO_PAINEL = (()=>{ try{ return window.parent !== window && window.parent.location.origin === location.origin; }catch(e){ return false; } })();
   // Cada página do aplicativo é uma aba do painel (página do aplicativo: aba do painel)
-  const ABAS_DO_PAINEL = {dashboard:"dashboard", planner:"calendario", jobs:"campanhas", aprovacoes:"aprovacoes", trafego:"trafego", followups:"followups",
+  const ABAS_DO_PAINEL = {dashboard:"dashboard", planner:"calendario", jobs:"campanhas", aprovacoes:"aprovacoes", areacliente:"areacliente", trafego:"trafego", followups:"followups",
     roteiros:"quadro", prospeccao:"prospeccao", candidaturas:"candidaturas", financeiro:"financeiro",
     performance:"financeiro", tiktokshop:"tiktokshop", config:"config", financeirocpf:"financeirocpf"};
   const [page, setPage] = useState(parametros.get("pagina") || "dashboard");
@@ -14131,7 +14133,8 @@ function App({session}){
     case "planner": PageComp = <Planner {...pageProps}/>; break;
     case "jobs": PageComp = <Jobs {...pageProps}/>; break;
     case "trafego": PageComp = <TrafegoPago {...pageProps}/>; break;
-    case "aprovacoes": PageComp = <PaginaAprovacoes {...pageProps}/>; break;
+    case "aprovacoes": PageComp = <PaginaAprovacoes {...pageProps} so={NO_PAINEL ? "fila" : ""}/>; break;
+    case "areacliente": PageComp = <PaginaAprovacoes {...pageProps} so="acessos"/>; break;
     case "followups": PageComp = <FollowUps {...pageProps}/>; break;
     case "roteiros": PageComp = <Roteiros {...pageProps} pendingAI={pendingRoteiroAI} clearPendingAI={()=>setPendingRoteiroAI(false)}/>; break;
     case "prospeccao": PageComp = <Prospeccao {...pageProps}/>; break;

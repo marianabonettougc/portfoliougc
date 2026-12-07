@@ -478,6 +478,17 @@
       return '<div class="bf-lin"><b>' + esc(m[1]) + "</b>" + (itens.length > 1 ? "<ul>" + itens.map(function(i){ return "<li>" + esc(i) + "</li>"; }).join("") + "</ul>" : "<span>" + esc(itens[0] || "") + "</span>") + "</div>";
     }).join("") + "</div>";
   }
+  // (dez/2026, pedido da Mari) logo e paleta ficam sempre à vista; o resto do briefing minimiza e abre (lembrado no aparelho)
+  var BF_FECHADOS = (function(){ try { return JSON.parse(localStorage.getItem("bfFechados") || "{}") || {}; } catch (e) { return {}; } })();
+  function bfMin(k, titulo){
+    return '<details class="bf-card bf-min" data-bf="' + k + '"' + (BF_FECHADOS[k] ? "" : " open") + '><summary><span class="pg-eyebrow">' + esc(titulo) + '</span><span class="bf-min-txt"></span></summary>';
+  }
+  document.addEventListener("toggle", function(e){
+    var d = e.target;
+    if (!d || !d.matches || !d.matches("details[data-bf]")) return;
+    BF_FECHADOS[d.getAttribute("data-bf")] = !d.open;
+    try { localStorage.setItem("bfFechados", JSON.stringify(BF_FECHADOS)); } catch (er) {}
+  }, true);
   function abaBriefing(j){
     var unico = function(a){ var v = {}; return (a || []).filter(function(t){ var k = String(t).toLowerCase().replace(/\s+/g, " ").trim(); if (!k || v[k]) return false; v[k] = 1; return true; }); };
     var x = j.extra || {}, r = x.refs || {}, ls = unico(r.links), pode = unico(r.pode), nao = unico(r.naoPode), pal = paletaDe(j), logos = logosDe(j);
@@ -485,15 +496,15 @@
     if (pal || logos.length) h += '<section class="bf-card"><span class="pg-eyebrow">Identidade da marca</span><div class="bf-marca">' +
       (logos.length ? '<img class="bf-logo" src="' + esc(logos[0]) + '" alt="' + esc(marcaLimpa(j.marca || "")) + '" referrerpolicy="no-referrer" onerror="this.remove()">' : "") +
       (pal ? '<div class="bf-pal">' + pal.cores.map(function(c){ return '<button type="button" class="bf-cor" data-copiar-cor="' + esc(c.hex) + '" title="Copiar ' + esc(c.hex) + '"><i style="background:' + esc(c.hex) + '"></i><b>' + esc(c.nome || "") + "</b><span>" + esc(c.hex.toUpperCase()) + "</span></button>"; }).join("") + "</div>" : "") + "</div></section>";
-    if (x.obs) h += '<section class="bf-card"><span class="pg-eyebrow">Briefing da campanha</span>' + obsBriefing(x.obs) + "</section>";
-    if (pode.length || nao.length) h += '<section class="bf-card"><span class="pg-eyebrow">Do\'s e don\'ts da campanha</span><div class="bf-dd">' +
+    if (x.obs) h += bfMin("obs", "Briefing da campanha") + obsBriefing(x.obs) + "</details>";
+    if (pode.length || nao.length) h += bfMin("dd", "Do's e don'ts da campanha") + '<div class="bf-dd">' +
       '<div class="faz"><h4>Do\'s · Pode falar</h4><ul>' + (pode.length ? pode.map(function(t){ return "<li>" + esc(t) + "</li>"; }).join("") : "<li>—</li>") + "</ul></div>" +
-      '<div class="nao"><h4>Don\'ts · Não pode falar</h4><ul>' + (nao.length ? nao.map(function(t){ return "<li>" + esc(t) + "</li>"; }).join("") : "<li>—</li>") + "</ul></div></div></section>";
+      '<div class="nao"><h4>Don\'ts · Não pode falar</h4><ul>' + (nao.length ? nao.map(function(t){ return "<li>" + esc(t) + "</li>"; }).join("") : "<li>—</li>") + "</ul></div></div></details>";
     if (ls.length){
       var imgs = ls.filter(function(l){ return /\.(png|jpe?g|webp|gif)(\?|$)/i.test(l); }), links = ls.filter(function(l){ return imgs.indexOf(l) < 0; });
-      h += '<section class="bf-card"><span class="pg-eyebrow">Referências</span>' +
+      h += bfMin("refs", "Referências") +
         (imgs.length ? '<div class="pg-imgs">' + imgs.map(function(l){ return '<a href="' + esc(l) + '" target="_blank" rel="noopener"><img src="' + esc(l) + '" alt="" loading="lazy"></a>'; }).join("") + "</div>" : "") +
-        (links.length ? '<ul class="pg-links">' + links.map(function(l){ return '<li><a href="' + esc(l) + '" target="_blank" rel="noopener">' + esc(l.replace(/^https?:\/\/(www\.)?/, "").slice(0, 60)) + "</a></li>"; }).join("") + "</ul>" : "") + "</section>";
+        (links.length ? '<ul class="pg-links">' + links.map(function(l){ return '<li><a href="' + esc(l) + '" target="_blank" rel="noopener">' + esc(l.replace(/^https?:\/\/(www\.)?/, "").slice(0, 60)) + "</a></li>"; }).join("") + "</ul>" : "") + "</details>";
     }
     if (h === '<div class="bf">') h += '<p class="pg-vazio">O briefing da marca aparece aqui assim que a Mari cadastrar.</p>';
     return h + "</div>";

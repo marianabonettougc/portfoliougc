@@ -70,10 +70,24 @@
   .rm input[type=text],.rm input[type=url],.rm textarea,.rm select{width:100%;box-sizing:border-box;border:1px solid var(--linha-forte);border-radius:9px;padding:8px 10px;font:inherit;font-size:13.5px;color:var(--texto);background:#fff}
   .rm textarea{min-height:64px;resize:vertical}
   .rm-linha{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
-  .rm-logo{width:84px;height:84px;border-radius:14px;border:1px dashed var(--linha-forte);background:#fff center/contain no-repeat;flex:none}
-  .rm-cores{display:flex;gap:8px;flex-wrap:wrap}
-  .rm-cor{display:grid;gap:3px;justify-items:center;font-size:11px;color:var(--suave)}
-  .rm-cor input[type=color]{width:42px;height:42px;border:1px solid var(--linha);border-radius:10px;padding:2px;background:#fff;cursor:pointer}
+  .rm-logo{width:168px;height:168px;border-radius:18px;border:1px dashed var(--linha-forte);background:#fff center/contain no-repeat;flex:none}
+  .rm-ident{display:flex;gap:22px;align-items:flex-start;flex-wrap:wrap;margin-top:16px}
+  .rm-ident-dir{display:grid;gap:14px;flex:1;min-width:240px}
+  .rm-cores{display:flex;gap:16px;flex-wrap:wrap}
+  .rm-cor{display:grid;gap:5px;justify-items:center;font-size:13.5px;color:var(--texto);font-weight:500}
+  .rm-cor small{font-size:12px;color:var(--suave);font-family:"JetBrains Mono",ui-monospace,monospace;text-transform:uppercase}
+  .rm-cor input[type=color]{width:78px;height:78px;border:1px solid var(--linha);border-radius:14px;padding:3px;background:#fff;cursor:pointer}
+  .rm-cores-logo{display:flex;gap:8px;flex-wrap:wrap;align-items:center;font-size:13.5px;color:var(--suave)}
+  .rm-cores-logo span{display:inline-block;width:30px;height:30px;border-radius:8px;border:1px solid var(--linha)}
+  .rm-bloco-1 label{font-size:13.5px}.rm-bloco-1 input[type=text],.rm-bloco-1 select{font-size:15px;padding:11px 12px}
+  .rm-cab{display:flex;align-items:flex-start;gap:10px;cursor:pointer}
+  .rm-cab h3{flex:1;min-width:0}
+  .rm-min{flex:none;border:1px solid var(--linha-forte);border-radius:999px;background:#fff;color:var(--principal);font:500 12.5px Poppins,sans-serif;padding:6px 12px;cursor:pointer}
+  .rm-min:hover{background:var(--principal-suave)}
+  .rm-bloco.rm-fechado>:not(.rm-cab){display:none!important}
+  .rm-bloco.rm-fechado .rm-cab h3{margin:0}
+  .rm-todos{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap}
+  #aba-roteirosmarca>.mb-ferramentas-secoes{display:none}
   .rm-cenas{width:100%;border-collapse:collapse}
   .rm-cenas th{background:var(--principal);color:#fff;font-size:11.5px;text-align:left;padding:8px;font-weight:600}
   .rm-cenas td{border:1px solid var(--linha);padding:6px;vertical-align:top}
@@ -380,15 +394,15 @@
     raiz.innerHTML = `<div class="rm"><div class="rm-ed">
       <div class="rm-top"><button class="btn" data-voltar>← Voltar aos roteiros</button><small style="color:var(--suave)">${r.id ? "Salvo" : "Novo roteiro"}${r.envio_id ? " · já está no link do cliente" : ""}${r.doc_tab ? " · tem aba no Docs" : ""}</small></div>
 
-      <section class="rm-bloco"><h3>1. <em>Marca</em> e identidade</h3><p class="rm-ajuda">Coloque a logo: eu tiro a paleta. As cores pintam a Área do cliente da marca (as fontes continuam as suas).</p>
+      <section class="rm-bloco rm-bloco-1"><h3>1. <em>Marca</em> e identidade</h3><p class="rm-ajuda">Coloque a logo: eu tiro a paleta. As cores pintam a Área do cliente da marca (as fontes continuam as suas).</p>
         <div class="rm-grade">${inp("marca", "Marca", r.marca)}
           <label>Job em UGC's & Publis (liga ao link do cliente)<select data-job><option value="">Escolher o job</option>${jobs.map((j) => `<option value="${esc(j.id)}" ${j.id === r.job_id ? "selected" : ""}>${esc(j.marca)}${j.status ? " · " + esc(j.status) : ""}</option>`).join("")}</select></label>
           ${inp("titulo", "Nome do roteiro (aparece na lista)", k.titulo)}</div>
-        <div class="rm-linha" style="margin-top:12px;align-items:flex-start">
+        <div class="rm-ident">
           <div class="rm-logo" style="${r.logo ? `background-image:url('${r.logo}')` : ""}"></div>
-          <div style="display:grid;gap:8px"><label class="btn" style="width:max-content">${r.logo ? "Trocar a logo" : "Enviar a logo"}<input type="file" accept="image/*" data-logo hidden></label>
-            ${p ? `<div class="rm-cores">${[["principal", "Principal"], ["titulo", "Títulos"], ["destaque", "Destaque"], ["fundo", "Fundo"]].map(([c, n]) => `<div class="rm-cor"><input type="color" data-pal="${c}" value="${esc(p[c])}">${n}</div>`).join("")}</div>
-              <small style="color:var(--suave)">Cores da logo: ${(p.cores || []).map((c) => `<span title="${c.hex}" style="display:inline-block;width:14px;height:14px;border-radius:4px;background:${c.hex};vertical-align:middle;border:1px solid var(--linha)"></span>`).join(" ")}</small>` : `<small style="color:var(--suave)">A paleta aparece aqui quando você enviar a logo.</small>`}</div></div>
+          <div class="rm-ident-dir"><label class="btn" style="width:max-content">${r.logo ? "Trocar a logo" : "Enviar a logo"}<input type="file" accept="image/*" data-logo hidden></label>
+            ${p ? `<div class="rm-cores">${[["principal", "Principal"], ["titulo", "Títulos"], ["destaque", "Destaque"], ["fundo", "Fundo"]].map(([c, n]) => `<div class="rm-cor"><input type="color" data-pal="${c}" value="${esc(p[c])}">${n}<small>${esc(p[c])}</small></div>`).join("")}</div>
+              <div class="rm-cores-logo">Cores da logo: ${(p.cores || []).map((c) => `<span title="${esc(c.hex)}" style="background:${esc(c.hex)}"></span>`).join("")}</div>` : `<small style="color:var(--suave);font-size:13.5px">A paleta aparece aqui quando você enviar a logo.</small>`}</div></div>
       </section>
 
       <section class="rm-bloco"><h3>2. <em>Pesquisa</em> da marca</h3><p class="rm-ajuda">Cole o Instagram, TikTok ou site. No perfil, eu acho os 3 vídeos que mais bombaram, transcrevo e analiso o tom de linguagem e o que faz viralizar.</p>
@@ -445,7 +459,32 @@
     const j = $("[data-job]", raiz); r.job_id = j ? j.value : r.job_id;
     $$("[data-pal]", raiz).forEach((e) => { if (r.paleta) r.paleta[e.dataset.pal] = e.value; });
   }
+  // (dez/2026, pedido da Mari) cada bloco do editor minimiza e abre; a escolha fica no aparelho
+  const fechados = (() => { try { return JSON.parse(localStorage.getItem("rmFechados") || "{}") || {}; } catch (e) { return {}; } })();
+  const guardarFechados = () => { try { localStorage.setItem("rmFechados", JSON.stringify(fechados)); } catch (e) { /* sem armazenamento */ } };
+  function ligarMinimizar(raiz) {
+    const secs = $$(".rm-bloco", raiz);
+    const aplicar = (sec, f) => { sec.classList.toggle("rm-fechado", f); const b = sec.querySelector(".rm-min"); if (b) { b.textContent = f ? "Abrir" : "Minimizar"; b.setAttribute("aria-expanded", String(!f)); } };
+    secs.forEach((sec, i) => {
+      const h = sec.querySelector(":scope > h3");
+      if (!h || sec.querySelector(":scope > .rm-cab")) return;
+      const chave = "b" + i, cab = document.createElement("div");
+      cab.className = "rm-cab"; h.before(cab); cab.appendChild(h);
+      const bt = document.createElement("button"); bt.type = "button"; bt.className = "rm-min"; cab.appendChild(bt);
+      cab.onclick = (e) => { if (e.target.closest("input,select,textarea,a")) return; const f = !sec.classList.contains("rm-fechado"); fechados[chave] = f; guardarFechados(); aplicar(sec, f); };
+      aplicar(sec, !!fechados[chave]);
+    });
+    const top = raiz.querySelector(".rm-ed > .rm-top");
+    if (top && !top.querySelector(".rm-todos")) {
+      const t = document.createElement("div"); t.className = "rm-todos";
+      t.innerHTML = `<button type="button" class="btn" data-rmtodos="1">Minimizar todos</button><button type="button" class="btn" data-rmtodos="0">Abrir todos</button>`;
+      top.insertBefore(t, top.children[1] || null);
+      $$("[data-rmtodos]", t).forEach((b) => b.onclick = () => { const f = b.dataset.rmtodos === "1"; secs.forEach((sec, i) => { fechados["b" + i] = f; aplicar(sec, f); }); guardarFechados(); });
+    }
+  }
   function ligarEditor(raiz) {
+    ligarMinimizar(raiz);
+    $$("[data-pal]", raiz).forEach((e) => e.addEventListener("input", () => { const sm = e.parentElement.querySelector("small"); if (sm) sm.textContent = e.value; }));
     const re = () => { lerCampos(raiz); pintarEditor(); };
     const ocupado = async (b, txt, fn) => { const ant = b.textContent; b.disabled = true; b.textContent = txt; try { await fn(); } catch (e) { toast(e.message, true); } finally { b.disabled = false; b.textContent = ant; } };
     raiz.querySelector("[data-voltar]").onclick = async () => { await carregar(); pintarLista(); };
