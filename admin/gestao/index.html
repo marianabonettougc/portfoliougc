@@ -16,10 +16,10 @@
   // O aplicativo só roda dentro do painel (cada página é uma aba). Aberto sozinho, volta para o painel.
   if (window.top === window.self) location.replace("../#dashboard");
 </script>
-<script src="../../js/banco.js?v=202612071400"></script>
-<script src="../../js/dialogos.js?v=202612071400"></script>
-<script src="../../js/metricool-ig.js?v=202612071400"></script>
-<script src="../../js/corretor.js?v=202612071400"></script>
+<script src="../../js/banco.js?v=202612071410"></script>
+<script src="../../js/dialogos.js?v=202612071410"></script>
+<script src="../../js/metricool-ig.js?v=202612071410"></script>
+<script src="../../js/corretor.js?v=202612071410"></script>
 <script>
   // Usa o mesmo banco e o mesmo login do painel (projeto Admin UGC)
   window.APP_CONFIG = { SUPABASE_URL: window.BANCO_URL, SUPABASE_ANON_KEY: window.BANCO_CHAVE };
@@ -6941,7 +6941,7 @@ function JobModal({onClose, onSave, onAutosave, initial, state, updateState}){
             <BriefingLinksJob f={f} setF={setF}/>
             <BriefingAnaliseJob f={f} setF={setF}/>
           </>}
-          {id==="roteiro" && <><ImportarRoteiroJob f={f} setF={setF} state={state}/><RoteiroDoDocJob f={f} setF={setF}/>{f.categoria==="Publi" && <LegendaPubliJob f={f} setF={setF}/>}<AprovacaoJob f={f} setF={setF}/></>}
+          {id==="roteiro" && <><ImportarRoteiroJob f={f} setF={setF} state={state}/><RoteiroDoDocJob f={f} setF={setF}/><AprovacaoJob f={f} setF={setF}/></>}
           {id==="materiais" && <AprovacaoVideoJob f={f} setF={setF}/>}
           {id==="trafego" && <>
         <div className="row-item" style={{marginBottom: f.trafegoPago.ativo ? 12 : 0}}>
@@ -8165,14 +8165,14 @@ function BriefingAnaliseJob({f, setF}){
     </div>
   );
 }
-// dez/2026, pedido da Mari: em Publi, campo da legenda do post na aba Roteiro (mesmo campo da Área do cliente, f.legendaMarca)
+// dez/2026, pedido da Mari: em Publi, campo da legenda do post na aba Vídeos, embaixo do envio do vídeo (mesmo campo da Área do cliente, f.legendaMarca)
 function LegendaPubliJob({f, setF}){
   const [copiado, setCopiado] = useState(false);
   const v = f.legendaMarca || "";
   async function copiar(){ try{ await navigator.clipboard.writeText(v); setCopiado(true); setTimeout(()=>setCopiado(false), 1800); }catch(e){} }
   return (
-    <div className="field" style={{marginTop:14}}>
-      <label style={{display:"flex", alignItems:"center", gap:8}}>Legenda da publi <span className="dica" title="A marca vê esta legenda na página dela (Área do cliente) junto com o roteiro.">ⓘ</span>
+    <div className="field" style={{marginTop:2}}>
+      <label style={{display:"flex", alignItems:"center", gap:8}}>Legenda do post (vai junto com o vídeo) <span className="dica" title="A marca vê esta legenda na aba Vídeos da página dela (Área do cliente). É a mesma legenda da aba Área do cliente.">ⓘ</span>
         {v && <button type="button" className="btn btn-ghost btn-sm" style={{marginLeft:"auto"}} onClick={copiar}>{copiado ? "Copiada" : "Copiar"}</button>}
       </label>
       <textarea style={{width:"100%", minHeight:110}} value={v} placeholder="Escreva ou cole a legenda do post, com as hashtags e a marcação da marca" onChange={e=>setF(p=>({...p, legendaMarca:e.target.value}))}/>
@@ -8430,6 +8430,7 @@ function AprovacaoVideoJob({f, setF}){
         <datalist id={"apv-sug-"+f.id}>{sugestoes.map(n=><option key={n} value={n}/>)}</datalist>
         {sugestoes.length>0 && <div style={{display:"flex", gap:6, flexWrap:"wrap"}}>{sugestoes.slice(0,8).map(n=><button key={n} type="button" className="btn btn-ghost btn-sm" onClick={()=>setTitulo(n)}>{n}</button>)}</div>}
         <Field label="Comentário para a marca (opcional; dá para mudar depois)"><textarea rows="3" value={obs} onChange={e=>setObs(e.target.value)} placeholder="Ex.: fiz algumas alterações nas cenas finais..."/></Field>
+        {f.categoria==="Publi" && <LegendaPubliJob f={f} setF={setF}/>}
       </div>
       <input ref={inp} type="file" accept="video/*,.mov,.mp4" hidden onChange={escolher}/>
       <input ref={inpAlta} type="file" accept="video/*,.mov,.mp4" hidden onChange={escolherAlta}/>
