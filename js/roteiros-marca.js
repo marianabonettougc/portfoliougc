@@ -77,7 +77,8 @@
   .rm-cenas{width:100%;border-collapse:collapse}
   .rm-cenas th{background:var(--principal);color:#fff;font-size:11.5px;text-align:left;padding:8px;font-weight:600}
   .rm-cenas td{border:1px solid var(--linha);padding:6px;vertical-align:top}
-  .rm-cenas textarea{min-height:70px;font-size:13px}
+  .rm-cenas textarea{min-height:90px;font-size:13px;min-width:120px}
+  .rm-tabela-rola{overflow-x:auto}
   .rm-res{background:#fbf6ef;border:1px solid var(--linha);border-radius:10px;padding:12px 14px;font-size:13px;line-height:1.5}
   .rm-res b{color:var(--principal)} .rm-res ul{margin:4px 0 10px 18px;padding:0}
   .rm-barra{position:sticky;bottom:0;background:rgba(255,253,249,.96);border:1px solid var(--linha);border-radius:14px;padding:10px 14px;display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end;align-items:center}
@@ -161,7 +162,7 @@
     }).join("");
     raiz.innerHTML = `<div class="rm">
       <div class="rm-top"><p>A marca recebe só o link da Área do cliente. Clique na marca pra ver os roteiros dela.</p>
-        <div class="rm-linha"><button class="btn" data-fin>${st.finalizados ? "Ver em andamento" : `Ver finalizados (${nFin})`}</button><button class="btn principal" data-novo>+ Novo roteiro</button></div></div>
+        <div class="rm-linha"><button class="btn" data-fin>${st.finalizados ? "Ver em andamento" : `Ver finalizados (${nFin})`}</button><button class="btn btn-principal" data-novo>+ Novo roteiro</button></div></div>
       ${linhas ? `<table class="rm-tab"><thead><tr><th>Marca</th><th>Roteiros</th><th>Aprovação</th><th>Marca abriu</th><th>Pendências</th></tr></thead><tbody>${linhas}</tbody></table>`
         : `<div class="rm-tab rm-vazio">${st.finalizados ? "Nenhum roteiro aprovado ainda." : "Nenhum roteiro em andamento. Clique em + Novo roteiro."}</div>`}
     </div>`;
@@ -391,7 +392,7 @@
       </section>
 
       <section class="rm-bloco"><h3>2. <em>Pesquisa</em> da marca</h3><p class="rm-ajuda">Cole o Instagram, TikTok ou site. No perfil, eu acho os 3 vídeos que mais bombaram, transcrevo e analiso o tom de linguagem e o que faz viralizar.</p>
-        <div class="rm-linha"><input type="url" data-url placeholder="instagram.com/marca, @marca, tiktok.com/@marca ou site" value="${esc((r.pesquisa && r.pesquisa.url) || "")}" style="flex:1;min-width:220px"><button class="btn principal" data-pesquisar>Pesquisar</button></div>
+        <div class="rm-linha"><input type="url" data-url placeholder="instagram.com/marca, @marca, tiktok.com/@marca ou site" value="${esc((r.pesquisa && r.pesquisa.url) || "")}" style="flex:1;min-width:220px"><button class="btn btn-principal" data-pesquisar>Pesquisar</button></div>
         <details style="margin-top:8px" ${r._semApify ? "open" : ""}><summary style="font-size:12.5px;color:var(--suave);cursor:pointer">Ou cole os links dos 3 vídeos que mais bombaram</summary>
           <div class="rm-grade" style="margin-top:8px">${[0, 1, 2].map((i) => `<input type="url" data-vid="${i}" placeholder="Link do vídeo ${i + 1}">`).join("")}</div>
           <button class="btn" data-pesqvid style="margin-top:8px">Transcrever e analisar estes</button></details>
@@ -403,13 +404,13 @@
       <section class="rm-bloco"><h3>3. <em>Briefing</em></h3><p class="rm-ajuda">Anexe (PDF, imagem, .txt), cole o link ou o texto. Eu puxo o que importa e preencho o roteiro; tudo vai para a aba Briefing do link do cliente.</p>
         <div class="rm-linha"><label class="btn">Anexar briefing<input type="file" accept=".pdf,image/*,.txt,.md,.csv" data-brfile hidden></label><input type="url" data-brlink placeholder="ou cole o link (Google Docs, Drive, PDF...)" style="flex:1;min-width:220px"></div>
         <div style="margin-top:8px">${area("briefing", "Texto do briefing", r.briefing, 110)}</div>
-        <button class="btn principal" data-extrair style="margin-top:8px">Extrair e preencher</button>
+        <button class="btn btn-principal" data-extrair style="margin-top:8px">Extrair e preencher</button>
         ${r.briefing_campos ? `<small style="display:block;margin-top:6px;color:var(--verde)">Briefing lido: campos vazios preenchidos, do's e don'ts somados.</small>` : ""}
       </section>
 
       <section class="rm-bloco"><h3>4. <em>Roteiro</em></h3><p class="rm-ajuda">Tudo editável. É assim que a marca vê no link (tabela Cena | Áudio | Lettering | Referência).</p>
         <div class="rm-grade">${INFO_COMUM.map(([c, rot]) => inp(c, rot, k[c])).join("")}</div>
-        <div class="rm-linha" style="margin:14px 0 8px">${k.blocos.map((x, i) => `<button class="btn${i === k.sel ? " principal" : ""}" data-bloco="${i}">Roteiro ${String(i + 1).padStart(2, "0")}${x.nome ? " · " + esc(x.nome) : ""}</button>`).join("")}
+        <div class="rm-linha" style="margin:14px 0 8px">${k.blocos.map((x, i) => `<button class="btn${i === k.sel ? " btn-principal" : ""}" data-bloco="${i}">Roteiro ${String(i + 1).padStart(2, "0")}${x.nome ? " · " + esc(x.nome) : ""}</button>`).join("")}
           <button class="btn" data-maisb>+ Roteiro (ex.: Stories)</button>${k.blocos.length > 1 ? `<button class="btn" data-tirab title="Tirar este roteiro">Tirar este</button>` : ""}</div>
         <div class="rm-grade">${k.blocos.length > 1 ? `<label>Nome deste roteiro<input type="text" data-b="nome" value="${esc(b.nome)}" placeholder="Ex.: Reels"></label>` : ""}${INFO_BLOCO.map(([c, rot]) => `<label>${esc(rot)}<input type="text" data-b="${c}" value="${esc(b[c] || "")}"></label>`).join("")}</div>
         <div class="rm-grade" style="margin-top:10px">${["ideia", "noset"].map((c) => `<label>${c === "ideia" ? "Ideia do vídeo" : "No set"}<textarea data-b="${c}" style="min-height:90px">${esc(b[c] || "")}</textarea></label>`).join("")}</div>
@@ -418,11 +419,11 @@
           ${b.ganchos.map((g, i) => `<tr><td data-r="#">Gancho ${i + 1}</td><td data-r="Áudio"><textarea data-g="${i}" data-f="fala">${esc(g.fala)}</textarea></td><td data-r="Imagem"><textarea data-g="${i}" data-f="imagem">${esc(g.imagem)}</textarea></td><td><button class="btn" data-tirag="${i}" title="Tirar">×</button></td></tr>`).join("")}
         </tbody></table><button class="btn" data-maisg style="margin-top:6px">+ Gancho</button>
         <h4 style="margin:16px 0 6px;font-size:13px">Cenas (depois do gancho)</h4>
-        <table class="rm-cenas"><thead><tr><th style="width:120px">Cena</th><th>Áudio</th><th>Imagem</th><th>Lettering</th><th style="width:130px">Referência</th><th style="width:70px"></th></tr></thead><tbody>
+        <div class="rm-tabela-rola"><table class="rm-cenas"><thead><tr><th style="width:120px">Cena</th><th>Áudio</th><th>Imagem</th><th>Lettering</th><th style="width:130px">Referência</th><th style="width:70px"></th></tr></thead><tbody>
           ${b.cenas.map((c, i) => `<tr><td data-r="Cena"><b>Cena ${i + 1}</b><input type="text" data-s="${i}" data-f="nome" value="${esc(c.nome)}" placeholder="Ex.: Problema"></td>
             ${["audio", "imagem", "lettering", "ref"].map((f) => `<td data-r="${{ audio: "Áudio", imagem: "Imagem", lettering: "Lettering", ref: "Referência" }[f]}"><textarea data-s="${i}" data-f="${f}">${esc(c[f])}</textarea></td>`).join("")}
             <td><div style="display:grid;gap:4px"><button class="btn" data-sobe="${i}" title="Subir">↑</button><button class="btn" data-tiras="${i}" title="Tirar">×</button></div></td></tr>`).join("")}
-        </tbody></table><button class="btn" data-maiss style="margin-top:6px">+ Cena</button>
+        </tbody></table></div><button class="btn" data-maiss style="margin-top:6px">+ Cena</button>
         <div class="rm-grade" style="margin-top:14px">${TEXTOS.slice(2, 5).map(([c, rot]) => `<label>${esc(rot)}<textarea data-b="${c}">${esc(b[c] || "")}</textarea></label>`).join("")}${TEXTOS.slice(5).map(([c, rot]) => area(c, rot, k[c])).join("")}</div>
       </section>
 
@@ -430,7 +431,7 @@
         ${r.id ? `<button class="btn" data-excluir>Excluir</button>` : ""}
         <button class="btn" data-salvar>Salvar</button>
         <button class="btn" data-docs>${r.doc_tab ? "Atualizar aba no Docs" : "Criar aba no Docs"}</button>
-        <button class="btn principal" data-enviar>${r.envio_id ? "Mandar versão nova ao cliente" : "Enviar para o link do cliente"}</button></div>
+        <button class="btn btn-principal" data-enviar>${r.envio_id ? "Mandar versão nova ao cliente" : "Enviar para o link do cliente"}</button></div>
     </div></div>`;
     ligarEditor(raiz);
   }
