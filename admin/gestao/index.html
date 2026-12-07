@@ -16,10 +16,10 @@
   // O aplicativo só roda dentro do painel (cada página é uma aba). Aberto sozinho, volta para o painel.
   if (window.top === window.self) location.replace("../#dashboard");
 </script>
-<script src="../../js/banco.js?v=202612071430"></script>
-<script src="../../js/dialogos.js?v=202612071430"></script>
-<script src="../../js/metricool-ig.js?v=202612071430"></script>
-<script src="../../js/corretor.js?v=202612071430"></script>
+<script src="../../js/banco.js?v=202612071545"></script>
+<script src="../../js/dialogos.js?v=202612071545"></script>
+<script src="../../js/metricool-ig.js?v=202612071545"></script>
+<script src="../../js/corretor.js?v=202612071545"></script>
 <script>
   // Usa o mesmo banco e o mesmo login do painel (projeto Admin UGC)
   window.APP_CONFIG = { SUPABASE_URL: window.BANCO_URL, SUPABASE_ANON_KEY: window.BANCO_CHAVE };
@@ -8018,7 +8018,7 @@ async function gravarExtraPortal(jobId, extra){
   const { data } = await supabaseClient.from("aprovacao_links").select("extra").eq("job_id", jobId).maybeSingle();
   const ant = (data && data.extra) || {};
   // o dia escolhido pela marca fica (quem grava é a página dela)
-  await supabaseClient.from("aprovacao_links").update({extra:{...extra, dataPostagem:ant.dataPostagem||"", dataPor:ant.dataPor||"", dataEm:ant.dataEm||"",
+  await supabaseClient.from("aprovacao_links").update({extra:{...extra, dataPostagem:ant.dataPostagem||"", horaPostagem:ant.horaPostagem||"", dataPor:ant.dataPor||"", dataEm:ant.dataEm||"",
     capaEscolhida:ant.capaEscolhida||"", capaPor:ant.capaPor||"", capaEm:ant.capaEm||""}}).eq("job_id", jobId); // a capa escolhida pela marca também fica
 }
 // Análise do briefing (dez/2026, pedido da Mari): ela cola ou anexa e a IA separa; os campos manuais saíram
@@ -8278,7 +8278,7 @@ function PaginaMarcaJob({f, setF, parte}){
   return (
     <div style={{marginTop:12, display:"flex", flexDirection:"column", gap:10}}>
       <span className="muted" style={{fontSize:12.5}}>A logo vem da marca; o calendário de postagem só aparece em Publi. Observação, referências e o que pode ou não falar vêm da análise do briefing (aba Briefing).</span>
-      {escolha && <div style={{background:"#e4eee2", color:"#4f7a54", borderRadius:10, padding:"8px 12px", fontSize:13}}>A marca escolheu postar em <b>{escolha.dataPostagem.split("-").reverse().join("/")}</b>{escolha.dataPor?` (${escolha.dataPor})`:""}.</div>}
+      {escolha && <div style={{background:"#e4eee2", color:"#4f7a54", borderRadius:10, padding:"8px 12px", fontSize:13}}>A marca escolheu postar em <b>{escolha.dataPostagem.split("-").reverse().join("/")}{escolha.horaPostagem?" às "+escolha.horaPostagem.slice(0,2)+"h":""}</b>{escolha.dataPor?` (${escolha.dataPor})`:""}.</div>}
       <label className="field">Legenda do post<textarea style={ta} value={f.legendaMarca||""} onChange={e=>setF(p=>({...p, legendaMarca:e.target.value}))}/></label>
       <strong style={{marginTop:6}}>Mais conteúdos para vender <span className="dica" title="Aparecem para a marca depois que ela aprova um vídeo. Ela paga pelo Pix e o link só abre depois que você confirmar em Aprovações.">ⓘ</span></strong>
       {ps.map((p,i)=>(
