@@ -59,6 +59,7 @@
   .rm-pil.ok{background:var(--verde-suave);color:var(--verde)}.rm-pil.aj{background:var(--vermelho-suave);color:var(--vermelho)}.rm-pil.cz{background:var(--bege);color:var(--suave)}
   .rm-pend{display:inline-block;padding:3px 9px;border-radius:999px;font-size:11.5px;background:var(--principal-suave);color:var(--principal);margin-right:4px}
   .rm-acoes{display:flex;gap:6px;justify-content:flex-end;flex-wrap:wrap}
+  .rm-excluir{color:var(--vermelho);border-color:var(--vermelho-suave)}.rm-excluir:hover{background:var(--vermelho-suave)}
   .rm-vazio{padding:40px;text-align:center;color:var(--suave)}
   .rm-ed{display:grid;gap:14px}
   .rm-bloco{background:var(--cartao);border:1px solid var(--linha);border-radius:14px;padding:16px 18px}
@@ -120,10 +121,12 @@
       banco().from("aprovacao_eventos").select("envio_id, job_id, tipo, criado_em"),
     ]);
     st.envios = envs || []; st.eventos = evs || [];
+    // (dez/2026) marcas excluídas desta lista: os roteiros que já foram para a Área do cliente ficam lá, só somem daqui
+    try { const { data: oc } = await banco().from("configuracoes").select("valor").eq("chave", "roteirosmarca_ocultos").maybeSingle(); st.ocultos = (oc && JSON.parse(oc.valor || "[]")) || []; } catch (e) { st.ocultos = []; }
     const comLinha = new Set(st.lista.map((r) => r.job_id).filter(Boolean));
     const ultimo = {};
     st.envios.forEach((e) => { ultimo[e.job_id] = e; });
-    Object.values(ultimo).filter((e) => !comLinha.has(e.job_id)).forEach((e) => {
+    Object.values(ultimo).filter((e) => !comLinha.has(e.job_id) && !st.ocultos.includes(e.job_id)).forEach((e) => {
       const l = (links || []).find((x) => x.job_id === e.job_id) || {}, ex = l.extra || {};
       const j = st.jobs.find((x) => x.id === e.job_id);
       st.lista.push({ id: null, importado: true, marca: l.marca || (j && j.marca) || "Sem marca", job_id: e.job_id, envio_id: e.id,
@@ -165,27 +168,50 @@
       const logo = m.logo ? `background-image:url('${m.logo}');background-color:#fff` : `background-color:${cor}`;
       let h = `<tr class="rm-marca" data-marca="${esc(k)}"><td><span class="rm-dot" style="${logo}"></span><b>${esc(m.marca)}</b></td><td>${rs.length}</td><td>${pil}</td>
         <td>${ab ? `👀 ${ab}x · ${dataHora(ult)}` : `<span style="color:var(--suave)">Ainda não abriu</span>`}</td>
-        <td>${com ? `<span class="rm-pend">💬 ${com} comentário${com > 1 ? "s" : ""}</span>` : ""}${sug ? `<span class="rm-pend">✏️ ${sug} sugest${sug > 1 ? "ões" : "ão"}</span>` : ""}${!com && !sug ? "–" : ""}</td></tr>`;
+        <td>${com ? `<span class="rm-pend">💬 ${com} comentário${com > 1 ? "s" : ""}</span>` : ""}${sug ? `<span class="rm-pend">✏️ ${sug} sugest${sug > 1 ? "ões" : "ão"}</span>` : ""}${!com && !sug ? "–" : ""}</td>
+        <td><div class="rm-acoes"><button class="btn rm-excluir" data-exmarca="${esc(k)}" title="Excluir esta marca da lista">Excluir marca</button></div></td></tr>`;
       if (st.abertos[k]) h += rs.map((r) => {
         const s = situacao(r), p = PIL[s.sit] || PIL.enviado;
         return `<tr class="rm-sub"><td style="padding-left:48px">${esc((r.campos && r.campos.titulo) || (r.campos && r.campos.produto) || "Roteiro")}${r.importado ? ` <small style="color:var(--suave)">· enviado antes</small>` : ""}</td><td></td><td><span class="rm-pil ${p[1]}">${p[0]}</span></td>
           <td>${s.abriu ? `👀 ${s.abriu}x · ${dataHora(s.ultAbriu)}` : "Ainda não abriu"}</td>
-          <td><div class="rm-acoes"><button class="btn" data-abrir="${st.lista.indexOf(r)}">Abrir</button><button class="btn" data-copiar>Copiar link da marca</button><button class="btn" data-dup="${st.lista.indexOf(r)}">Duplicar</button></div></td></tr>`;
+          <td></td><td><div class="rm-acoes"><button class="btn" data-abrir="${st.lista.indexOf(r)}">Abrir</button><button class="btn" data-copiar>Copiar link da marca</button><button class="btn" data-dup="${st.lista.indexOf(r)}">Duplicar</button></div></td></tr>`;
       }).join("");
       return h;
     }).join("");
     raiz.innerHTML = `<div class="rm">
       <div class="rm-top"><p>A marca recebe só o link da Área do cliente. Clique na marca pra ver os roteiros dela.</p>
         <div class="rm-linha"><button class="btn" data-fin>${st.finalizados ? "Ver em andamento" : `Ver finalizados (${nFin})`}</button><button class="btn btn-principal" data-novo>+ Novo roteiro</button></div></div>
-      ${linhas ? `<table class="rm-tab"><thead><tr><th>Marca</th><th>Roteiros</th><th>Aprovação</th><th>Marca abriu</th><th>Pendências</th></tr></thead><tbody>${linhas}</tbody></table>`
+      ${linhas ? `<table class="rm-tab"><thead><tr><th>Marca</th><th>Roteiros</th><th>Aprovação</th><th>Marca abriu</th><th>Pendências</th><th></th></tr></thead><tbody>${linhas}</tbody></table>`
         : `<div class="rm-tab rm-vazio">${st.finalizados ? "Nenhum roteiro aprovado ainda." : "Nenhum roteiro em andamento. Clique em + Novo roteiro."}</div>`}
     </div>`;
     raiz.querySelector("[data-novo]").onclick = () => abrirEditor(novo());
     raiz.querySelector("[data-fin]").onclick = () => { st.finalizados = !st.finalizados; pintarLista(); };
     $$("tr.rm-marca", raiz).forEach((tr) => tr.onclick = () => { st.abertos[tr.dataset.marca] = !st.abertos[tr.dataset.marca]; pintarLista(); });
     $$("[data-abrir]", raiz).forEach((b) => b.onclick = () => abrirLinha(st.lista[+b.dataset.abrir]));
+    $$("[data-exmarca]", raiz).forEach((b) => b.onclick = (ev) => { ev.stopPropagation(); excluirMarca(b.dataset.exmarca); });
     $$("[data-copiar]", raiz).forEach((b) => b.onclick = async () => { try { await navigator.clipboard.writeText(LINK_CLIENTE); toast("Link da Área do cliente copiado."); } catch (e) { toast(LINK_CLIENTE); } });
     $$("[data-dup]", raiz).forEach((b) => b.onclick = async () => { const r = await linhaCompleta(st.lista[+b.dataset.dup]); delete r.id; r.envio_id = null; r.doc_tab = ""; r.campos.titulo = (r.campos.titulo || "Roteiro") + " (cópia)"; abrirEditor(r); });
+  }
+
+  // (dez/2026, pedido da Mari) excluir a marca da lista: apaga os roteiros dela daqui (roteiros_marca) e esconde os
+  // "enviados antes". O que já está na Área do cliente, os jobs e os acessos da marca não mudam.
+  async function excluirMarca(k) {
+    const rs = st.lista.filter((r) => chaveMarca(r.marca) === k);
+    if (!rs.length) return;
+    const nome = rs[0].marca, n = rs.length;
+    const ok = window.painelDialogo ? await window.painelDialogo.confirmar(`Excluir a marca ${nome} desta lista? ${n === 1 ? "O roteiro dela sai" : `Os ${n} roteiros dela saem`} daqui. O que já foi para a Área do cliente, o job e o acesso da marca continuam.`, { ok: "Excluir marca", perigo: true }) : false;
+    if (!ok) return;
+    try {
+      const ids = rs.map((r) => r.id).filter(Boolean);
+      if (ids.length) { const { error } = await banco().from("roteiros_marca").delete().in("id", ids); if (error) throw error; }
+      const jobs = rs.map((r) => r.job_id).filter(Boolean);
+      if (jobs.length) {
+        const novos = Array.from(new Set([...(st.ocultos || []), ...jobs]));
+        const { error } = await banco().from("configuracoes").upsert({ chave: "roteirosmarca_ocultos", valor: JSON.stringify(novos), updated_at: new Date().toISOString() }, { onConflict: "chave" });
+        if (error) throw error;
+      }
+      await carregar(); pintarLista(); toast(`Marca ${nome} excluída da lista.`);
+    } catch (e) { toast("Não consegui excluir: " + (e.message || e), true); }
   }
 
   // linha da lista pronta para o editor (roteiro antigo: lê o texto enviado e separa os campos)
