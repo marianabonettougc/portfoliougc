@@ -19,6 +19,8 @@
 // v12 (04/12/2026, pedido da Mari, igual ao da Lara): avisos com emoji (👀 abriu, 💬 comentou, ✏️ sugeriu mudança, ✅ aprovou),
 // "vi" registra cada abertura (no máximo uma a cada 30 min; aviso só na primeira), sugestão de mudança (tipo "sugestao"),
 // respostas em conversa (aprovacao_eventos.resposta_a): a marca responde pela página e a Mari pela prévia (mari_responde).
+// v15 (07/12/2026, pedido da Mari): extra.capas (opções de foto de capa) e ação "capa" (a marca escolhe uma; grava
+// extra.capaEscolhida/capaPor/capaEm e avisa a Mari).
 // =========================================================
 import { createClient } from "jsr:@supabase/supabase-js@2";
 
@@ -95,6 +97,10 @@ function extraParaMarca(x: Adm, compras: Adm[]) {
         compra: c ? { id: c.id, situacao: c.situacao, pagador: c.pagador || "", em: c.criado_em } : null,
         link: c && c.situacao === "pago" ? txt(p.link, 600) : "" };
     }),
+    // fotos de capa (dez/2026): opções que a Mari mandou; a marca escolhe uma (ação "capa")
+    capas: (e.capas || []).slice(0, 6).map((o: Adm) => ({ id: txt(o && o.id, 40), nome: txt(o && o.nome, 40),
+      url: /^data:image\//.test(String(o && o.url || "")) ? String(o.url).slice(0, 400000) : txt(o && o.url, 600), baixar: txt(o && o.baixar, 600) })).filter((o: Adm) => o.id && o.url),
+    capaEscolhida: txt(e.capaEscolhida, 40), capaPor: txt(e.capaPor, 80),
   };
 }
 
@@ -257,7 +263,7 @@ Deno.serve(async (req) => {
     }
 
     // ---------- ações novas da página (v11) ----------
-    if (["comentar", "aprovar_parte", "data", "comprar", "paguei", "vi", "falar"].includes(acao)) {
+    if (["comentar", "aprovar_parte", "data", "capa", "comprar", "paguei", "vi", "falar"].includes(acao)) {
       const jobId = txt(corpo.job, 80);
       const { data: link } = await adm.from("aprovacao_links").select("job_id, marca, extra").eq("job_id", jobId).eq("portal_marca_id", m.id).eq("ativo", true).maybeSingle();
       if (!link) return resposta({ error: "Não encontrei este projeto na sua pasta." }, 404);
@@ -329,6 +335,13 @@ Deno.serve(async (req) => {
         if (env) await adm.from("aprovacao_eventos").insert({ envio_id: env.id, job_id: jobId, tipo: "data", autor: nome, texto: d, aplicado: true }).then(() => null, () => null);
         const br = d.split("-").reverse().join("/");
         await avisar(`${quem} escolheu ${br} para postar`, `Por ${nome}.`, "d" + jobId + d);
+        return resposta({ ok: true });
+      }
+      if (acao === "capa") {
+        const caps = link.extra?.capas || [], id = txt(corpo.capa, 40), i = caps.findIndex((o: Adm) => o && o.id === id);
+        if (i < 0) return resposta({ error: "Essa opção de capa não existe mais. Atualize a página." }, 404);
+        await adm.from("aprovacao_links").update({ extra: { ...(link.extra || {}), capaEscolhida: id, capaPor: nome, capaEm: agora } }).eq("job_id", jobId);
+        await avisar(`🖼️ ${quem} escolheu a capa: opção ${i + 1}`, `Por ${nome}.`, "k" + jobId + id);
         return resposta({ ok: true });
       }
       if (acao === "comprar") {
