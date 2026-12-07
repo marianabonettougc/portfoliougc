@@ -16,10 +16,10 @@
   // O aplicativo só roda dentro do painel (cada página é uma aba). Aberto sozinho, volta para o painel.
   if (window.top === window.self) location.replace("../#dashboard");
 </script>
-<script src="../../js/banco.js?v=202612062250"></script>
-<script src="../../js/dialogos.js?v=202612062250"></script>
-<script src="../../js/metricool-ig.js?v=202612062250"></script>
-<script src="../../js/corretor.js?v=202612062250"></script>
+<script src="../../js/banco.js?v=202612071400"></script>
+<script src="../../js/dialogos.js?v=202612071400"></script>
+<script src="../../js/metricool-ig.js?v=202612071400"></script>
+<script src="../../js/corretor.js?v=202612071400"></script>
 <script>
   // Usa o mesmo banco e o mesmo login do painel (projeto Admin UGC)
   window.APP_CONFIG = { SUPABASE_URL: window.BANCO_URL, SUPABASE_ANON_KEY: window.BANCO_CHAVE };
@@ -6941,7 +6941,7 @@ function JobModal({onClose, onSave, onAutosave, initial, state, updateState}){
             <BriefingLinksJob f={f} setF={setF}/>
             <BriefingAnaliseJob f={f} setF={setF}/>
           </>}
-          {id==="roteiro" && <><ImportarRoteiroJob f={f} setF={setF} state={state}/><RoteiroDoDocJob f={f} setF={setF}/><AprovacaoJob f={f} setF={setF}/></>}
+          {id==="roteiro" && <><ImportarRoteiroJob f={f} setF={setF} state={state}/><RoteiroDoDocJob f={f} setF={setF}/>{f.categoria==="Publi" && <LegendaPubliJob f={f} setF={setF}/>}<AprovacaoJob f={f} setF={setF}/></>}
           {id==="materiais" && <AprovacaoVideoJob f={f} setF={setF}/>}
           {id==="trafego" && <>
         <div className="row-item" style={{marginBottom: f.trafegoPago.ativo ? 12 : 0}}>
@@ -8162,6 +8162,21 @@ function BriefingAnaliseJob({f, setF}){
           {(c.entregaveis || c.prazos) && <div className="ba-bloco"><span className="ba-rot"><Icon name="event" size={15}/>Entregas e prazos do briefing</span><ul>{[c.entregaveis, c.prazos].filter(Boolean).flatMap(x=>String(x).split(/\s*[;\n]\s*/)).filter(Boolean).map((x,i)=><li key={i}>{x}</li>)}</ul></div>}
         </div>
       </>}
+    </div>
+  );
+}
+// dez/2026, pedido da Mari: em Publi, campo da legenda do post na aba Roteiro (mesmo campo da Área do cliente, f.legendaMarca)
+function LegendaPubliJob({f, setF}){
+  const [copiado, setCopiado] = useState(false);
+  const v = f.legendaMarca || "";
+  async function copiar(){ try{ await navigator.clipboard.writeText(v); setCopiado(true); setTimeout(()=>setCopiado(false), 1800); }catch(e){} }
+  return (
+    <div className="field" style={{marginTop:14}}>
+      <label style={{display:"flex", alignItems:"center", gap:8}}>Legenda da publi <span className="dica" title="A marca vê esta legenda na página dela (Área do cliente) junto com o roteiro.">ⓘ</span>
+        {v && <button type="button" className="btn btn-ghost btn-sm" style={{marginLeft:"auto"}} onClick={copiar}>{copiado ? "Copiada" : "Copiar"}</button>}
+      </label>
+      <textarea style={{width:"100%", minHeight:110}} value={v} placeholder="Escreva ou cole a legenda do post, com as hashtags e a marcação da marca" onChange={e=>setF(p=>({...p, legendaMarca:e.target.value}))}/>
+      {v && <small className="muted" style={{fontSize:12}}>{v.length} caracteres · {(v.match(/#[\wÀ-ÿ]+/g)||[]).length} hashtags</small>}
     </div>
   );
 }
