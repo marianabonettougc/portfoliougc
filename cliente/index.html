@@ -408,9 +408,8 @@ body.branco .pg-cal-g .oc{text-decoration:line-through}
 .bf-marca{display:flex;align-items:center;gap:18px;flex-wrap:wrap}
 .bf-min>summary{list-style:none;display:flex;align-items:center;justify-content:space-between;gap:10px;cursor:pointer}
 .bf-min>summary::-webkit-details-marker{display:none}
-.bf-min-txt{flex:none;border:1px solid #e4d5c3;border-radius:999px;padding:5px 12px;font-size:12.5px;font-weight:500;color:var(--c-ace2,#8a634b);background:#fff}
-.bf-min-txt::after{content:"Abrir"}
-.bf-min[open] .bf-min-txt::after{content:"Minimizar"}
+.bf-min-txt{flex:none;width:10px;height:10px;border-right:2px solid var(--c-ace2,#8a634b);border-bottom:2px solid var(--c-ace2,#8a634b);transform:rotate(-45deg);transition:transform .2s;margin-right:6px}
+.bf-min[open] .bf-min-txt{transform:rotate(45deg)}
 .bf-min:not([open]){gap:0}
 .bf-logo{width:96px;height:96px;object-fit:contain;border-radius:16px;background:#fff;border:1px solid #e4d5c3}
 .bf-pal{display:flex;flex-wrap:wrap;gap:10px;flex:1 1 280px}
@@ -443,6 +442,6 @@ body.branco .pg-cal-g .oc{text-decoration:line-through}
   <span class="rot">Mari Bonetto · UGC Creator</span>
   <p>Carregando...</p>
 </main>
-<script src="app.js?v=202612070030"></script>
+<script src="app.js?v=202612070040"></script>
 </body>
 </html>
