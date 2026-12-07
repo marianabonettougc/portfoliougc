@@ -554,14 +554,16 @@
   }
   // ---------- aba Vídeos: grade limpa; assistir abre o player por cima, sem sair da página ----------
   function abaVideos(j){
-    var x = j.extra || {}, es = entregasDe(j), h = "", grade = "";
+    var x = j.extra || {}, es = entregasDe(j), h = "", grade = "", stories = "";
     if (!es.length) h += '<p class="pg-vazio">Os vídeos aparecem aqui assim que a Mari enviar.</p>';
     else {
       var pend = es.filter(function(a){ return a.atual.situacao !== "aprovado"; }).length;
       h += pend
         ? '<div class="pv-aviso">' + IC.olho + '<div><b>Assista aqui, na versão com marca d\'água</b><p>Os vídeos abrem neste painel para você aprovar. Assim que aprovar, o arquivo final em alta qualidade e sem marca d\'água fica liberado para baixar no Google Drive.</p></div></div>'
         : '<div class="pv-aviso ok">' + IC.ok + '<div><b>Tudo aprovado</b><p>Os arquivos finais, em alta qualidade e sem marca d\'água, estão liberados. Toque em Baixar em cada vídeo.</p></div></div>';
-      grade = '<div class="pv-grade">' + es.map(function(a){
+      // dez/2026: Reels primeiro, Stories numa parte própria embaixo da legenda e da capa
+      var ehStory = function(a){ return /\bstor(y|ies)\b/i.test(a.titulo + " " + (a.atual.entrega || "")); };
+      var cartoes = function(lista){ return '<div class="pv-grade">' + lista.map(function(a){
         var e = a.atual, ok = e.situacao === "aprovado";
         return '<article class="pv-card">' +
           '<button type="button" class="pv-thumb" data-entrega="' + e.id + '" aria-label="Assistir ' + esc(a.titulo) + '">' + capaHtml(e) +
@@ -570,16 +572,20 @@
           '<div class="pv-bts"><button type="button" data-entrega="' + e.id + '">' + IC.play + (e.situacao === "enviado" ? "Assistir e aprovar" : "Assistir") + "</button>" +
           (ok && e.alta ? '<a class="pv-baixar" href="' + esc(e.alta.url) + '" target="_blank" rel="noopener">' + IC.baixar + "Baixar</a>" : '<span class="pv-trava" title="Libera depois da aprovação">' + IC.trava + (ok ? "Liberando" : "Baixar") + "</span>") +
           "</div></article>";
-      }).join("") + "</div>";
+      }).join("") + "</div>"; };
+      var rs = es.filter(function(a){ return !ehStory(a); }), ss = es.filter(ehStory);
+      if (rs.length) grade = (ss.length ? '<h3 class="pv-sec">Reels</h3>' : "") + cartoes(rs);
+      if (ss.length) stories = '<section class="pv-stories"><h3 class="pv-sec">Stories</h3>' + cartoes(ss) + "</section>";
     }
-    // Publi (dez/2026, pedido da Mari): vídeos em cima com a capa e a legenda ao lado; calendário da postagem por último
+    // Publi (dez/2026, pedido da Mari): ordem Reels, Legenda, Capa, Stories (legenda e capa ao lado dos Reels); calendário da postagem por último
     var lado = "";
     if (x.publi){
-      if ((x.capas || []).length) lado += capasHtml(j);
       if (x.legenda) lado += '<section class="pg-bloco-v"><h3>Legenda</h3><p class="meta">Vai no post do meu perfil.</p><div class="pg-leg-tx">' + esc(x.legenda) + '</div><button type="button" data-copiar-leg>Copiar legenda</button></section>';
+      if ((x.capas || []).length) lado += capasHtml(j);
     }
     if (lado) h += '<div class="pv-topo' + (grade ? "" : " sem-v") + '">' + (grade ? '<div class="pv-topo-v">' + grade + "</div>" : "") + '<div class="pv-topo-l">' + lado + "</div></div>";
     else h += grade;
+    h += stories;
     if (x.publi) h += '<section class="pg-bloco-v pv-cal"><h3>Data da postagem</h3><p class="meta">Os dias em verde estão livres na agenda da Mari.</p>' + calendarioHtml(j) + "</section>";
     return h;
   }
