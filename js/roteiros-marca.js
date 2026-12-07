@@ -83,8 +83,10 @@
   .rm-bloco-1 label{font-size:13.5px}.rm-bloco-1 input[type=text],.rm-bloco-1 select{font-size:15px;padding:11px 12px}
   .rm-cab{display:flex;align-items:flex-start;gap:10px;cursor:pointer}
   .rm-cab h3{flex:1;min-width:0}
-  .rm-min{flex:none;border:1px solid var(--linha-forte);border-radius:999px;background:#fff;color:var(--principal);font:500 12.5px Poppins,sans-serif;padding:6px 12px;cursor:pointer}
-  .rm-min:hover{background:var(--principal-suave)}
+  .rm-min{flex:none;width:28px;height:28px;border:0;background:none;color:var(--suave);cursor:pointer;display:grid;place-items:center;padding:0;transition:transform .2s}
+  .rm-min svg{width:18px;height:18px}
+  .rm-bloco.rm-fechado .rm-min{transform:rotate(-90deg)}
+  .rm-cab:hover .rm-min{color:var(--principal)}
   .rm-bloco.rm-fechado>:not(.rm-cab){display:none!important}
   .rm-bloco.rm-fechado .rm-cab h3{margin:0}
   .rm-todos{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap}
@@ -490,23 +492,16 @@
   const guardarFechados = () => { try { localStorage.setItem("rmFechados", JSON.stringify(fechados)); } catch (e) { /* sem armazenamento */ } };
   function ligarMinimizar(raiz) {
     const secs = $$(".rm-bloco", raiz);
-    const aplicar = (sec, f) => { sec.classList.toggle("rm-fechado", f); const b = sec.querySelector(".rm-min"); if (b) { b.textContent = f ? "Abrir" : "Minimizar"; b.setAttribute("aria-expanded", String(!f)); } };
+    const aplicar = (sec, f) => { sec.classList.toggle("rm-fechado", f); const b = sec.querySelector(".rm-min"); if (b) { b.setAttribute("aria-expanded", String(!f)); b.title = f ? "Abrir" : "Minimizar"; } };
     secs.forEach((sec, i) => {
       const h = sec.querySelector(":scope > h3");
       if (!h || sec.querySelector(":scope > .rm-cab")) return;
       const chave = "b" + i, cab = document.createElement("div");
       cab.className = "rm-cab"; h.before(cab); cab.appendChild(h);
-      const bt = document.createElement("button"); bt.type = "button"; bt.className = "rm-min"; cab.appendChild(bt);
+      const bt = document.createElement("button"); bt.type = "button"; bt.className = "rm-min"; bt.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>'; cab.appendChild(bt);
       cab.onclick = (e) => { if (e.target.closest("input,select,textarea,a")) return; const f = !sec.classList.contains("rm-fechado"); fechados[chave] = f; guardarFechados(); aplicar(sec, f); };
       aplicar(sec, !!fechados[chave]);
     });
-    const top = raiz.querySelector(".rm-ed > .rm-top");
-    if (top && !top.querySelector(".rm-todos")) {
-      const t = document.createElement("div"); t.className = "rm-todos";
-      t.innerHTML = `<button type="button" class="btn" data-rmtodos="1">Minimizar todos</button><button type="button" class="btn" data-rmtodos="0">Abrir todos</button>`;
-      top.insertBefore(t, top.children[1] || null);
-      $$("[data-rmtodos]", t).forEach((b) => b.onclick = () => { const f = b.dataset.rmtodos === "1"; secs.forEach((sec, i) => { fechados["b" + i] = f; aplicar(sec, f); }); guardarFechados(); });
-    }
   }
   function ligarEditor(raiz) {
     ligarMinimizar(raiz);
