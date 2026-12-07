@@ -406,6 +406,12 @@ body.branco .pg-cal-g .oc{text-decoration:line-through}
 .bf-card{background:#fffdf9;border:1px solid #e4d5c3;border-radius:20px;padding:20px 22px;display:flex;flex-direction:column;gap:12px}
 .bf-card>p{margin:0;font-size:14.5px;line-height:1.65;display:flex;flex-direction:column;gap:6px}
 .bf-marca{display:flex;align-items:center;gap:18px;flex-wrap:wrap}
+.bf-min>summary{list-style:none;display:flex;align-items:center;justify-content:space-between;gap:10px;cursor:pointer}
+.bf-min>summary::-webkit-details-marker{display:none}
+.bf-min-txt{flex:none;border:1px solid #e4d5c3;border-radius:999px;padding:5px 12px;font-size:12.5px;font-weight:500;color:var(--c-ace2,#8a634b);background:#fff}
+.bf-min-txt::after{content:"Abrir"}
+.bf-min[open] .bf-min-txt::after{content:"Minimizar"}
+.bf-min:not([open]){gap:0}
 .bf-logo{width:96px;height:96px;object-fit:contain;border-radius:16px;background:#fff;border:1px solid #e4d5c3}
 .bf-pal{display:flex;flex-wrap:wrap;gap:10px;flex:1 1 280px}
 .bf-cor{display:flex;flex-direction:column;gap:6px;width:92px;font-size:11.5px;color:#6e5646;background:none;border:0;padding:0;cursor:pointer;text-align:left;min-height:0}
@@ -437,6 +443,6 @@ body.branco .pg-cal-g .oc{text-decoration:line-through}
   <span class="rot">Mari Bonetto · UGC Creator</span>
   <p>Carregando...</p>
 </main>
-<script src="app.js?v=202612062240"></script>
+<script src="app.js?v=202612070030"></script>
 </body>
 </html>
