@@ -550,3 +550,9 @@ Pedido da Mari: três áreas no menu Conteúdo (Conteúdos, Meus roteiros, Refer
 - Job Publi, aba Vídeos (AprovacaoVideoJob), embaixo do envio do vídeo: "Legenda do post" (LegendaPubliJob, f.legendaMarca, a mesma da Área do cliente) e "Foto de capa" (CapasPubliJob): ela escolhe quantas opções manda (Nenhuma, 1 a 6, f.capas.qtd) e sobe uma foto por lugar (f.capas.opcoes[{id, driveId | url, nome}]). Com o Google ligado a foto vai para a pasta do cliente no Drive (até 2160 px, liberada para quem tem o link; trocar/tirar manda a antiga para a lixeira); sem Google, vai reduzida (900 px) como data URL no job.
 - extraDoJob manda extra.capas (capasParaMarca: só Publi, só as primeiras qtd com foto; url = drive.google.com/thumbnail?id=...&sz=w900); gravarExtraPortal mantém capaEscolhida/capaPor/capaEm.
 - portal-cliente v15: extraParaMarca repassa capas, capaEscolhida, capaPor; ação "capa" {job, capa, nome} grava a escolha e avisa a Mari (🖼️). No /cliente/ (capasHtml, aba Vídeos, Publi) a marca toca na opção, digita o nome e confirma; o job mostra "A marca escolheu a Opção N".
+
+## Área do cliente, aba Vídeos (07/12/2026, pedido da Mari)
+- Vídeo: o player do Drive (/preview) travava. A página pede o arquivo à portal-cliente (ação "video" {job, envio}, v16; a função baixa a prévia do Drive no servidor) e toca num <video> normal com blob (pedirVideo/ligarVideos em cliente/app.js, um blob por envio na memória). Se falhar, volta sozinha ao player do Drive.
+- Capa: com 1 opção só a marca também aprova ("Aprovar a capa"); com várias, escolhe e confirma.
+- Data da postagem: depois do dia, a marca escolhe o horário (18h, 19h, 20h, 21h ou 22h; HORAS no app.js e na função). Grava extra.horaPostagem; gravarExtraPortal do painel preserva; o job mostra "dd/mm às 19h".
+- Reels sempre com título; com 2 ou mais esperando resposta aparece o aviso para aprovar cada um.

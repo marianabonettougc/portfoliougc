@@ -249,7 +249,8 @@
   };
   // player do vídeo: prévia no Google Drive (não usa o Supabase) ou link assinado antigo
   function playerHtml(e, atual){
-    if (e.drive) return '<iframe class="pv-player" src="' + esc(e.drive) + '" allow="autoplay; fullscreen" allowfullscreen></iframe>';
+    // dez/2026: o player do Drive travava; o arquivo vem pela portal-cliente (ação "video") e toca num <video> normal
+    if (e.drive) return '<div class="pv-vbox" data-vid="' + e.id + '"><video class="pv-player" controls playsinline controlslist="nodownload" preload="auto"' + (e.driveId ? ' poster="https://drive.google.com/thumbnail?id=' + esc(e.driveId) + '&sz=w720"' : "") + '></video><span class="pv-carrega">Carregando o vídeo...</span></div>';
     if (e.video) return '<video class="pv-player" src="' + esc(e.video) + '" controls playsinline preload="' + (atual ? "metadata" : "none") + '" controlslist="nodownload"></video>';
     if (!atual || e.situacao !== "enviado") return "";
     return '<p class="meta">O vídeo não carregou. Atualize a página.</p>';
@@ -259,8 +260,37 @@
     if (e.video) return '<video src="' + esc(e.video) + '#t=0.8" muted playsinline preload="metadata" tabindex="-1"></video>';
     return "";
   }
+  // arquivo do vídeo (blob na memória, um por envio): carrega uma vez e toca liso; se falhar, volta ao player do Drive
+  var blobs = {};
+  function pedirVideo(job, envio){
+    if (blobs[envio]) return blobs[envio];
+    var corpo = { acao: "video", job: job, envio: envio }, auth = CHAVE;
+    if (PREVIA){ corpo.marca_id = PREVIA; auth = tokenDaMari() || CHAVE; } else { var g = ler(); if (g) corpo.s = g.s; }
+    blobs[envio] = fetch(FN, { method: "POST", headers: { "Content-Type": "application/json", apikey: CHAVE, Authorization: "Bearer " + auth }, body: JSON.stringify(corpo) })
+      .then(function(r){ if (!r.ok || !/video|octet/.test(r.headers.get("content-type") || "")) throw new Error("sem vídeo"); return r.blob(); })
+      .then(function(b){ if (b.size < 1000) throw new Error("vazio"); return URL.createObjectURL(b); });
+    blobs[envio].catch(function(){ delete blobs[envio]; });
+    return blobs[envio];
+  }
+  function ligarVideos(j){
+    pagina.querySelectorAll("[data-vid]").forEach(function(box){
+      var id = Number(box.dataset.vid), e = j.envios.filter(function(y){ return y.id === id; })[0], v = box.querySelector("video");
+      if (!e || !v) return;
+      pedirVideo(j.id, id).then(function(u){
+        if (!box.isConnected) return;
+        v.src = u; box.classList.add("pronto");
+        if (box.closest(".pv-mplayer")) v.play().catch(function(){});
+      }).catch(function(){
+        if (!box.isConnected) return;
+        box.outerHTML = '<iframe class="pv-player" src="' + esc(e.drive) + '" allow="autoplay; fullscreen" allowfullscreen></iframe>';
+      });
+    });
+  }
   var abaAtual = {}; // job -> aba
   var escolhaDia = {}; // job -> dia escolhido antes de confirmar
+  var escolhaHora = {}; // job -> horário escolhido antes de confirmar (dez/2026: das 18h em diante)
+  var HORAS = ["18:00", "19:00", "20:00", "21:00", "22:00"];
+  function horaBR(h){ return h ? h.slice(0, 2) + "h" : ""; }
   var ofertaJob = "";
   var vistos = {}; // envios que a marca já abriu nesta página (para o aviso "abriu") // job que acabou de ter vídeo aprovado (abre o popup dos pacotes)
   function brl(v){ return "R$ " + Number(v || 0).toFixed(2).replace(".", ",").replace(/\B(?=(\d{3})+(?!\d))/g, "."); }
@@ -520,15 +550,13 @@
   var escolhaCapa = {};
   function capasHtml(j){
     var x = j.extra || {}, cs = x.capas || [], sel = escolhaCapa[j.id] || x.capaEscolhida || "";
-    var h = '<section class="pg-bloco-v pg-capas"><h3>Foto de capa</h3><p class="meta">' + (cs.length > 1 ? "Toque na opção que você prefere para a capa do post." : "Esta é a capa do post.") + '</p><div class="pg-capas-g">';
+    var h = '<section class="pg-bloco-v pg-capas"><h3>Foto de capa</h3><p class="meta">' + (cs.length > 1 ? "Toque na opção que você prefere e confirme." : "Toque na capa para aprovar.") + '</p><div class="pg-capas-g">';
     h += cs.map(function(o, i){
       var es = o.id === sel;
-      return '<button type="button" class="pg-capa' + (es ? " sel" : "") + '" data-capa="' + esc(o.id) + '"' + (cs.length < 2 ? " disabled" : "") + '><img src="' + esc(o.url) + '" alt="' + esc(o.nome || "Opção " + (i + 1)) + '" loading="lazy"><span>' + esc(o.nome || "Opção " + (i + 1)) + (o.id === x.capaEscolhida ? " · escolhida" : "") + "</span></button>";
+      return '<button type="button" class="pg-capa' + (es ? " sel" : "") + '" data-capa="' + esc(o.id) + '"><img src="' + esc(o.url) + '" alt="' + esc(o.nome || "Opção " + (i + 1)) + '" loading="lazy"><span>' + esc(o.nome || "Opção " + (i + 1)) + (o.id === x.capaEscolhida ? (cs.length > 1 ? " · escolhida" : " · aprovada") : "") + "</span></button>";
     }).join("") + "</div>";
-    if (cs.length > 1){
-      if (escolhaCapa[j.id] && escolhaCapa[j.id] !== x.capaEscolhida) h += '<div class="pg-form" data-form-capa>' + campoNome("n-capa") + '<p class="erro" data-erro hidden></p><button type="button" class="pri" data-confirmar-capa>Confirmar esta capa</button></div>';
-      else if (x.capaEscolhida) h += '<p class="pg-ok">Capa escolhida' + (x.capaPor ? " por " + esc(x.capaPor) : "") + ". Para trocar, toque em outra opção.</p>";
-    }
+    if (escolhaCapa[j.id] && escolhaCapa[j.id] !== x.capaEscolhida) h += '<div class="pg-form" data-form-capa>' + campoNome("n-capa") + '<p class="erro" data-erro hidden></p><button type="button" class="pri" data-confirmar-capa>' + (cs.length > 1 ? "Confirmar esta capa" : "Aprovar a capa") + "</button></div>";
+    else if (x.capaEscolhida) h += '<p class="pg-ok">Capa ' + (cs.length > 1 ? "escolhida" : "aprovada") + (x.capaPor ? " por " + esc(x.capaPor) : "") + "." + (cs.length > 1 ? " Para trocar, toque em outra opção." : "") + "</p>";
     return h + "</section>";
   }
   // calendário da postagem (só publi): dias ocupados riscados, passado desligado
@@ -547,8 +575,12 @@
       h += '<button type="button" class="d' + (iso === sel ? " sel" : oc ? " oc" : pass ? " pa" : " li") + '"' + (oc || pass ? " disabled" : "") + ' data-dia="' + iso + '">' + d + "</button>";
     }
     h += '</div><div class="pg-leg"><span class="li"></span>Livre <span class="sel"></span>Escolhido <span class="pa"></span>Indisponível</div></div>';
-    if (x.dataPostagem && !escolhaDia[j.id]) h += '<p class="pg-ok">Postagem combinada para <b>' + dataBR(x.dataPostagem) + "</b>. Para trocar, toque em outro dia livre.</p>";
-    else if (escolhaDia[j.id]) h += '<div class="pg-form" data-form-dia>' + campoNome("n-dia") + '<p class="erro" data-erro hidden></p><button type="button" class="pri" data-confirmar-dia>Confirmar ' + dataBR(escolhaDia[j.id]) + "</button></div>";
+    var dia = escolhaDia[j.id] || x.dataPostagem || "", hora = escolhaHora[j.id] || x.horaPostagem || "";
+    if (dia) h += '<div class="pg-horas"><b>Horário da postagem</b><div>' + HORAS.map(function(hh){ return '<button type="button" data-hora="' + hh + '" class="' + (hh === hora ? "sel" : "") + '">' + horaBR(hh) + "</button>"; }).join("") + "</div></div>";
+    var mudou = escolhaDia[j.id] || escolhaHora[j.id];
+    if (x.dataPostagem && !mudou) h += '<p class="pg-ok">Postagem combinada para <b>' + dataBR(x.dataPostagem) + (x.horaPostagem ? " às " + horaBR(x.horaPostagem) : "") + "</b>." + (x.horaPostagem ? " Para trocar, toque em outro dia ou horário." : " Escolha o horário acima.") + "</p>";
+    else if (mudou && dia && hora) h += '<div class="pg-form" data-form-dia>' + campoNome("n-dia") + '<p class="erro" data-erro hidden></p><button type="button" class="pri" data-confirmar-dia>Confirmar ' + dataBR(dia) + " às " + horaBR(hora) + "</button></div>";
+    else if (dia) h += '<p class="pg-ok neutro">Agora escolha o horário.</p>';
     else h += '<p class="pg-ok neutro">Escolha um dia livre no calendário.</p>';
     return h;
   }
@@ -574,7 +606,8 @@
           "</div></article>";
       }).join("") + "</div>"; };
       var rs = es.filter(function(a){ return !ehStory(a); }), ss = es.filter(ehStory);
-      if (rs.length) grade = (ss.length ? '<h3 class="pv-sec">Reels</h3>' : "") + cartoes(rs);
+      var pendR = rs.filter(function(a){ return a.atual.situacao === "enviado"; }).length;
+      if (rs.length) grade = '<h3 class="pv-sec">Reels</h3>' + (pendR > 1 ? '<p class="meta pv-dica">' + pendR + " vídeos esperando sua resposta. Abra cada um e aprove ou peça ajuste.</p>" : "") + cartoes(rs);
       if (ss.length) stories = '<section class="pv-stories"><h3 class="pv-sec">Stories</h3>' + cartoes(ss) + "</section>";
     }
     // Publi (dez/2026, pedido da Mari): ordem Reels, Legenda, Capa, Stories (legenda e capa ao lado dos Reels); calendário da postagem por último
@@ -586,7 +619,7 @@
     if (lado) h += '<div class="pv-topo' + (grade ? "" : " sem-v") + '">' + (grade ? '<div class="pv-topo-v">' + grade + "</div>" : "") + '<div class="pv-topo-l">' + lado + "</div></div>";
     else h += grade;
     h += stories;
-    if (x.publi) h += '<section class="pg-bloco-v pv-cal"><h3>Data da postagem</h3><p class="meta">Os dias em verde estão livres na agenda da Mari.</p>' + calendarioHtml(j) + "</section>";
+    if (x.publi) h += '<section class="pg-bloco-v pv-cal"><h3>Data da postagem</h3><p class="meta">Escolha o dia (os verdes estão livres) e o horário em que prefere que o post entre no ar.</p>' + calendarioHtml(j) + "</section>";
     return h;
   }
 
@@ -722,6 +755,7 @@
     pagina.innerHTML = h + modal;
     document.body.classList.toggle("travado", !!modal);
     ligarLogo();
+    ligarVideos(j);
     if (!PREVIA){
       var vis = aba === "roteiro" ? j.envios.filter(function(e){ return e.tipo === "roteiro" && e.atual && String(e.conteudo || "").trim(); })[0] : (abertoId && aba === "videos" ? { id: abertoId } : null);
       if (vis && !vistos[vis.id]){ vistos[vis.id] = 1; chamar({ acao: "vi", job: j.id, envio: vis.id }).catch(function(){}); }
@@ -756,6 +790,7 @@
     if (b.dataset.mes){ var m0 = abaAtual[j.id + ":mes"] || ((j.extra || {}).dataPostagem || new Date().toISOString()).slice(0, 7), d0 = new Date(Number(m0.slice(0, 4)), Number(m0.slice(5, 7)) - 1 + Number(b.dataset.mes), 1);
       abaAtual[j.id + ":mes"] = d0.getFullYear() + "-" + String(d0.getMonth() + 1).padStart(2, "0"); telaJob(j, hashJob().e); return true; }
     if (b.dataset.dia){ if (PREVIA) return true; escolhaDia[j.id] = b.dataset.dia; telaJob(j, hashJob().e); return true; }
+    if (b.dataset.hora){ if (PREVIA) return true; escolhaHora[j.id] = b.dataset.hora; if (!escolhaDia[j.id]) escolhaDia[j.id] = (j.extra || {}).dataPostagem || ""; telaJob(j, hashJob().e); var fd = pagina.querySelector("[data-form-dia]"); if (fd) fd.scrollIntoView({ block: "center" }); return true; }
     if (b.dataset.capa){ if (PREVIA) return true; escolhaCapa[j.id] = b.dataset.capa; telaJob(j, hashJob().e); var fc = pagina.querySelector("[data-form-capa]"); if (fc) fc.scrollIntoView({ block: "center" }); return true; }
     if (b.hasAttribute("data-confirmar-capa")){
       var nc = document.getElementById("n-capa").value.trim(), e4 = b.parentNode.querySelector("[data-erro]");
@@ -805,8 +840,10 @@
     if (b.hasAttribute("data-confirmar-dia")){
       var nd = document.getElementById("n-dia").value.trim(), e2 = b.parentNode.querySelector("[data-erro]");
       if (!nd){ e2.textContent = "Escreva seu nome."; e2.hidden = false; return true; }
-      guardaNome(nd); var dia = escolhaDia[j.id];
-      return enviar(b, { acao: "data", data: dia }, { job: j.id, nome: nd }, e2, function(){ delete escolhaDia[j.id]; });
+      var xj = j.extra || {}, dia = escolhaDia[j.id] || xj.dataPostagem, hora = escolhaHora[j.id] || xj.horaPostagem;
+      if (!hora){ e2.textContent = "Escolha o horário."; e2.hidden = false; return true; }
+      guardaNome(nd);
+      return enviar(b, { acao: "data", data: dia, hora: hora }, { job: j.id, nome: nd }, e2, function(){ delete escolhaDia[j.id]; delete escolhaHora[j.id]; });
     }
     if (b.dataset.falar){ var pf = ((j.extra || {}).pacotes || []).filter(function(x){ return x.id === b.dataset.falar; })[0]; if (pf) abrirFalar(j, pf); return true; }
     if (b.dataset.comprar){

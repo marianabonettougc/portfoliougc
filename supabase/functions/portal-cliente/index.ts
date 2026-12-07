@@ -21,6 +21,8 @@
 // respostas em conversa (aprovacao_eventos.resposta_a): a marca responde pela página e a Mari pela prévia (mari_responde).
 // v15 (07/12/2026, pedido da Mari): extra.capas (opções de foto de capa) e ação "capa" (a marca escolhe uma; grava
 // extra.capaEscolhida/capaPor/capaEm e avisa a Mari).
+// v16 (07/12/2026, pedido da Mari): ação "video" {job, envio} devolve o arquivo da prévia do Drive (o player do Drive travava);
+// a página toca num <video> normal. "data" aceita hora (18h a 22h) e grava extra.horaPostagem.
 // =========================================================
 import { createClient } from "jsr:@supabase/supabase-js@2";
 
@@ -90,7 +92,7 @@ function extraParaMarca(x: Adm, compras: Adm[]) {
     paleta: e.paleta && Array.isArray(e.paleta.cores) ? { principal: txt(e.paleta.principal, 9), titulo: txt(e.paleta.titulo, 9), destaque: txt(e.paleta.destaque, 9), fundo: txt(e.paleta.fundo, 9), cores: e.paleta.cores.slice(0, 8).map((c: Adm) => ({ hex: txt(c && c.hex, 9), nome: txt(c && c.nome, 40) })) } : null,
     publi: !!e.publi, legenda: txt(e.legenda, 4000), obs: txt(e.obs, 2000),
     refs: { links: (e.refs?.links || []).slice(0, 20).map((l: unknown) => txt(l, 600)), pode: (e.refs?.pode || []).slice(0, 30).map((l: unknown) => txt(l, 300)), naoPode: (e.refs?.naoPode || []).slice(0, 30).map((l: unknown) => txt(l, 300)) },
-    ocupados: (e.ocupados || []).slice(0, 200), dataPostagem: txt(e.dataPostagem, 10),
+    ocupados: (e.ocupados || []).slice(0, 200), dataPostagem: txt(e.dataPostagem, 10), horaPostagem: txt(e.horaPostagem, 5),
     pacotes: (e.pacotes || []).slice(0, 12).map((p: Adm) => {
       const c = compras.filter((y: Adm) => y.pacote_id === p.id && y.situacao !== "cancelado").slice(-1)[0];
       return { id: p.id, nome: txt(p.nome, 120), descricao: txt(p.descricao, 600), valor: Number(p.valor) || 0,
@@ -113,6 +115,27 @@ async function liberarNoDrive(adm: Adm, arquivo: string) {
   const r = await fetch(c.url, { method: "POST", body: JSON.stringify({ segredo: c.segredo, acao: "liberar", arquivo }), redirect: "follow" });
   const j = await r.json().catch(() => null);
   return j && j.ok ? { url: j.url, baixar: j.baixar } : null;
+}
+// arquivo da prévia (cópia com marca d'água, pequena) direto do Drive; o arquivo é "qualquer pessoa com o link"
+const HORAS = ["18:00", "19:00", "20:00", "21:00", "22:00"];
+async function arquivoDoDrive(id: string) {
+  if (!/^[\w-]{20,}$/.test(id)) return resposta({ error: "Vídeo não encontrado." }, 404);
+  for (const u of ["https://drive.usercontent.google.com/download?id=" + id + "&export=download&confirm=t", "https://drive.google.com/uc?export=download&confirm=t&id=" + id]) {
+    try {
+      const r = await fetch(u, { redirect: "follow" });
+      const tipo = r.headers.get("content-type") || "";
+      if (!r.ok || /text\/html/.test(tipo)) { await r.body?.cancel(); continue; }
+      return new Response(r.body, { headers: { ...CORS, "Content-Type": /video|octet/.test(tipo) ? (/video/.test(tipo) ? tipo : "video/mp4") : "video/mp4", "Cache-Control": "private, max-age=3600",
+        ...(r.headers.get("content-length") ? { "Content-Length": r.headers.get("content-length")! } : {}) } });
+    } catch (_) { /* tenta o outro */ }
+  }
+  return resposta({ error: "O Drive não entregou o vídeo agora." }, 502);
+}
+async function previaDoEnvio(adm: Adm, jobId: string, envioId: number, marcaId: string) {
+  const { data: link } = await adm.from("aprovacao_links").select("job_id").eq("job_id", jobId).eq("portal_marca_id", marcaId).eq("ativo", true).maybeSingle();
+  if (!link) return "";
+  const { data: env } = await adm.from("aprovacao_envios").select("video").eq("id", envioId).eq("job_id", jobId).eq("tipo", "video").maybeSingle();
+  return env && env.video && env.video.previa && env.video.previa.id ? String(env.video.previa.id) : "";
 }
 // o que a marca vê do vídeo: o player sempre; o arquivo em alta só depois de aprovar
 function videoParaMarca(e: Adm, assinado: string) {
@@ -191,6 +214,13 @@ Deno.serve(async (req) => {
     const adm = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
 
     // ---------- prévia da Mari: confere que quem chama é a dona (pelo login dela no painel) ----------
+    if (acao === "video" && corpo.marca_id) {
+      const jwt = (req.headers.get("authorization") || "").replace(/^Bearer\s+/i, "");
+      const eu = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_ANON_KEY")!, { global: { headers: { Authorization: "Bearer " + jwt } } });
+      const { data: dona } = await eu.rpc("e_a_dona");
+      if (dona !== true) return resposta({ error: "Só a Mari vê a prévia." }, 403);
+      return arquivoDoDrive(await previaDoEnvio(adm, txt(corpo.job, 80), Number(corpo.envio), txt(corpo.marca_id, 60)));
+    }
     if (acao === "previa") {
       const jwt = (req.headers.get("authorization") || "").replace(/^Bearer\s+/i, "");
       const eu = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_ANON_KEY")!, { global: { headers: { Authorization: "Bearer " + jwt } } });
@@ -256,6 +286,8 @@ Deno.serve(async (req) => {
     if (!m || !m.ativo) return resposta({ error: "Este acesso foi desligado. Fale com a Mari.", sair: true }, 401);
 
     if (acao === "sair") { await adm.from("portal_sessoes").delete().eq("token_hash", hs); return resposta({ ok: true }); }
+
+    if (acao === "video") return arquivoDoDrive(await previaDoEnvio(adm, txt(corpo.job, 80), Number(corpo.envio), m.id));
 
     if (acao === "pasta") {
       await adm.from("portal_marcas").update({ ultimo_acesso: new Date().toISOString() }).eq("id", m.id);
@@ -330,11 +362,13 @@ Deno.serve(async (req) => {
         const d = txt(corpo.data, 10);
         if (!/^\d{4}-\d{2}-\d{2}$/.test(d)) return resposta({ error: "Escolha um dia." }, 400);
         if ((link.extra?.ocupados || []).includes(d)) return resposta({ error: "Este dia não está livre. Escolha outro." }, 400);
-        await adm.from("aprovacao_links").update({ extra: { ...(link.extra || {}), dataPostagem: d, dataPor: nome, dataEm: agora } }).eq("job_id", jobId);
+        const hora = txt(corpo.hora, 5);
+        if (!HORAS.includes(hora)) return resposta({ error: "Escolha o horário." }, 400);
+        await adm.from("aprovacao_links").update({ extra: { ...(link.extra || {}), dataPostagem: d, horaPostagem: hora, dataPor: nome, dataEm: agora } }).eq("job_id", jobId);
         const { data: env } = await adm.from("aprovacao_envios").select("id").eq("job_id", jobId).order("enviado_em", { ascending: false }).limit(1).maybeSingle();
-        if (env) await adm.from("aprovacao_eventos").insert({ envio_id: env.id, job_id: jobId, tipo: "data", autor: nome, texto: d, aplicado: true }).then(() => null, () => null);
+        if (env) await adm.from("aprovacao_eventos").insert({ envio_id: env.id, job_id: jobId, tipo: "data", autor: nome, texto: d + " " + hora, aplicado: true }).then(() => null, () => null);
         const br = d.split("-").reverse().join("/");
-        await avisar(`${quem} escolheu ${br} para postar`, `Por ${nome}.`, "d" + jobId + d);
+        await avisar(`📅 ${quem} escolheu ${br} às ${hora.slice(0, 2)}h para postar`, `Por ${nome}.`, "d" + jobId + d + hora);
         return resposta({ ok: true });
       }
       if (acao === "capa") {
