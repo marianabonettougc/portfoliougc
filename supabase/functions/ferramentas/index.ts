@@ -35,7 +35,7 @@ async function groq(chave: string, corpo: unknown) {
   const r = await fetch(`${GROQ}/chat/completions`, { method: "POST", headers: { Authorization: `Bearer ${chave}`, "Content-Type": "application/json" }, body: JSON.stringify(corpo) });
   const j = await r.json().catch(() => ({}));
   if (!r.ok) throw new Error(r.status === 429 ? "O limite grátis da IA deste minuto acabou. Espere um pouquinho e tente de novo." : "A IA não respondeu agora: " + (j?.error?.message || r.status));
-  return String(j.choices?.[0]?.message?.content || "");
+  return String(j.choices?.[0]?.message?.content || "").replace(/<think>[\s\S]*?<\/think>/g, "").trim();
 }
 let visaoCache: string | null | undefined;
 async function modeloVisao(chave: string) {
@@ -44,7 +44,10 @@ async function modeloVisao(chave: string) {
     const r = await fetch(`${GROQ}/models`, { headers: { Authorization: `Bearer ${chave}` } });
     const j = await r.json();
     const ids: string[] = (j.data || []).filter((m: any) => m.active !== false).map((m: any) => String(m.id));
-    const pref = [/llama-4-maverick/i, /llama-4-scout/i, /llama-4/i, /vision/i, /(^|[-_/])vl([-_]|$)|qwen.*vl/i, /pixtral|gemma-3|kimi.*vl/i];
+    // dez/2026: os Llama 4 saíram do Groq; o modelo de visão que funciona é o qwen/qwen3.8-27b (o mesmo da gerar-roteiro,
+    // ler-briefing e referencias). Sem ele na lista, a leitura de comprovante voltava "visao: false" e nada era preenchido.
+    if (ids.includes("qwen/qwen3.8-27b")) { visaoCache = "qwen/qwen3.8-27b"; return visaoCache; }
+    const pref = [/qwen3\.[5-9]|qwen-?[4-9]/i, /llama-4-maverick/i, /llama-4-scout/i, /llama-4/i, /vision/i, /(^|[-_/])vl([-_]|$)|qwen.*vl/i, /pixtral|gemma-3|kimi.*vl/i];
     visaoCache = null;
     const px = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8/5+hHgAHggJ/PchI7wAAAABJRU5ErkJggg==";
     for (const p of pref) for (const id of ids.filter((x) => p.test(x))) {
@@ -57,8 +60,18 @@ async function modeloVisao(chave: string) {
 async function comVisao(chave: string, pergunta: string, imagens: string[], max = 1500) {
   const visao = imagens.length ? await modeloVisao(chave) : null;
   if (visao) {
-    try { return { texto: await groq(chave, { model: visao, temperature: 0.2, max_tokens: max, response_format: { type: "json_object" }, messages: [{ role: "user", content: [{ type: "text", text: pergunta }, ...imagens.map((q) => ({ type: "image_url", image_url: { url: q } }))] }] }), visao: true }; }
-    catch (e) { console.error("visao", e); }
+    const msgs = [{ role: "user", content: [{ type: "text", text: pergunta }, ...imagens.map((q) => ({ type: "image_url", image_url: { url: q } }))] }];
+    // dez/2026: o Qwen pensa antes de responder e gastava o max_tokens; sem raciocínio e com folga. Se o modelo recusar
+    // alguma opção, tenta de novo sem ela (sem raciocínio, depois sem o modo JSON).
+    const tentativas = [
+      { model: visao, temperature: 0.2, max_tokens: max + 800, ...(/qwen/i.test(visao) ? { reasoning_effort: "none" } : {}), response_format: { type: "json_object" }, messages: msgs },
+      { model: visao, temperature: 0.2, max_tokens: max + 1500, response_format: { type: "json_object" }, messages: msgs },
+      { model: visao, temperature: 0.2, max_tokens: max + 1500, messages: msgs },
+    ];
+    for (const corpo of tentativas) {
+      try { const t = await groq(chave, corpo); if (/\{[\s\S]*\}/.test(t)) return { texto: t, visao: true }; }
+      catch (e) { console.error("visao", visao, e); if (/limite/i.test(String((e as Error).message))) throw e; }
+    }
   }
   return { texto: await groq(chave, { model: TEXTO, temperature: 0.2, max_tokens: max + 1500, reasoning_effort: "low", response_format: { type: "json_object" }, messages: [{ role: "user", content: pergunta + "\n\n(Não deu para ver a imagem; use só o texto.)" }] }), visao: false };
 }

@@ -2267,6 +2267,19 @@
       });
     });
   }
+  // guarda o vídeo depois da transcrição (reduz no navegador se passar de 20 MB) e liga na linha de roteiros
+  async function guardarVideoDaLinha(arq, id) {
+    const pv = window.painelVideos; if (!pv || !arq || !id) return;
+    try {
+      const prep = await pv.preparar(arq, () => {});
+      const g = await pv.subir(prep, arq.name, "transcricoes");
+      if (!g) return;
+      const { error } = await banco.from("roteiros").update({ video_path: g.path, video_tamanho: g.tamanho }).eq("id", id);
+      if (error) throw new Error(error.message);
+      const r = dados.roteiros.find((x) => x.id === id); if (r) { r.video_path = g.path; r.video_tamanho = g.tamanho; }
+      avisar("Vídeo guardado no painel. Pode apagar do celular.");
+    } catch (e) { avisar("A transcrição ficou salva, mas o vídeo NÃO foi guardado (" + (e.message || "erro") + "). Não apague do celular ainda.", true); }
+  }
   function ligarImportar(caixa) {
     const status = statusEm($("#cr-status", caixa));
     let ocupado = false;
@@ -2278,7 +2291,16 @@
       let g = null;
       try {
         // vídeo enviado fica guardado no painel (ela apaga do celular depois); vídeo grande é reduzido e a versão reduzida é a que vai para a transcrição
+        // dez/2026: no celular a transcrição travava porque o vídeo era tocado inteiro para reduzir antes. Primeiro tenta
+        // tirar só o áudio do MP4/MOV (mp4box, segundos) e transcrever na hora; o vídeo é guardado depois, em segundo plano.
+        let soAudio = null;
         if (extra.arquivo && window.painelVideos && window.painelVideos.ehVideo(extra.arquivo)) {
+          try { const ed = window.painelEdicao; const r0 = ed && ed.audioDoArquivo ? await ed.audioDoArquivo(extra.arquivo) : null; if (r0 && r0.length && r0[0].blob && r0[0].blob.size > 1000) soAudio = r0[0].blob; } catch (e0) { soAudio = null; }
+        }
+        if (soAudio) {
+          corpo = new FormData(); corpo.append("arquivo", new File([soAudio], (extra.arquivo.name || "video").replace(/\.[^.]+$/, "") + ".m4a", { type: "audio/mp4" })); corpo.append("link", "");
+          extra.guardarDepois = true;
+        } else if (extra.arquivo && window.painelVideos && window.painelVideos.ehVideo(extra.arquivo)) {
           const pv = window.painelVideos, arq = extra.arquivo;
           if (arq.size > 20 * 1024 * 1024) status("Preparando o vídeo para guardar no painel... deixe esta tela aberta.");
           const prep = await pv.preparar(arq, (p) => status("Preparando o vídeo para guardar no painel... " + p + "% (deixe esta tela aberta)"));
@@ -2299,11 +2321,12 @@
         const { data, error } = await banco.from("roteiros").insert(linha).select().single();
         if (error) throw new Error(traduzErro(error, "roteiros"));
         dados.roteiros.unshift(data);
+        if (extra.guardarDepois) guardarVideoDaLinha(extra.arquivo, data.id);
         if (!data.capa && data.link) buscarCapas(); // capa do link (Instagram, TikTok, YouTube)
         usarReferencia(data);
         central.videoLocal = extra.videoLocal || "";
         recarregar("roteiros");
-        avisar(g ? "Transcrição pronta e salva em Referências. O vídeo ficou guardado no painel." : "Transcrição pronta e salva em Referências");
+        avisar(extra.guardarDepois ? "Transcrição pronta. Agora estou guardando o vídeo no painel: deixe a tela aberta." : g ? "Transcrição pronta e salva em Referências. O vídeo ficou guardado no painel." : "Transcrição pronta e salva em Referências");
         mostrarAba("analise");
       } catch (e) {
         // a transcrição falhou, mas o vídeo não pode se perder

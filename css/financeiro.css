@@ -493,7 +493,10 @@ a{color:var(--principal)}
   .fn-va-tabela td:first-child{flex:1 1 60%}
   .fn-va-tabela td.num:nth-child(2){margin-left:auto}
   .fn-va-tabela td:empty,.fn-va-tabela td.fn-va-obs:empty{display:none}
-  .fn-va-obs{flex:1 1 100%;max-width:none;order:9;font-size:12px}
+  .fn-va-obs{flex:1 1 100%;max-width:none;order:9;font-size:12px;white-space:normal;overflow-wrap:anywhere}
+  /* dez/2026: observação longa esticava a tabela e escondia o lápis (editar/anexar NF) fora da tela */
+  .fn-va-tabela,.fn-va-tabela tbody{display:block;width:100%}
+  .fn-va-tabela td{min-width:0}
   .fn-va-acoes{order:10;margin-left:auto}
   .fn-va-tabela td:nth-child(3),.fn-va-tabela td:nth-child(4){font-size:12px;color:var(--suave)}
 }
