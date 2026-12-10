@@ -563,19 +563,34 @@
     };
     atualizarAviso();
     const relogio = setInterval(atualizarAviso, 1000);
-    let guardar = Promise.resolve(null), erroGuardar = "";
+    let guardar = Promise.resolve(null), erroGuardar = "", guardarDepois = false;
     let paraTranscrever = arq;
     const nulo = (v) => (v == null || String(v).trim() === "" ? null : v);
     const tituloBase = String(extra.titulo || "").slice(0, 120);
     try {
       let capa = null;
       if (ehVid) {
-        capa = await capaDoArquivo(arq);
-        if (arq.size > 20 * 1024 * 1024) { fase = "reduzir"; atualizarAviso(); }
-        const prep = await pv.preparar(arq, (p) => { pct = p; });
-        fase = ""; atualizarAviso();
-        if (prep !== arq) paraTranscrever = new File([prep], (arq.name || "video").replace(/\.[^.]+$/, "") + (/webm/.test(prep.type) ? ".webm" : ".mp4"), { type: prep.type });
-        guardar = pv.subir(prep, arq.name, "transcricoes").catch((e) => { erroGuardar = e.message || "erro"; return null; });
+        capa = await capaDoArquivo(arq).catch(() => null);
+        // dez/2026 (no celular "não transcrevia"): antes o vídeo era tocado inteiro em tempo real para reduzir e só
+        // depois ia para a transcrição; no iPhone isso travava ou saía sem som. Agora tira só a faixa de áudio do
+        // MP4/MOV (mp4box, o mesmo da Edição de vídeos; ~1 MB por minuto, leva segundos) e transcreve na hora.
+        // O vídeo é guardado depois, em segundo plano, e não segura a transcrição.
+        let soAudio = null;
+        try {
+          const ed = window.painelEdicao;
+          const r = ed && ed.audioDoArquivo ? await ed.audioDoArquivo(arq) : null;
+          if (r && r.length && r[0].blob && r[0].blob.size > 1000) soAudio = r[0].blob;
+        } catch (e) { soAudio = null; }
+        if (soAudio) {
+          paraTranscrever = new File([soAudio], (arq.name || "video").replace(/\.[^.]+$/, "") + ".m4a", { type: "audio/mp4" });
+          guardarDepois = true;
+        } else {
+          if (arq.size > 20 * 1024 * 1024) { fase = "reduzir"; atualizarAviso(); }
+          const prep = await pv.preparar(arq, (p) => { pct = p; });
+          fase = ""; atualizarAviso();
+          if (prep !== arq) paraTranscrever = new File([prep], (arq.name || "video").replace(/\.[^.]+$/, "") + (/webm/.test(prep.type) ? ".webm" : ".mp4"), { type: prep.type });
+          guardar = pv.subir(prep, arq.name, "transcricoes").catch((e) => { erroGuardar = e.message || "erro"; return null; });
+        }
       } else {
         capa = await capaDoArquivo(arq);
       }
@@ -599,16 +614,23 @@
         video_path: g ? g.path : null, video_tamanho: g ? g.tamanho : null
       });
       clearInterval(relogio);
-      const okMsg = g ? "Pronto. O vídeo ficou guardado no painel. Revisa, dá um nome e salva." : ehVid ? `Pronto, mas o vídeo NÃO ficou guardado (${esc(erroGuardar)}). Não apague do celular ainda.` : "Pronto. Revisa, dá um nome e salva.";
-      aviso(g || !ehVid ? "ok" : "erro", okMsg);
+      const okMsg = guardarDepois ? "Pronto, transcrito. Agora estou guardando o vídeo no painel: deixe esta tela aberta até aparecer o aviso de vídeo guardado." : g ? "Pronto. O vídeo ficou guardado no painel. Revisa, dá um nome e salva." : ehVid ? `Pronto, mas o vídeo NÃO ficou guardado (${esc(erroGuardar)}). Não apague do celular ainda.` : "Pronto. Revisa, dá um nome e salva.";
+      aviso(g || !ehVid || guardarDepois ? "ok" : "erro", okMsg);
       pintarTudo();
       abrirEditor(linha, null, okMsg);
+      if (guardarDepois) guardarVideoDepois(arq, linha.id);
     } catch (e) {
       clearInterval(relogio);
       // a transcrição falhou, mas o vídeo não pode se perder: guarda a linha com o vídeo para ela escrever na mão ou tentar de novo
       let guardouLinha = false;
       try {
-        const g = await guardar;
+        if (guardarDepois) {
+          // a transcrição falhou mas o áudio saiu: cria a linha com o erro e guarda o vídeo nela em segundo plano
+          const lin = await inserir({ titulo: tituloBase || "Vídeo enviado", de_quem: st.deQuem === "meu" ? "meu" : "outra", origem: "outro", link: null, capa: e.capa || null,
+            status: "erro", erro: String(e.message || "Falha na transcrição").slice(0, 300) });
+          guardouLinha = true; pintarTudo(); guardarVideoDepois(arq, lin.id);
+        }
+        const g = guardarDepois ? null : await guardar;
         if (g) {
           await inserir({ titulo: tituloBase || "Vídeo enviado", de_quem: st.deQuem === "meu" ? "meu" : "outra", origem: "outro", link: null, capa: e.capa || null,
             status: "erro", erro: String(e.message || "Falha na transcrição").slice(0, 300), video_path: g.path, video_tamanho: g.tamanho });
@@ -620,10 +642,23 @@
     botoes.forEach((b) => { b.classList.remove("rs-ocupado"); });
     ocupadoArquivo = false;
   }
+  // guarda o vídeo no bucket depois da transcrição e liga na linha (o vídeo ainda é reduzido no navegador se passar de 20 MB)
+  async function guardarVideoDepois(arq, id) {
+    const pv = window.painelVideos; if (!pv || !id) return;
+    try {
+      const prep = await pv.preparar(arq, (p) => { if (p % 10 === 0) aviso("andamento", `<b>Guardando o vídeo no painel… ${p}%.</b> A transcrição já está pronta. Deixe esta tela aberta.`); });
+      const g = await pv.subir(prep, arq.name, "transcricoes");
+      if (g) { await atualizar(id, { video_path: g.path, video_tamanho: g.tamanho }); pintarTudo(); aviso("ok", "Vídeo guardado no painel. Pode apagar do celular."); }
+    } catch (e) {
+      aviso("erro", `A transcrição ficou salva, mas o vídeo NÃO foi guardado (${esc(e.message || "erro")}). Não apague do celular ainda; dá para guardar depois tocando na capa.`);
+    }
+  }
   function ligarArquivoEAudio(sec) {
     const usar = (arq) => { if (arq) transcreverArquivo(arq, { titulo: (arq.name || "").replace(/\.[^.]+$/, ""), mensagem: "Transcrevendo o arquivo" }); };
     $("#rs-arquivo", sec).addEventListener("change", (e) => { const f = e.target.files[0]; e.target.value = ""; usar(f); });
     const zona = $("#rs-soltar", sec);
+    // iPhone: o som só é liberado no toque; destrava antes de abrir a escolha do arquivo (usado ao guardar o vídeo)
+    zona.addEventListener("click", () => { try { window.painelVideos && window.painelVideos.destravar(); } catch (e) { /* segue */ } });
     ["dragenter", "dragover"].forEach((ev) => zona.addEventListener(ev, (e) => { e.preventDefault(); zona.classList.add("arrastando"); }));
     ["dragleave", "drop"].forEach((ev) => zona.addEventListener(ev, (e) => { e.preventDefault(); zona.classList.remove("arrastando"); }));
     zona.addEventListener("drop", (e) => usar(e.dataTransfer.files[0]));

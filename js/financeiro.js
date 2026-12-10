@@ -1062,7 +1062,7 @@
       if (c.tipo === "select") { const ops = c.opcoes.map((o) => (Array.isArray(o) ? o : [o, o])); if (v !== "" && !ops.some((o) => String(o[0]) === String(v))) ops.unshift([v, v]); return `<div class="fn-campo" data-k="${c.k}"><label for="f-${c.k}">${c.rotulo}</label><select class="fn-entrada" id="f-${c.k}">${ops.map(([o, t]) => `<option value="${esc(o)}" ${String(o) === String(v) ? "selected" : ""}>${esc(t)}</option>`).join("")}${c.aoNovo ? `<option value="__nova">${esc(c.novoRotulo || "+ Cadastrar outra")}</option>` : ""}</select>${c.aoEditar ? `<div class="fn-conta-linha"><button type="button" id="f-${c.k}-editar">${esc(c.editarRotulo || "Editar")}</button></div>` : ""}</div>`; }
       if (c.tipo === "pilulas") { const ops = c.opcoes.includes(v) || !v ? c.opcoes : [v, ...c.opcoes];
         return `<div class="fn-campo" data-k="${c.k}"><label>${c.rotulo} <small class="fn-auto-aviso" id="f-${c.k}-aviso" hidden>escolhida sozinha</small></label><input type="hidden" id="f-${c.k}" value="${esc(v)}"><div class="fn-pilulas" role="group" aria-label="${esc(c.rotulo)}">${ops.map((o) => `<button type="button" class="fn-pilula${o === v ? " on" : ""}" data-pilula="${c.k}" data-v="${esc(o)}" aria-pressed="${o === v}">${esc(o)}</button>`).join("")}</div></div>`; }
-      if (c.tipo === "comprovante") return `<div class="fn-campo fn-print" data-k="${c.k}"><label class="fn-print-caixa">${ICONE.clipe}<span><b>Subir comprovante ou print</b><small id="f-${c.k}-msg">Foto ou print: eu leio e preencho para você. PDF fica só anexado.</small></span><input type="file" id="f-${c.k}" accept="image/*,application/pdf" hidden></label></div>`;
+      if (c.tipo === "comprovante") return `<div class="fn-campo fn-print" data-k="${c.k}"><label class="fn-print-caixa">${ICONE.clipe}<span><b>${c.soAnexar ? (c.atual ? "Trocar o comprovante" : "Anexar comprovante") : "Subir comprovante ou print"}</b><small id="f-${c.k}-msg">${c.soAnexar ? (c.atual ? "Anexado: " + esc(c.atual) + ". Escolha outro arquivo para trocar." : "Foto, print ou PDF. Fica guardado neste lançamento ao salvar.") : "Foto ou print: eu leio e preencho para você. PDF fica só anexado."}</small></span><input type="file" id="f-${c.k}" accept="image/*,application/pdf" hidden></label></div>`;
       if (c.tipo === "chk") return `<label class="fn-chk" data-k="${c.k}"><input type="checkbox" id="f-${c.k}" ${v ? "checked" : ""}> ${c.rotulo}</label>`;
       return `<div class="fn-campo" data-k="${c.k}"><label for="f-${c.k}">${c.rotulo}</label><input class="fn-entrada" id="f-${c.k}" ${c.tipo === "data" ? 'type="date"' : c.tipo === "num" ? 'inputmode="decimal"' : 'type="text"'} value="${esc(c.tipo === "num" && v !== "" && v != null ? String(v).replace(".", ",") : v)}" ${c.obrigatorio ? "required" : ""}></div>`;
     };
@@ -1087,7 +1087,8 @@
     const cArq = campos.find((c) => c.tipo === "comprovante"); let arquivo = null;
     if (cArq) $("#f-" + cArq.k, dlg).addEventListener("change", async (e) => {
       const f = e.target.files && e.target.files[0]; if (!f) return; arquivo = f; const msg = $(`#f-${cArq.k}-msg`, dlg);
-      if (!/^image\//.test(f.type)) { msg.textContent = `${f.name} anexado. PDF não é lido sozinho: preencha os campos.`; return; }
+      if (cArq.soAnexar) { msg.textContent = `${f.name} pronto. Toque em Salvar para guardar.`; return; }
+      if (!/^image\//.test(f.type) && !/\.(jpe?g|png|webp|heic|heif)$/i.test(f.name || "")) { msg.textContent = `${f.name} anexado. PDF não é lido sozinho: preencha os campos.`; return; }
       msg.textContent = "Lendo o comprovante..."; dlg.classList.add("lendo");
       try {
         const r = await lerComprovante(f, campos.find((c) => c.k === "categoria"));
@@ -1095,7 +1096,9 @@
         if (r.valor) porTipo("valor", r.valor); if (r.data) porTipo("data", r.data);
         if (r.categoria) { marcarPilula("categoria", r.categoria, "escolhida sozinha"); mexeu = false; } else if (r.descricao && dEl) dEl.dispatchEvent(new Event("input"));
         if (r.forma) porTipo("forma", r.forma);
-        atualizar(); msg.textContent = `${f.name}: li e preenchi. Confira antes de salvar.`;
+        atualizar();
+        // dez/2026: antes dizia "li e preenchi" mesmo quando a IA não conseguiu ver a imagem e devolvia tudo vazio
+        msg.textContent = r.visao === false || (!r.descricao && !r.valor) ? `${f.name} anexado. Não consegui ler a imagem agora: preencha os campos. O comprovante é guardado ao salvar.` : `${f.name}: li e preenchi. Confira antes de salvar.`;
       } catch (err) { msg.textContent = `${f.name} anexado. Não consegui ler (${err.message || err}). Preencha os campos.`; }
       dlg.classList.remove("lendo");
     });
@@ -1157,7 +1160,8 @@
     // Como paguei (nov/2026): pix, débito, dinheiro, boleto e cada cartão pelo nome; cartão vira compra na fatura dele (fatura não oferece cartão)
     const noCartao = (o) => String(o.forma || "").startsWith("cartao:");
     const opForma = [...(!novo && !l.forma ? [["", "Não informado"]] : []), ...FORMAS.filter(([k]) => k !== "credito"), ...(conta ? [] : (cartoesAbertos.length ? cartoesAbertos : d0.cartoes).map((c) => ["cartao:" + c.id, c.nome + (c.final ? " •••• " + c.final : "")]))];
-    const campos = l.tipo === "saida" ? [...(novo ? [{ k: "comprovante", tipo: "comprovante" }] : []), { k: "descricao", rotulo: "Descrição (ex.: iFood, Drogasil, Netflix)", obrigatorio: true }, { k: "valor", rotulo: "Valor (R$)", tipo: "num", obrigatorio: true, meia: true }, { k: "data", rotulo: "Data", tipo: "data", obrigatorio: true, meia: true },
+    // dez/2026: lançamento que já existe também anexa (ou troca) o comprovante; só a saída nova lê com a IA
+    const campos = l.tipo === "saida" ? [novo ? { k: "comprovante", tipo: "comprovante" } : { k: "comprovante", tipo: "comprovante", soAnexar: true, atual: l.comprovante && l.comprovante.nome }, { k: "descricao", rotulo: "Descrição (ex.: iFood, Drogasil, Netflix)", obrigatorio: true }, { k: "valor", rotulo: "Valor (R$)", tipo: "num", obrigatorio: true, meia: true }, { k: "data", rotulo: "Data", tipo: "data", obrigatorio: true, meia: true },
       { k: "categoria", rotulo: "Etiqueta", tipo: "pilulas", opcoes: CAT_SAIDA, auto: true },
       { k: "forma", rotulo: "Como paguei", tipo: "select", opcoes: opForma, meia: true }, { k: "parcelas", rotulo: "Parcelas", tipo: "num", padrao: 1, mostrar: noCartao, meia: true },
       { k: "conta", rotulo: "De qual conta saiu", tipo: "select", opcoes: [["", "Não informado"], ...(d0.contas || []).map((c) => [c.id, c.nome])], mostrar: saiDeConta,
