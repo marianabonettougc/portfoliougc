@@ -556,3 +556,5 @@ Pedido da Mari: três áreas no menu Conteúdo (Conteúdos, Meus roteiros, Refer
 - Capa: com 1 opção só a marca também aprova ("Aprovar a capa"); com várias, escolhe e confirma.
 - Data da postagem: depois do dia, a marca escolhe o horário (18h, 19h, 20h, 21h ou 22h; HORAS no app.js e na função). Grava extra.horaPostagem; gravarExtraPortal do painel preserva; o job mostra "dd/mm às 19h".
 - Reels sempre com título; com 2 ou mais esperando resposta aparece o aviso para aprovar cada um.
+
+- Prazo de pagamento (dez/2026, pedido da Mari): embaixo do campo, botões 30, 45, 90, 120 e 180 dias (PRAZOS_PAGAMENTO no admin/gestao) que preenchem dataPagamento e pagamento.dataPrevista contando da Data de fechamento da ação (sem ela, criadoEm ou hoje). O botão que bate com o prazo atual fica marcado; a data continua editável à mão.
