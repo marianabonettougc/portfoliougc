@@ -16,10 +16,10 @@
   // O aplicativo só roda dentro do painel (cada página é uma aba). Aberto sozinho, volta para o painel.
   if (window.top === window.self) location.replace("../#dashboard");
 </script>
-<script src="../../js/banco.js?v=202612092245"></script>
-<script src="../../js/dialogos.js?v=202612092245"></script>
-<script src="../../js/metricool-ig.js?v=202612092245"></script>
-<script src="../../js/corretor.js?v=202612092245"></script>
+<script src="../../js/banco.js?v=202612092250"></script>
+<script src="../../js/dialogos.js?v=202612092250"></script>
+<script src="../../js/metricool-ig.js?v=202612092250"></script>
+<script src="../../js/corretor.js?v=202612092250"></script>
 <script>
   // Usa o mesmo banco e o mesmo login do painel (projeto Admin UGC)
   window.APP_CONFIG = { SUPABASE_URL: window.BANCO_URL, SUPABASE_ANON_KEY: window.BANCO_CHAVE };
@@ -2461,7 +2461,7 @@ const fmtMoneyCur = (v, moeda) => {
   const m = MOEDAS.find(m=>m.code===moeda) || MOEDAS[0];
   return m.symbol + " " + (window.OCULTAR_VALORES ? VALOR_OCULTO : (Number(v)||0).toLocaleString('pt-BR',{minimumFractionDigits:2, maximumFractionDigits:2}));
 };
-const NICHOS_DEFAULT = ["Beleza","Maternidade","Pet","Casa","Moda","Eletrônicos","Alimentos","Infantil","Fitness","Outro"];
+const NICHOS_DEFAULT = ["Beleza","Maternidade","Pet","Casa","Moda","Tech","Eletrônicos","Alimentos","Infantil","Fitness","Outro"]; // Tech (09/12/2026, pedido da Mari)
 // status de cada vídeo/story do job: as mesmas etapas da "Minha prioridade" do Dashboard (a última é Entregue)
 // out/2026 (pedido da Mari): as etapas de cada Reels/story; a última (Finalizado) marca como concluído
 const ROTEIRO_STATUS_OPTIONS = ["Aguardando briefing","Aguardando produto","Roteirização","Aprovação de roteiro","Gravação","Edição","Conteúdo entregue","Aprovação do conteúdo","Refação","Finalizado"];
@@ -6736,7 +6736,7 @@ function JobModal({onClose, onSave, onAutosave, initial, state, updateState}){
           <div style={{display:"flex", gap:6}}>
             <select style={{flex:1, minWidth:0}} value={f.nicho} onChange={e=>set("nicho",e.target.value)}>
               <option value="">Selecione</option>
-              {allNichos.map(n=><option key={n}>{n}</option>)}
+              {[...new Set([...allNichos, f.nicho].filter(Boolean))].map(n=><option key={n}>{n}</option>)}
             </select>
             <button type="button" className="icon-btn" title="Editar nichos" onClick={()=>setNichoModal(true)}><Icon name="tune" size={16}/></button>
           </div>
