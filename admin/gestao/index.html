@@ -16,10 +16,10 @@
   // O aplicativo só roda dentro do painel (cada página é uma aba). Aberto sozinho, volta para o painel.
   if (window.top === window.self) location.replace("../#dashboard");
 </script>
-<script src="../../js/banco.js?v=202612092210"></script>
-<script src="../../js/dialogos.js?v=202612092210"></script>
-<script src="../../js/metricool-ig.js?v=202612092210"></script>
-<script src="../../js/corretor.js?v=202612092210"></script>
+<script src="../../js/banco.js?v=202612092235"></script>
+<script src="../../js/dialogos.js?v=202612092235"></script>
+<script src="../../js/metricool-ig.js?v=202612092235"></script>
+<script src="../../js/corretor.js?v=202612092235"></script>
 <script>
   // Usa o mesmo banco e o mesmo login do painel (projeto Admin UGC)
   window.APP_CONFIG = { SUPABASE_URL: window.BANCO_URL, SUPABASE_ANON_KEY: window.BANCO_CHAVE };
@@ -905,6 +905,10 @@
   .area-cli{ border:1px solid var(--line); border-radius:14px; background:#fffdf9; padding:10px 12px; margin:-2px 0 14px; display:flex; flex-direction:column; gap:8px; }
   .area-cli-linha{ display:flex; gap:10px; align-items:flex-start; cursor:pointer; font-weight:400 !important; }
   .area-cli-linha input{ width:18px; height:18px; margin-top:2px; accent-color:#6b4a35; flex:none; }
+  .area-cli-campo{ display:grid; grid-template-columns:96px 1fr auto; gap:8px; align-items:center; font-size:12.5px; color:var(--graphite-soft); }
+  .area-cli-campo input{ min-width:0; font-size:13px; padding:7px 9px; border:1px solid var(--line); border-radius:9px; background:#fff; color:var(--graphite); }
+  @media (max-width:700px){ .area-cli-campo{ grid-template-columns:1fr auto; } .area-cli-campo>span{ grid-column:1/-1; } }
+  .area-cli-troca{ display:flex; gap:8px; align-items:center; flex-wrap:wrap; font-size:12.5px; color:var(--graphite-soft); }
   .area-cli-linha b{ display:block; font-size:14px; } .area-cli-linha small{ display:block; font-size:12.5px; color:var(--graphite-soft); line-height:1.4; }
   .org-apv{ margin-top:6px; }
   .apv-resumo{ display:grid; grid-template-columns:repeat(4,1fr); gap:10px; margin-bottom:14px; }
@@ -7645,10 +7649,23 @@ async function hashSenhaPortal(senha){
 const mensagemAcesso = (a, senha) => `Oi! Criei uma área só da ${a.marca} para acompanhar nossos projetos: lá você aprova os roteiros e conteúdos e vê o histórico de cada um.\n\nLink: ${linkPortal(a.login)}\nSenha: ${senha}\n\nQualquer dúvida, me chama.`;
 // Mensagem com link + senha para mandar à marca (nov/2026, pedido da Mari: no celular não tinha como copiar depois).
 // A senha não fica guardada no banco (só o hash), então para mandar de novo é criada uma senha nova.
+// (dez/2026, pedido da Mari: copiar a senha a qualquer hora) a senha atual de cada marca fica em configuracoes
+// chave "senhas_portal" = {idDoAcesso: senha}; a tabela é só da dona (RLS) e a função portal-cliente não lê essa chave.
+async function lerSenhasPortal(){
+  try{ const { data } = await supabaseClient.from("configuracoes").select("valor").eq("chave","senhas_portal").maybeSingle(); return data && data.valor ? (JSON.parse(data.valor)||{}) : {}; }catch(e){ return {}; }
+}
+async function guardarSenhaPortal(id, senha){
+  if(!id || !senha) return;
+  const todas = await lerSenhasPortal(); todas[id] = senha;
+  const { error } = await supabaseClient.from("configuracoes").upsert({chave:"senhas_portal", valor:JSON.stringify(todas)}, {onConflict:"chave"});
+  if(error) console.warn("senha não guardada", error);
+}
+async function senhaGuardada(id){ const t = await lerSenhasPortal(); return t[id] || ""; }
 async function novaSenhaDoAcesso(a){
   const senha = senhaNova();
   const r = await supabaseClient.from("portal_marcas").update({senha_hash:await hashSenhaPortal(senha)}).eq("id", a.id).select("id, marca, login").single();
   if(r.error) throw r.error;
+  await guardarSenhaPortal(a.id, senha);
   await supabaseClient.from("portal_sessoes").delete().eq("marca_id", a.id);
   return {acesso:r.data, senha};
 }
@@ -7657,7 +7674,9 @@ function BotaoMensagemAcesso({acesso, pequeno, aoErro}){
   const [ocupado,setOcupado] = useState(false);
   async function abrir(){
     if(!acesso || !acesso.id) return;
-    const ok = await painelDialogo.confirmar(`A senha da ${acesso.marca} não fica guardada no painel, por segurança. Para montar a mensagem eu crio uma senha nova agora: a antiga para de funcionar e a marca entra com a nova. Continuar?`, {ok:"Criar senha e mostrar mensagem"});
+    const guardada = await senhaGuardada(acesso.id);
+    if(guardada){ setMsg({acesso, senha:guardada}); return; }
+    const ok = await painelDialogo.confirmar(`A senha atual da ${acesso.marca} foi criada antes de o painel guardar senhas. Para montar a mensagem eu crio uma senha nova agora: a antiga para de funcionar e a marca entra com a nova. Continuar?`, {ok:"Criar senha e mostrar mensagem"});
     if(!ok) return;
     setOcupado(true);
     try{ setMsg(await novaSenhaDoAcesso(acesso)); }
@@ -7720,6 +7739,7 @@ function AcessoModal({acesso, jobs, ligados, onClose, onSalvo, onJob}){
       const a = r.data;
       // senha trocada: quem estava dentro precisa entrar de novo
       if(!novo && senha) await supabaseClient.from("portal_sessoes").delete().eq("marca_id", a.id);
+      if(senha) await guardarSenhaPortal(a.id, senha);
       for(const j of jobs){
         const quer = marcados.has(j.id), tinha = ligados.includes(j.id);
         if(quer && !tinha){ const n = await ligarJobNaPasta(j, a.id); if(n!==j) onJob(n); }
@@ -8658,8 +8678,8 @@ function RoteiroDoDocJob({f, setF}){
 }
 
 /* ---------- caixa "Área do cliente" no job: cria o acesso da marca (link + senha) e põe o job na pasta dela ---------- */
-function CaixaMin({chave, titulo, resumo, children, estilo}){
-  const [aberta,setAberta] = useState(()=>{ try{ return localStorage.getItem("caixaJob-"+chave)==="1"; }catch(e){ return false; } });
+function CaixaMin({chave, titulo, resumo, children, estilo, abertaPadrao}){
+  const [aberta,setAberta] = useState(()=>{ try{ const v = localStorage.getItem("caixaJob-"+chave); return v===null ? !!abertaPadrao : v==="1"; }catch(e){ return !!abertaPadrao; } });
   const alternar = ()=>setAberta(a=>{ const n=!a; try{ localStorage.setItem("caixaJob-"+chave, n?"1":"0"); }catch(e){} return n; });
   return (
     <div style={{border:"1px solid var(--line)",borderRadius:14,padding:"10px 14px",marginBottom:16,background:"var(--card-bg)",...(estilo||{})}}>
@@ -8688,82 +8708,94 @@ function areaParecida(marca, areas){
   return pts>=3 ? melhor : null;
 }
 function AreaClienteJob({f, setF}){
-  const [acesso,setAcesso] = useState(undefined); // undefined = carregando, null = não tem
-  const [areas,setAreas] = useState([]);           // todas as áreas ligadas
-  const [escolha,setEscolha] = useState("nova");   // id da área existente ou "nova"
-  const [naPasta,setNaPasta] = useState(false);
+  // (dez/2026, pedido da Mari) todo job tem Área do cliente: sem caixinha de marcar. Ao abrir o job (ou ao terminar de
+  // escrever a marca) ele entra sozinho na área da marca; se a marca não tem área, ela é criada com link + senha.
+  const [acesso,setAcesso] = useState(undefined); // undefined = carregando, null = ainda não tem
+  const [areas,setAreas] = useState([]);
+  const [senha,setSenha] = useState("");
   const [ocupado,setOcupado] = useState(false);
-  const [msg,setMsg] = useState(null); // {acesso, senha}
+  const [msg,setMsg] = useState(null);     // texto da mensagem com senha
+  const [aviso,setAviso] = useState("");
   const [erro,setErro] = useState("");
   const marca = String(f.marca||"").trim();
-  async function carregar(){
-    if(!marca){ setAcesso(null); return; }
+  const tentou = useRef("");
+  async function ligar(a){
+    const n = await ligarJobNaPasta(f, a.id);
+    setF(p=>({...p, areaCliente:true, aprovacao:n.aprovacao || p.aprovacao}));
+    setAcesso(a); setSenha(await senhaGuardada(a.id));
+  }
+  async function garantir(){
+    if(!marca || !f.id || normMarcaPortal(marca).replace(/\s+/g,"").length<3){ setAcesso(null); return; }
+    setErro("");
     const { data: todas } = await supabaseClient.from("portal_marcas").select("id, marca, login, ativo");
     const ativas = (todas||[]).filter(a=>a.ativo);
     setAreas(ativas);
     const { data: lk } = await supabaseClient.from("aprovacao_links").select("portal_marca_id").eq("job_id", f.id).maybeSingle();
-    // 1) job já está numa área (mesmo com outro nome); 2) área com o mesmo nome; 3) nenhuma
     const ligada = lk && lk.portal_marca_id ? (todas||[]).find(a=>a.id===lk.portal_marca_id) : null;
-    const k = normMarcaPortal(marca);
-    const mesma = ativas.find(a=>normMarcaPortal(a.marca)===k) || null;
-    const a = ligada || mesma;
-    setAcesso(a);
-    setNaPasta(!!ligada);
-    if(!a){ const p = areaParecida(marca, ativas); setEscolha(p ? p.id : "nova"); }
-  }
-  useEffect(()=>{ const t = setTimeout(carregar, 500); return ()=>clearTimeout(t); },[marca, f.id]);
-  async function alternar(){
-    setErro(""); setOcupado(true);
+    if(ligada){ setAcesso(ligada); setSenha(await senhaGuardada(ligada.id)); if(!f.areaCliente) setF(p=>({...p, areaCliente:true})); return; }
+    const chave = f.id+"|"+normMarcaPortal(marca);
+    if(tentou.current===chave) return; // não cria duas vezes enquanto o job está aberto
+    tentou.current = chave;
+    setOcupado(true);
     try{
-      if(acesso && naPasta){
-        await supabaseClient.from("aprovacao_links").update({portal_marca_id:null}).eq("job_id", f.id);
-        setNaPasta(false); setF(p=>({...p, areaCliente:false}));
-      }else{
-        let a = acesso, senha = "";
-        if(!a && escolha!=="nova") a = areas.find(x=>x.id===escolha) || null;
-        if(!a){
-          senha = senhaNova();
-          const r = await supabaseClient.from("portal_marcas").insert({marca:marcaBase(marca)||marca, login:codigoPortal(marca), senha_hash:await hashSenhaPortal(senha)}).select("id, marca, login, ativo").single();
-          if(r.error) throw r.error;
-          a = r.data;
-        }
-        setAcesso(a);
-        const n = await ligarJobNaPasta(f, a.id);
-        setF(p=>({...p, areaCliente:true, aprovacao:n.aprovacao || p.aprovacao}));
-        setNaPasta(true);
-        if(senha) setMsg({acesso:a, senha});
+      const k = normMarcaPortal(marca);
+      let a = ativas.find(x=>normMarcaPortal(x.marca)===k) || areaParecida(marca, ativas);
+      if(!a){
+        const nova = senhaNova();
+        const r = await supabaseClient.from("portal_marcas").insert({marca:marcaBase(marca)||marca, login:codigoPortal(marca), senha_hash:await hashSenhaPortal(nova)}).select("id, marca, login, ativo").single();
+        if(r.error) throw r.error;
+        a = r.data;
+        await guardarSenhaPortal(a.id, nova);
+        setAreas(x=>[...x, a]);
+        setAviso(`Criei a área da ${a.marca}.`);
       }
-    }catch(e){ console.warn(e); setErro("Não consegui agora. Tente de novo."); }
+      await ligar(a);
+    }catch(e){ console.warn(e); tentou.current = ""; setErro("Não consegui criar a área agora. Feche e abra o job de novo."); }
     setOcupado(false);
   }
-  async function copiar(){ try{ await navigator.clipboard.writeText(linkPortal(acesso.login)); setErro("Link copiado."); setTimeout(()=>setErro(""), 1600); }catch(e){ setErro(linkPortal(acesso.login)); } }
+  // espera ela parar de digitar a marca (2 s) antes de criar a área, para não nascer área com nome pela metade
+  useEffect(()=>{ const t = setTimeout(garantir, 2000); return ()=>clearTimeout(t); },[marca, f.id]);
+  async function trocarArea(id){
+    if(!id || (acesso && acesso.id===id)) return;
+    const a = areas.find(x=>x.id===id); if(!a) return;
+    setOcupado(true); try{ await ligar(a); setAviso(`Este job agora está na área da ${a.marca}.`); }catch(e){ setErro("Não consegui trocar agora."); } setOcupado(false);
+  }
+  async function senhaNovaAgora(){
+    const ok = await painelDialogo.confirmar(`Criar uma senha nova para a ${acesso.marca}? A senha antiga para de funcionar e a marca entra com a nova.`, {ok:"Criar senha nova"});
+    if(!ok) return;
+    setOcupado(true);
+    try{ const r = await novaSenhaDoAcesso(acesso); setSenha(r.senha); setAviso("Senha nova criada. Mande a mensagem para a marca."); }
+    catch(e){ setErro("Não consegui criar a senha agora."); }
+    setOcupado(false);
+  }
+  async function copiar(texto, oque){
+    const ok = await copyToClipboard(texto);
+    setAviso(ok ? `${oque} copiado.` : texto); setTimeout(()=>setAviso(""), 1800);
+  }
   if(!marca) return null;
-  const semArea = acesso===null;
-  const escolhida = semArea && escolha!=="nova" ? areas.find(x=>x.id===escolha) : null;
-  const texto = acesso===undefined ? "Conferindo..."
-    : naPasta ? `A ${acesso.marca} aprova roteiro e vídeo deste job pelo link dela, com senha.`
-    : acesso ? `A ${acesso.marca} já tem área. Marque para pôr este job nela.`
-    : escolhida ? `Marque para pôr este job na área que já existe da ${escolhida.marca}.`
-    : "Marque para criar a área da marca (link + senha) e pôr este job nela.";
+  const link = acesso ? linkPortal(acesso.login) : "";
+  const resumo = acesso ? acesso.marca : (ocupado ? "Criando..." : "");
   return (
-    <CaixaMin chave="areaCliente" titulo="Área do cliente" resumo={acesso===undefined ? "" : naPasta ? `Ligada · ${acesso.marca}` : "Desligada"}>
+    <CaixaMin chave="areaCliente2" titulo="Área do cliente" resumo={resumo} abertaPadrao>
     <div className="area-cli">
-      {semArea && areas.length>0 && (
-        <label style={{display:"flex",flexDirection:"column",gap:4,fontSize:12.5,color:"var(--graphite-soft)"}}>
-          Área da marca
-          <select value={escolha} onChange={e=>setEscolha(e.target.value)} disabled={ocupado}>
-            {areas.map(a=><option key={a.id} value={a.id}>{a.marca} (já existe)</option>)}
-            <option value="nova">Criar área nova para "{marcaBase(marca)||marca}"</option>
-          </select>
-        </label>
-      )}
-      <label className="area-cli-linha">
-        <input type="checkbox" checked={!!naPasta} disabled={ocupado || acesso===undefined} onChange={alternar}/>
-        <span><b>Área do cliente</b><small>{texto}</small></span>
-      </label>
-      {naPasta && acesso && <div className="apv-botoes"><button type="button" className="btn btn-ghost btn-sm" onClick={copiar}><Icon name="content_copy" size={14}/>Copiar link da marca</button><BotaoMensagemAcesso acesso={acesso} aoErro={setErro}/><a className="btn btn-ghost btn-sm" href={PORTAL_URL+"?previa="+acesso.id} target="_blank" rel="noopener"><Icon name="visibility" size={14}/>Ver como a marca vê</a></div>}
-      {erro && <div className="apv-linha">{erro}</div>}
-      {msg && <MessageModal title={`Área da ${msg.acesso.marca} criada`} text={mensagemAcesso(msg.acesso, msg.senha)} onClose={()=>setMsg(null)}/>}
+      {acesso===undefined || (acesso===null && ocupado) ? <div className="apv-linha">{ocupado ? "Criando a área da marca..." : "Conferindo a área da marca..."}</div>
+      : acesso===null ? <div className="apv-linha">A área é criada sozinha assim que o job tiver a marca.</div>
+      : <>
+        <div className="area-cli-campo"><span>Link da marca</span><input readOnly value={link} onFocus={e=>e.target.select()}/><button type="button" className="btn btn-ghost btn-sm" onClick={()=>copiar(link,"Link")}><Icon name="content_copy" size={14}/>Copiar link</button></div>
+        <div className="area-cli-campo"><span>Senha</span>
+          {senha ? <><input readOnly value={senha} onFocus={e=>e.target.select()}/><button type="button" className="btn btn-ghost btn-sm" onClick={()=>copiar(senha,"Senha")}><Icon name="content_copy" size={14}/>Copiar senha</button></>
+                 : <><input readOnly value="" placeholder="Senha antiga, não guardada"/><button type="button" className="btn btn-ghost btn-sm" disabled={ocupado} onClick={senhaNovaAgora}><Icon name="key" size={14}/>Criar senha nova</button></>}
+        </div>
+        <div className="apv-botoes">
+          <button type="button" className="btn btn-ghost btn-sm" disabled={!senha} title={senha?"":"Crie uma senha nova primeiro"} onClick={()=>setMsg(mensagemAcesso(acesso, senha))}><Icon name="chat" size={14}/>Mensagem com senha</button>
+          <a className="btn btn-ghost btn-sm" href={PORTAL_URL+"?previa="+acesso.id} target="_blank" rel="noopener"><Icon name="visibility" size={14}/>Ver como a marca vê</a>
+          {senha && <button type="button" className="btn btn-ghost btn-sm" disabled={ocupado} onClick={senhaNovaAgora}><Icon name="key" size={14}/>Trocar senha</button>}
+        </div>
+        {areas.length>1 && <label className="area-cli-troca">Área de outra marca? <select value={acesso.id} disabled={ocupado} onChange={e=>trocarArea(e.target.value)}>{areas.map(a=><option key={a.id} value={a.id}>{a.marca}</option>)}</select></label>}
+      </>}
+      {aviso && <div className="apv-linha">{aviso}</div>}
+      {erro && <div className="apv-erro">{erro}</div>}
+      {msg && <MessageModal title={`Acesso da ${acesso.marca}`} text={msg} onClose={()=>setMsg(null)}/>}
     </div>
     </CaixaMin>
   );

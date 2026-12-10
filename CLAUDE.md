@@ -558,3 +558,8 @@ Pedido da Mari: três áreas no menu Conteúdo (Conteúdos, Meus roteiros, Refer
 - Reels sempre com título; com 2 ou mais esperando resposta aparece o aviso para aprovar cada um.
 
 - Prazo de pagamento (dez/2026, pedido da Mari): embaixo do campo, botões 30, 45, 90, 120 e 180 dias (PRAZOS_PAGAMENTO no admin/gestao) que preenchem dataPagamento e pagamento.dataPrevista contando da Data de fechamento da ação (sem ela, criadoEm ou hoje). O botão que bate com o prazo atual fica marcado; a data continua editável à mão.
+
+## Área do cliente sempre ligada no job (09/12/2026, pedido da Mari)
+- A caixinha de marcar saiu: todo job entra sozinho na Área do cliente da marca (AreaClienteJob, aba Área do cliente do job). Ao abrir o job, ou 2 s depois de ela parar de digitar a marca (mínimo 3 letras), o job vai para a área da marca (mesmo nome ou areaParecida); sem área, cria uma com link + senha. Se tiver mais de uma área, dá para trocar no seletor.
+- A caixa mostra Link da marca (Copiar link), Senha (Copiar senha), Mensagem com senha, Ver como a marca vê e Trocar senha.
+- Senha guardada: configuracoes chave "senhas_portal" = {id do acesso em portal_marcas: senha} (RLS só a dona; a portal-cliente não lê). guardarSenhaPortal é chamada em toda senha criada ou trocada (área nova, AcessoModal, novaSenhaDoAcesso). Áreas criadas antes disso não têm senha guardada: a caixa mostra "Criar senha nova". O BotaoMensagemAcesso usa a senha guardada e só cria uma nova quando não tem.
