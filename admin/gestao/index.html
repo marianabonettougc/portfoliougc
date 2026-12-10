@@ -16,10 +16,10 @@
   // O aplicativo só roda dentro do painel (cada página é uma aba). Aberto sozinho, volta para o painel.
   if (window.top === window.self) location.replace("../#dashboard");
 </script>
-<script src="../../js/banco.js?v=202612092235"></script>
-<script src="../../js/dialogos.js?v=202612092235"></script>
-<script src="../../js/metricool-ig.js?v=202612092235"></script>
-<script src="../../js/corretor.js?v=202612092235"></script>
+<script src="../../js/banco.js?v=202612092245"></script>
+<script src="../../js/dialogos.js?v=202612092245"></script>
+<script src="../../js/metricool-ig.js?v=202612092245"></script>
+<script src="../../js/corretor.js?v=202612092245"></script>
 <script>
   // Usa o mesmo banco e o mesmo login do painel (projeto Admin UGC)
   window.APP_CONFIG = { SUPABASE_URL: window.BANCO_URL, SUPABASE_ANON_KEY: window.BANCO_CHAVE };
@@ -909,6 +909,7 @@
   .area-cli-campo input{ min-width:0; font-size:13px; padding:7px 9px; border:1px solid var(--line); border-radius:9px; background:#fff; color:var(--graphite); }
   @media (max-width:700px){ .area-cli-campo{ grid-template-columns:1fr auto; } .area-cli-campo>span{ grid-column:1/-1; } }
   .area-cli-troca{ display:flex; gap:8px; align-items:center; flex-wrap:wrap; font-size:12.5px; color:var(--graphite-soft); }
+  .area-cli-troca select{ font-size:13px; padding:6px 9px; border:1px solid var(--line); border-radius:9px; background:#fff; color:var(--graphite); max-width:260px; }
   .area-cli-linha b{ display:block; font-size:14px; } .area-cli-linha small{ display:block; font-size:12.5px; color:var(--graphite-soft); line-height:1.4; }
   .org-apv{ margin-top:6px; }
   .apv-resumo{ display:grid; grid-template-columns:repeat(4,1fr); gap:10px; margin-bottom:14px; }
