@@ -16,10 +16,10 @@
   // O aplicativo só roda dentro do painel (cada página é uma aba). Aberto sozinho, volta para o painel.
   if (window.top === window.self) location.replace("../#dashboard");
 </script>
-<script src="../../js/banco.js?v=202612071545"></script>
-<script src="../../js/dialogos.js?v=202612071545"></script>
-<script src="../../js/metricool-ig.js?v=202612071545"></script>
-<script src="../../js/corretor.js?v=202612071545"></script>
+<script src="../../js/banco.js?v=202612092210"></script>
+<script src="../../js/dialogos.js?v=202612092210"></script>
+<script src="../../js/metricool-ig.js?v=202612092210"></script>
+<script src="../../js/corretor.js?v=202612092210"></script>
 <script>
   // Usa o mesmo banco e o mesmo login do painel (projeto Admin UGC)
   window.APP_CONFIG = { SUPABASE_URL: window.BANCO_URL, SUPABASE_ANON_KEY: window.BANCO_CHAVE };
@@ -2382,6 +2382,11 @@ function Modal({title, onClose, children, largo, lembrete, classe}){
     </div>
   );
 }
+
+const PRAZOS_PAGAMENTO = [30, 45, 90, 120, 180];
+function hojeISO_PZ(){ const d=new Date(); return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0"); }
+function somarDiasPZ(iso, n){ const [a,m,d] = String(iso).slice(0,10).split("-").map(Number); const x = new Date(a, m-1, d+n); return x.getFullYear()+"-"+String(x.getMonth()+1).padStart(2,"0")+"-"+String(x.getDate()).padStart(2,"0"); }
+function difDiasPZ(de, ate){ const t = s => { const [a,m,d] = String(s).slice(0,10).split("-").map(Number); return Date.UTC(a, m-1, d); }; const r = Math.round((t(ate)-t(de))/86400000); return isNaN(r) ? null : r; }
 
 function Field({label, children}){
   return <div className="field"><label>{label}</label>{children}</div>;
@@ -6802,7 +6807,14 @@ function JobModal({onClose, onSave, onAutosave, initial, state, updateState}){
           {id==="pagamento" && <>
             <div className="field-row">
               <Field label="Data de fechamento da ação"><input type="date" value={f.dataFechamento || f.criadoEm || ""} onChange={e=>set("dataFechamento",e.target.value)}/></Field>
-              <Field label="Prazo de pagamento"><input type="date" value={f.dataPagamento||""} onChange={e=>{ const v=e.target.value; setF(p=>({...p, dataPagamento:v, pagamento:{...(p.pagamento||{}), dataPrevista:v}})); }}/></Field>
+              <Field label="Prazo de pagamento">
+                <input type="date" value={f.dataPagamento||""} onChange={e=>{ const v=e.target.value; setF(p=>({...p, dataPagamento:v, pagamento:{...(p.pagamento||{}), dataPrevista:v}})); }}/>
+                {(()=>{ const base = f.dataFechamento || f.criadoEm || hojeISO_PZ(); const atual = f.dataPagamento ? difDiasPZ(base, f.dataPagamento) : null; return (
+                  <div style={{display:"flex", flexWrap:"wrap", gap:6, marginTop:8}} title="Conta a partir da data de fechamento da ação">
+                    {PRAZOS_PAGAMENTO.map(d=><button key={d} type="button" className={"btn btn-sm "+(atual===d?"btn-primary":"btn-ghost")} style={{minWidth:0, padding:"4px 10px"}}
+                      onClick={()=>{ const v = somarDiasPZ(base, d); setF(p=>({...p, dataPagamento:v, pagamento:{...(p.pagamento||{}), dataPrevista:v}})); }}>{d} dias</button>)}
+                  </div>); })()}
+              </Field>
             </div>
             {(f.pagamento?.status==="Pago" || f.pagamento?.dataPagamento) && <Field label="Data em que foi pago"><input type="date" value={f.pagamento?.dataPagamento||""} onChange={e=>{ const v=e.target.value; setF(p=>({...p, pagamento:{...(p.pagamento||{}), status:"Pago", dataPagamento:v}})); }}/></Field>}
             <div className="field-row">
