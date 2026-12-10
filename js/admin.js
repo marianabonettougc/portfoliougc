@@ -584,9 +584,9 @@
   });
   window.addEventListener("hashchange", () => { const h = location.hash.replace("#", ""); if (h && h !== abaAtual) mostrarAba(h); });
   $("#btn-menu").addEventListener("click", () => $("#painel").classList.add("menu-aberto"));
-  // Celular: barra de baixo (Hoje, Conteúdos, Jobs, Edição, Mais). "Mais" abre o menu completo e fica aceso nas outras áreas.
+  // Celular: barra de baixo (Hoje, Conteúdos, Jobs, Mais; Edição saiu em 09/12/2026). "Mais" abre o menu completo e fica aceso nas outras áreas.
   function pintarBarraApp(noMenu) {
-    const fixos = ["dashboard", "planejar", "campanhas", "edicao"];
+    const fixos = ["dashboard", "planejar", "campanhas"];
     $$("#barra-app [data-ir]").forEach((b) => {
       const on = b.dataset.ir === "mais" ? !fixos.includes(noMenu) : b.dataset.ir === noMenu;
       b.classList.toggle("ativo", on); b.setAttribute("aria-current", on ? "page" : "false");
