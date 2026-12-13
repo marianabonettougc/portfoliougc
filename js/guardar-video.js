@@ -84,16 +84,29 @@
     if (marca) await prepararFontes(); // a marca d'água usa DM Serif itálica e Poppins
     const url = URL.createObjectURL(arq);
     const v = vComum || document.createElement("video"); vComum = null;
-    v.removeAttribute("src"); v.muted = false;
-    v.playsInline = true; v.preload = "auto";
+    v.removeAttribute("src");
+    // dez/2026 (MOV do iPhone dava "não consegui abrir"): o Safari do iPhone não carrega nada do vídeo antes de tocar,
+    // então o loadeddata nunca chegava. Agora começa mudo (o iPhone deixa tocar mudo), espera os metadados e, se
+    // precisar, dá um play mudo e pausa para o primeiro quadro aparecer. O som volta antes de gravar.
+    v.muted = true; v.setAttribute("muted", "");
+    v.playsInline = true; v.setAttribute("playsinline", ""); v.preload = "auto";
     v.style.cssText = "position:fixed;left:0;top:0;width:2px;height:2px;opacity:0.01;pointer-events:none";
     document.body.appendChild(v);
     let ac = null, guarda = null;
     try {
-      const naoAbre = "Não consegui abrir esse vídeo neste navegador. Se ele foi gravado no iPhone (formato HEVC), exporte em MP4 (H.264) pelo CapCut ou tente pelo Safari/Edge.";
+      const naoAbre = "Não consegui abrir esse vídeo neste navegador. Tente de novo pelo Safari ou pelo Chrome atualizado; se continuar, envie o vídeo pelo computador.";
       v.src = url;
-      await comLimite(new Promise((ok, erro) => { v.onloadeddata = ok; v.onerror = () => erro(new Error(naoAbre)); if (v.readyState >= 2) ok(); }), 25000, naoAbre);
+      try { v.load(); } catch (e) { /* segue */ }
+      await comLimite(new Promise((ok, erro) => {
+        const pronto = () => { if (v.videoWidth && v.videoHeight) ok(); };
+        v.onloadedmetadata = pronto; v.onloadeddata = pronto; v.oncanplay = pronto;
+        v.onerror = () => erro(new Error(naoAbre));
+        pronto();
+        // empurrão do iPhone: play mudo e pausa logo, só para ele começar a ler o arquivo
+        setTimeout(() => { if (!v.videoWidth) v.play().then(() => { v.pause(); pronto(); }).catch(() => {}); }, 800);
+      }), 30000, naoAbre);
       if (!v.videoWidth || !v.videoHeight) throw new Error(naoAbre);
+      v.muted = false; v.removeAttribute("muted");
       const dur = v.duration && isFinite(v.duration) ? v.duration : 0;
       const lado = Math.min(720, Math.min(v.videoWidth, v.videoHeight) || 720);
       const fator = lado / (Math.min(v.videoWidth, v.videoHeight) || lado);
@@ -175,7 +188,13 @@
   async function preparar(arq, aoProgresso, marca) {
     if (!ehVideo(arq)) return null;
     if (!marca && arq.size <= SEM_REDUZIR) return arq;
-    const b = await reduzir(arq, aoProgresso, marca);
+    let b;
+    try { b = await reduzir(arq, aoProgresso, marca); }
+    catch (e) {
+      // não deu para reduzir neste navegador: se o original cabe no limite, guarda ele mesmo (sem perder o vídeo)
+      if (!marca && arq.size <= MAX) return arq;
+      throw e;
+    }
     if (b.size > MAX) throw new Error("Mesmo reduzido, esse vídeo passou de 50 MB. Envie um trecho mais curto.");
     return b;
   }

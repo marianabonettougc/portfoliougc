@@ -501,9 +501,11 @@ IDEIA PARA DEPOIS
       let faixa = null, parar = false, semFaixa = false;
       ent.onError = () => { parar = true; };
       ent.onReady = (info) => {
-        if (!(info.audioTracks || []).length && (info.videoTracks || []).length) semFaixa = true;
-        faixa = (info.audioTracks || [])[0];
-        if (!faixa || !/^mp4a/i.test(faixa.codec)) { parar = true; faixa = null; return; }
+        const faixas = info.audioTracks || [];
+        if (!faixas.length && (info.videoTracks || []).length) semFaixa = true;
+        // dez/2026: iPhone novo grava mais de uma faixa de áudio (som espacial "apac" + AAC); usa a AAC, não a primeira
+        faixa = faixas.find((f) => /^mp4a/i.test(f.codec || "")) || null;
+        if (!faixa) { st.motivoAudio = "codec " + faixas.map((f) => f.codec).join(","); parar = true; return; }
         ent.setExtractionOptions(faixa.id, null, { nbSamples: 2000 }); ent.start();
       };
       ent.onSamples = (id, u, lista) => { for (const a of lista) amostras.push({ data: a.data.slice(0), duration: a.duration, dts: a.dts, cts: a.cts }); ent.releaseUsedSamples(id, lista[lista.length - 1].number + 1); };
@@ -512,7 +514,7 @@ IDEIA PARA DEPOIS
       ent.flush();
       // vídeo sem faixa de áudio nenhuma (gravado mudo): não tem o que ouvir
       if (semFaixa) { st.motivoAudio = "sem faixa de áudio"; return []; }
-      if (!faixa || !amostras.length) { st.motivoAudio = `faixa ${Boolean(faixa)} amostras ${amostras.length}`; return null; }
+      if (!faixa || !amostras.length) { if (faixa || !st.motivoAudio) st.motivoAudio = `faixa ${Boolean(faixa)} amostras ${amostras.length}`; return null; }
       const entrada = ent.getTrackById(faixa.id).mdia.minf.stbl.stsd.entries[0];
       const acha = (d, tag) => (!d ? null : d.tag === tag ? d : (d.descs || []).map((x) => acha(x, tag)).find(Boolean));
       let asc = entrada.esds && acha(entrada.esds.esd, 5) ? acha(entrada.esds.esd, 5).data : null;
