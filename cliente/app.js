@@ -56,7 +56,7 @@
       .then(function(r){ return r.json(); })
       .then(function(r){
         var t = document.getElementById("t-marca"); if (!t) return;
-        if (r.marca) t.innerHTML = "Área da <em>" + esc(r.marca) + "</em>";
+        if (r.marca){ t.innerHTML = "Área da <em>" + esc(r.marca) + "</em>"; idNoLogin(r.marca); }
         else if (r.error){ pagina.innerHTML = topo + '<h1>Link <em>indisponível</em></h1><p class="cartao">' + esc(r.error) + "</p>"; }
       }).catch(function(){});
     document.getElementById("senha").focus();
@@ -488,6 +488,33 @@
     if (antigos.length) h += '<details class="pg-det"><summary>Versões anteriores do roteiro (' + antigos.length + ")</summary>" + antigos.reverse().map(function(e){ return '<div class="meta">Versão ' + e.versao + " · " + ROTULO[e.situacao] + '</div><div class="roteiro">' + roteiroHtml(e.conteudo) + "</div>"; }).join("") + "</details>";
     return h;
   }
+  // (13/12/2026, pedido da Mari) a marca já vê a identidade dela (logo e cores) na tela da senha e na lista de projetos
+  function carregarMarcasP(){
+    if (MARCAS && Object.keys(MARCAS).length) return Promise.resolve(MARCAS);
+    return fetch("marcas.json?v=" + Date.now().toString().slice(0, 7)).then(function(r){ return r.ok ? r.json() : {}; }).then(function(m){ MARCAS = m || {}; return MARCAS; }).catch(function(){ MARCAS = MARCAS || {}; return MARCAS; });
+  }
+  function idNoLogin(marca){
+    var j = { marca: marca, extra: {} };
+    carregarMarcasP().then(function(){
+      if (!document.getElementById("f-entrar")) return;
+      aplicarPaleta(j);
+      var logos = logosDe(j); if (!logos.length || document.getElementById("lg-logo")) return;
+      var im = document.createElement("img");
+      im.id = "lg-logo"; im.className = "lg-logo"; im.alt = marcaLimpa(marca); im.referrerPolicy = "no-referrer";
+      var fila = logos.slice(1);
+      function proxima(){ if (fila.length) im.src = fila.shift(); else im.remove(); }
+      im.addEventListener("error", proxima);
+      im.addEventListener("load", function(){ if (im.naturalWidth < 48) proxima(); });
+      im.src = logos[0];
+      var t = document.getElementById("t-marca"); t.parentNode.insertBefore(im, t);
+    });
+  }
+  function idDaPasta(){
+    if (!dados) return null;
+    var js = dados.jobs || [], comPal = js.filter(function(x){ return x.extra && x.extra.paleta && (x.extra.paleta.cores || []).length; })[0];
+    return { marca: dados.marca || (js[0] && js[0].marca) || "", extra: comPal ? { paleta: comPal.extra.paleta } : {} };
+  }
+
   // ---------- aba Briefing (06/12/2026, pedido da Mari): logo e paleta da marca, observação, do's e don'ts e links ----------
   function temBriefing(j){
     var x = j.extra || {}, r = x.refs || {};
@@ -904,7 +931,7 @@
   function desenhar(){
     var hj = hashJob(), id = hj.job;
     var j = id && dados && (dados.jobs || []).filter(function(x){ return x.id === id; })[0];
-    if (j) telaJob(j, hj.e); else { document.body.classList.remove("branco"); aplicarPaleta(null); telaPasta(); }
+    if (j) telaJob(j, hj.e); else { document.body.classList.remove("branco"); var idp = idDaPasta(); aplicarPaleta(idp); telaPasta(); if (idp && !daMarca(idp)) carregarMarcasP().then(function(){ if (!location.hash || location.hash.indexOf("p=") < 0) aplicarPaleta(idDaPasta()); }); }
   }
 
   var TEXTOS = {

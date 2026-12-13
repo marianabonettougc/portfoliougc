@@ -1,7 +1,58 @@
 {
-  "sbp": {
-    "logo": "https://marianabonetto.com.br/cliente/logos/sbp.png",
-    "paleta": {"nome":"SBP","principal":"#C35818","titulo":"#9A4312","destaque":"#FF7B08","fundo":"#FFF6EC",
-      "cores":[{"hex":"#FF7B08","nome":"Laranja SBP"},{"hex":"#F8A20D","nome":"Âmbar"},{"hex":"#C35818","nome":"Laranja queimado"},{"hex":"#F1CA75","nome":"Dourado claro"},{"hex":"#FFFFFF","nome":"Branco"}]}
+ "sbp": {
+  "logo": "https://marianabonetto.com.br/cliente/logos/sbp.png",
+  "paleta": {
+   "nome": "SBP",
+   "principal": "#C35818",
+   "titulo": "#9A4312",
+   "destaque": "#FF7B08",
+   "fundo": "#FFF6EC",
+   "cores": [
+    {
+     "hex": "#FF7B08",
+     "nome": "Laranja SBP"
+    },
+    {
+     "hex": "#F8A20D",
+     "nome": "Âmbar"
+    },
+    {
+     "hex": "#C35818",
+     "nome": "Laranja queimado"
+    },
+    {
+     "hex": "#F1CA75",
+     "nome": "Dourado claro"
+    },
+    {
+     "hex": "#FFFFFF",
+     "nome": "Branco"
+    }
+   ]
   }
+ },
+ "samsung": {
+  "logo": "https://gewkdiaeyfrxrichkdad.supabase.co/storage/v1/object/public/capas/logos/samsung-mxgxt4k8.png",
+  "paleta": {
+   "nome": "Samsung",
+   "principal": "#1428A0",
+   "titulo": "#0B1A66",
+   "destaque": "#1428A0",
+   "fundo": "#F3F5FB",
+   "cores": [
+    {
+     "hex": "#1428A0",
+     "nome": "Azul Samsung"
+    },
+    {
+     "hex": "#000000",
+     "nome": "Preto"
+    },
+    {
+     "hex": "#FFFFFF",
+     "nome": "Branco"
+    }
+   ]
+  }
+ }
 }
