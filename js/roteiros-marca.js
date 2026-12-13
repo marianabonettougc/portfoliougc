@@ -176,7 +176,7 @@
         const s = situacao(r), p = PIL[s.sit] || PIL.enviado;
         return `<tr class="rm-sub"><td style="padding-left:48px">${esc((r.campos && r.campos.titulo) || (r.campos && r.campos.produto) || "Roteiro")}${r.importado ? ` <small style="color:var(--suave)">· enviado antes</small>` : ""}</td><td></td><td><span class="rm-pil ${p[1]}">${p[0]}</span></td>
           <td>${s.abriu ? `👀 ${s.abriu}x · ${dataHora(s.ultAbriu)}` : "Ainda não abriu"}</td>
-          <td></td><td><div class="rm-acoes"><button class="btn" data-abrir="${st.lista.indexOf(r)}">Abrir</button><button class="btn" data-copiar>Copiar link da marca</button><button class="btn" data-dup="${st.lista.indexOf(r)}">Duplicar</button></div></td></tr>`;
+          <td></td><td><div class="rm-acoes"><button class="btn" data-abrir="${st.lista.indexOf(r)}">Abrir</button><button class="btn" data-copiar="${st.lista.indexOf(r)}">Copiar link da marca</button><button class="btn" data-dup="${st.lista.indexOf(r)}">Duplicar</button></div></td></tr>`;
       }).join("");
       return h;
     }).join("");
@@ -191,8 +191,35 @@
     $$("tr.rm-marca", raiz).forEach((tr) => tr.onclick = () => { st.abertos[tr.dataset.marca] = !st.abertos[tr.dataset.marca]; pintarLista(); });
     $$("[data-abrir]", raiz).forEach((b) => b.onclick = () => abrirLinha(st.lista[+b.dataset.abrir]));
     $$("[data-exmarca]", raiz).forEach((b) => b.onclick = (ev) => { ev.stopPropagation(); excluirMarca(b.dataset.exmarca); });
-    $$("[data-copiar]", raiz).forEach((b) => b.onclick = async () => { try { await navigator.clipboard.writeText(LINK_CLIENTE); toast("Link da Área do cliente copiado."); } catch (e) { toast(LINK_CLIENTE); } });
+    $$("[data-copiar]", raiz).forEach((b) => b.onclick = () => copiarLinkDaMarca(st.lista[+b.dataset.copiar]));
     $$("[data-dup]", raiz).forEach((b) => b.onclick = async () => { const r = await linhaCompleta(st.lista[+b.dataset.dup]); delete r.id; r.envio_id = null; r.doc_tab = ""; r.campos.titulo = (r.campos.titulo || "Roteiro") + " (cópia)"; abrirEditor(r); });
+  }
+
+  // (dez/2026, pedido da Mari) o link copiado leva o código da marca (/cliente/?m=<login>): sem ele a marca
+  // caía na página sem saber qual área abrir. Código = portal_marcas.login do acesso ligado ao job (aprovacao_links).
+  async function linkDaMarca(r) {
+    const jobId = r && r.job_id;
+    if (!jobId) return "";
+    const { data: link } = await banco().from("aprovacao_links").select("portal_marca_id").eq("job_id", jobId).maybeSingle();
+    if (!link || !link.portal_marca_id) return "";
+    const { data: m } = await banco().from("portal_marcas").select("login").eq("id", link.portal_marca_id).maybeSingle();
+    return m && m.login ? LINK_CLIENTE + "?m=" + encodeURIComponent(m.login) : "";
+  }
+  async function copiarLinkDaMarca(r) {
+    const pedido = linkDaMarca(r).catch(() => "");
+    // Safari do iPhone só deixa copiar no próprio toque: o ClipboardItem recebe a promessa do link
+    try {
+      if (window.ClipboardItem && navigator.clipboard && navigator.clipboard.write) {
+        await navigator.clipboard.write([new ClipboardItem({ "text/plain": pedido.then((u) => new Blob([u || LINK_CLIENTE], { type: "text/plain" })) })]);
+      } else {
+        await navigator.clipboard.writeText((await pedido) || LINK_CLIENTE);
+      }
+      const u = await pedido;
+      toast(u ? "Link da marca copiado: " + u : "Este job ainda não tem acesso da marca. Copiei o link geral da Área do cliente.");
+    } catch (e) {
+      const u = (await pedido) || LINK_CLIENTE;
+      try { await navigator.clipboard.writeText(u); toast("Link da marca copiado: " + u); } catch (_) { toast(u); }
+    }
   }
 
   // (dez/2026, pedido da Mari) excluir a marca da lista: apaga os roteiros dela daqui (roteiros_marca) e esconde os
