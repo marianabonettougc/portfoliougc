@@ -76,6 +76,59 @@
   // promessa com limite de tempo (nunca fica esperando para sempre)
   const comLimite = (p, ms, msg) => Promise.race([p, new Promise((_, erro) => setTimeout(() => erro(new Error(msg)), ms))]);
 
+  // v3 (15/12/2026, pedido da Mari: o Vídeo 2 da Brinox chegou na marca sem a última palavra e demorando para abrir):
+  // a cópia não é mais "filmada" enquanto o vídeo toca. A biblioteca mediabunny (js/mediabunny.min.mjs, MPL-2.0) relê o
+  // arquivo quadro por quadro, põe a marca d'água e copia o áudio original sem mexer: começo e fim inteiros, mais leve,
+  // mais rápido que o tempo do vídeo e com o índice no começo (abre na hora). No fim confere a duração com a do original.
+  // Se o navegador não tiver o recurso, cai no reduzir() antigo, que agora grava uma sobra no fim.
+  let bib = null;
+  const biblioteca = () => bib || (bib = import(new URL("/js/mediabunny.min.mjs", location.origin).href).catch((e) => { bib = null; throw e; }));
+  const paraJpg = (c) => new Promise((ok) => { try { c.toBlob((b) => ok(b), "image/jpeg", 0.8); } catch (e) { ok(null); } });
+  async function converter(arq, aoProgresso, marca) {
+    if (!window.VideoEncoder || !window.VideoDecoder) throw new Error("sem WebCodecs");
+    const M = await comLimite(biblioteca(), 20000, "biblioteca");
+    if (marca) await prepararFontes();
+    const abrir = (b) => new M.Input({ source: new M.BlobSource(b), formats: M.ALL_FORMATS });
+    const entrada = abrir(arq);
+    const tv = await entrada.getPrimaryVideoTrack(), ta = await entrada.getPrimaryAudioTrack();
+    if (!tv) throw new Error("sem imagem");
+    const lw = await tv.getDisplayWidth(), lh = await tv.getDisplayHeight(), dur = await entrada.computeDuration();
+    const fator = Math.min(1, 720 / Math.min(lw, lh));
+    const W = Math.round((lw * fator) / 2) * 2, H = Math.round((lh * fator) / 2) * 2;
+    const c = document.createElement("canvas"); c.width = W; c.height = H;
+    const x = c.getContext("2d");
+    let selo = null;
+    if (marca) { selo = document.createElement("canvas"); selo.width = W; selo.height = H; marcaDagua(selo.getContext("2d"), W, H, marca); }
+    let capa = null;
+    const saida = new M.Output({ format: new M.Mp4OutputFormat({ fastStart: "in-memory" }), target: new M.BufferTarget() });
+    const conv = await M.Conversion.init({
+      input: entrada, output: saida, tracks: "primary", showWarnings: false, tags: {},
+      video: {
+        width: W, height: H, fit: "fill", codec: "avc", bitrate: 1400000, frameRate: 30, keyFrameInterval: 2, allowTransformationMetadata: false,
+        process: (q) => {
+          q.draw(x, 0, 0, W, H);
+          if (selo) x.drawImage(selo, 0, 0);
+          if (!capa && q.timestamp >= Math.min(0.8, dur / 3)) capa = paraJpg(c);
+          return c;
+        },
+      },
+      audio: { codec: "aac" },
+    });
+    if (!conv.isValid || (ta && conv.discardedTracks.some((d) => d.track.type === "audio"))) throw new Error("formato sem conversão direta");
+    // vigia: 40 s sem andar, desiste e usa o jeito antigo
+    let andou = Date.now();
+    conv.onProgress = (p) => { andou = Date.now(); if (aoProgresso) aoProgresso(Math.min(99, Math.round(p * 100))); };
+    let vigia = null;
+    const travou = new Promise((_, erro) => { vigia = setInterval(() => { if (document.hidden) { andou = Date.now(); return; } if (Date.now() - andou > 40000) { conv.cancel().catch(() => {}); erro(new Error("travou")); } }, 2000); });
+    try { await Promise.race([conv.execute(), travou]); } finally { clearInterval(vigia); }
+    const blob = new Blob([saida.target.buffer], { type: "video/mp4" });
+    // prova final: a cópia tem que ter a mesma duração do original
+    const durCopia = await abrir(blob).computeDuration();
+    if (!blob.size || Math.abs(durCopia - dur) > 0.25) throw new Error("a cópia saiu com " + durCopia + " s e o original tem " + dur);
+    blob.semSom = !ta; blob.capa = capa ? await capa : null;
+    return blob;
+  }
+
   // reduz para no máximo 720 de largura (ou altura, se deitado), uns 2,2 Mbps; toca o vídeo uma vez, sem som na caixa de som.
   // Nunca fica travado: se o vídeo não abre, não toca ou para no meio, devolve um erro explicando.
   async function reduzir(arq, aoProgresso, marca) {
@@ -152,6 +205,7 @@
         await comLimite(v.play(), 10000, "Não consegui tocar esse vídeo para preparar a cópia. Toque em Enviar de novo e deixe esta tela aberta.");
       }
       rec.start(1000);
+      const inicioRec = performance.now();
       desenhar();
       // fim: evento ended, ou chegou no fim parado; vigia: se ficar 20 s sem andar (com a tela aberta), para com erro
       await new Promise((ok, erro) => {
@@ -166,6 +220,12 @@
         }, 1000);
       });
       vivo = false;
+      // 15/12/2026: o som chega na gravação quase 1 s atrasado. Parar no "ended" cortava a última palavra
+      // (Vídeo 2 da Brinox). Segura o último quadro por mais 1,6 s antes de parar.
+      const sobra = setInterval(() => { try { x.drawImage(v, 0, 0, W, H); if (marca) marcaDagua(x, W, H, marca); } catch (e) { /* segue */ } }, 33);
+      await new Promise((ok) => setTimeout(ok, 1600));
+      clearInterval(sobra);
+      const gravado = Math.max(dur, (performance.now() - inicioRec) / 1000);
       // dez/2026 (iPhone ficava em "A gravação da cópia não terminou"): o Safari só fecha o arquivo quando o canvas
       // manda mais um quadro depois do stop. Então continua redesenhando o último quadro até o stop chegar e,
       // se mesmo assim não chegar em 12 s, usa os pedaços que já foram gravados (vem um a cada segundo).
@@ -185,8 +245,9 @@
       if (!blob.size) throw new Error("A cópia saiu vazia. Envie de novo deixando esta tela aberta.");
       // dez/2026 (Vídeo 01 da Brinox tocava como se tivesse 2 s no iPhone): o MP4 em pedaços do Safari às vezes
       // sai com a duração do cabeçalho errada; o player confia nela e corta o vídeo. Grava a duração real.
-      const certo = await corrigirDuracao(blob, dur).catch(() => blob);
+      const certo = await corrigirDuracao(blob, dur ? gravado : 0).catch(() => blob);
       certo.semSom = !comSom;
+      certo.capa = await paraJpg(c);
       return certo;
     } finally {
       if (guarda) clearInterval(guarda);
@@ -239,7 +300,10 @@
     if (!ehVideo(arq)) return null;
     if (!marca && arq.size <= SEM_REDUZIR) return arq;
     let b;
-    try { b = await reduzir(arq, aoProgresso, marca); }
+    try {
+      try { b = await converter(arq, aoProgresso, marca); }
+      catch (e) { console.warn("conversão direta não deu, usando a gravação", e); b = await reduzir(arq, aoProgresso, marca); }
+    }
     catch (e) {
       // não deu para reduzir neste navegador: se o original cabe no limite, guarda ele mesmo (sem perder o vídeo)
       if (!marca && arq.size <= MAX) return arq;
@@ -255,9 +319,16 @@
     if (blob.size > MAX) throw new Error("Esse vídeo passa de 50 MB, o limite para guardar no painel.");
     const tipo = blob.type || "video/mp4";
     const path = `${pasta || "referencias"}/${new Date().toISOString().slice(0, 10)}-${Date.now().toString(36)}-${limpo(nome)}.${extDoTipo(tipo)}`;
-    const { error } = await banco().storage.from(BUCKET).upload(path, blob, { contentType: tipo === "video/quicktime" ? "video/quicktime" : tipo, upsert: false });
+    const { error } = await banco().storage.from(BUCKET).upload(path, blob, { contentType: tipo, cacheControl: "31536000", upsert: false });
     if (error) throw new Error(/exceed|size/i.test(error.message || "") ? "O espaço do painel para vídeos encheu (1 GB do plano grátis). Apague vídeos antigos." : "Não consegui guardar o vídeo no painel: " + (error.message || "erro"));
-    return { path, tamanho: blob.size };
+    // foto de capa leve: a lista da marca mostra a foto e só baixa o vídeo quando ela toca em assistir
+    let capa = "";
+    if (blob.capa) {
+      const pc = path.replace(/\.[^.]+$/, "") + "-capa.jpg";
+      const r = await banco().storage.from(BUCKET).upload(pc, blob.capa, { contentType: "image/jpeg", cacheControl: "31536000", upsert: false }).catch(() => ({ error: true }));
+      if (!r.error) capa = pc;
+    }
+    return { path, tamanho: blob.size, ...(capa ? { capa } : {}) };
   }
 
   async function guardar(arq, { pasta, aoProgresso, marcaDagua: marca } = {}) {
@@ -321,5 +392,5 @@
     catch (e) { aviso && aviso(e.message || "Não consegui guardar o vídeo.", true); }
   }
 
-  window.painelVideos = { destravar, ehVideo, preparar, subir, guardar, url, baixar, apagar, tocarEm, reduzir, anexarAoRoteiro, oferecerAnexar };
+  window.painelVideos = { destravar, ehVideo, preparar, subir, guardar, url, baixar, apagar, tocarEm, converter, reduzir, anexarAoRoteiro, oferecerAnexar };
 })();
