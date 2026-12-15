@@ -312,27 +312,59 @@
     if (PREVIA) return tokenFresco().then(function(t){ return FN + q + "&marca_id=" + encodeURIComponent(PREVIA) + "&t=" + encodeURIComponent(t || ""); });
     var g = ler(); return Promise.resolve(FN + q + "&s=" + encodeURIComponent(g ? g.s : ""));
   }
+  // dez/2026 (pedido da Mari: "o vídeo para em 54 s"): o vídeo começa a tocar pelo caminho que abrir primeiro e, ao mesmo
+  // tempo, o arquivo inteiro baixa num pedido só (direto do Drive; se o Drive recusar, pela função). Quando chega, o player
+  // troca para o arquivo do aparelho no mesmo segundo, e daí até o fim não depende mais da internet. Fica guardado na página.
+  var blobs = {}; // envio -> objectURL do vídeo inteiro
+  var baixando = {}; // envio -> Promise
+  function baixarInteiro(j, e){
+    if (blobs[e.id]) return Promise.resolve(blobs[e.id]);
+    if (baixando[e.id]) return baixando[e.id];
+    function pega(u){ return fetch(u, { mode: "cors", credentials: "omit" }).then(function(r){
+      var tipo = r.headers.get("content-type") || "";
+      if (!r.ok || /text\/html|json/.test(tipo)) throw new Error("x"); return r.blob(); }).then(function(b){
+      if (!b || b.size < 50000) throw new Error("x"); return b; }); }
+    var direto = e.driveId ? pega("https://drive.usercontent.google.com/download?id=" + encodeURIComponent(e.driveId) + "&export=download&confirm=t") : Promise.reject();
+    baixando[e.id] = direto.catch(function(){ return urlVideo(j.id, e.id).then(pega); }).then(function(b){
+      var u = URL.createObjectURL(b.type ? b : new Blob([b], { type: "video/mp4" }));
+      var ids = Object.keys(blobs); if (ids.length >= 4){ URL.revokeObjectURL(blobs[ids[0]]); delete blobs[ids[0]]; }
+      blobs[e.id] = u; return u;
+    });
+    baixando[e.id].catch(function(){ delete baixando[e.id]; });
+    return baixando[e.id];
+  }
+  function trocarSrc(v, u){
+    var t = v.currentTime || 0, tocando = !v.paused && !v.ended, mudo = v.muted;
+    v.src = u;
+    v.addEventListener("loadedmetadata", function(){ try{ if (t > 0.3) v.currentTime = t; }catch(_){}
+      v.muted = mudo; if (tocando) v.play().catch(function(){}); }, { once: true });
+  }
   function ligarVideos(j){
     pagina.querySelectorAll("[data-vid]").forEach(function(box){
       var id = Number(box.dataset.vid), e = j.envios.filter(function(y){ return y.id === id; })[0], v = box.querySelector("video");
       if (!e || !v) return;
-      var caiu = false, noModal = !!box.closest(".pv-mplayer");
-      function cair(){ if (caiu || !box.isConnected) return; caiu = true; box.outerHTML = '<iframe class="pv-player" src="' + esc(e.drive) + '" allow="autoplay; fullscreen" allowfullscreen></iframe>'; }
-      v.addEventListener("error", function(){ if (tentouFn) setTimeout(function(){ if (v.error) cair(); }, 0); });
+      var caiu = false, noModal = !!box.closest(".pv-mplayer"), local = false;
+      function cair(){ if (caiu || local || !box.isConnected) return; caiu = true; box.outerHTML = '<iframe class="pv-player" src="' + esc(e.drive) + '" allow="autoplay; fullscreen" allowfullscreen></iframe>'; }
       ["loadeddata", "canplay", "playing"].forEach(function(ev){ v.addEventListener(ev, function(){ box.classList.add("pronto"); }); });
-      // crossorigin="anonymous" é obrigatório: o Drive manda Cross-Origin-Resource-Policy same-site, que bloqueia o vídeo
-      // pedido de outro site sem CORS; com CORS (o Drive responde Access-Control-Allow-Origin *) ele passa.
-      // 1º direto do Drive (sem passar pelo servidor, que acrescentava 2 a 3 s em cada pedaço e fazia o vídeo parar);
-      // se o Drive recusar, passa pela função; se nada tocar, player do Drive
+      function tocar(){ if (noModal) v.play().catch(function(){ v.muted = true; v.play().catch(function(){}); }); }
+      if (blobs[id]){ local = true; v.src = blobs[id]; tocar(); return; }
+      // crossorigin="anonymous" é obrigatório no direto do Drive (Cross-Origin-Resource-Policy same-site sem CORS bloqueia)
       var tentouFn = false;
-      v.addEventListener("error", function(){ if (tentouFn || !box.isConnected) return; tentouFn = true; caiu = false;
-        urlVideo(j.id, id).then(function(u){ v.src = u; if (noModal) v.play().catch(function(){}); }).catch(cair); }, true);
+      v.addEventListener("error", function(){
+        if (local || !box.isConnected) return;
+        if (tentouFn){ setTimeout(function(){ if (v.error && !local) cair(); }, 0); return; }
+        tentouFn = true;
+        urlVideo(j.id, id).then(function(u){ if (!local) trocarSrc(v, u); if (noModal) v.play().catch(function(){}); }).catch(cair);
+      });
       (e.driveId ? Promise.resolve("https://drive.usercontent.google.com/download?id=" + encodeURIComponent(e.driveId) + "&export=download&confirm=t") : (tentouFn = true, urlVideo(j.id, id))).then(function(u){
-        if (!box.isConnected) return;
-        v.src = u;
-        if (noModal) v.play().catch(function(){ v.muted = true; v.play().catch(function(){}); });
-        setTimeout(function(){ if (v.readyState < 2 && v.networkState === 3) cair(); }, 12000);
+        if (!box.isConnected || local) return;
+        v.src = u; tocar();
+        setTimeout(function(){ if (!local && v.readyState < 2 && v.networkState === 3) cair(); }, 12000);
       }).catch(cair);
+      if (noModal) baixarInteiro(j, e).then(function(u){
+        if (!box.isConnected) return;
+        local = true; trocarSrc(v, u);
+      }).catch(function(){});
     });
   }
   var abaAtual = {}; // job -> aba
