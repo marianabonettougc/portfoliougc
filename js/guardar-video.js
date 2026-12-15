@@ -183,8 +183,11 @@
       stream.getTracks().forEach((t) => t.stop());
       const blob = new Blob(partes, { type: tipo.split(";")[0] });
       if (!blob.size) throw new Error("A cópia saiu vazia. Envie de novo deixando esta tela aberta.");
-      blob.semSom = !comSom;
-      return blob;
+      // dez/2026 (Vídeo 01 da Brinox tocava como se tivesse 2 s no iPhone): o MP4 em pedaços do Safari às vezes
+      // sai com a duração do cabeçalho errada; o player confia nela e corta o vídeo. Grava a duração real.
+      const certo = await corrigirDuracao(blob, dur).catch(() => blob);
+      certo.semSom = !comSom;
+      return certo;
     } finally {
       if (guarda) clearInterval(guarda);
       try { v.pause(); } catch (e) { /* segue */ }
@@ -192,6 +195,42 @@
       // o AudioContext comum fica aberto para o próximo envio; um criado aqui é fechado
       if (ac && ac !== acComum) ac.close().catch(() => {});
     }
+  }
+
+  // reescreve a duração no moov do MP4 (mvhd, tkhd, mdhd e mehd) com a duração real do vídeo de origem
+  async function corrigirDuracao(blob, seg) {
+    if (!seg || !isFinite(seg) || !/mp4|quicktime/.test(blob.type || "")) return blob;
+    const cab = async (pos) => new DataView(await blob.slice(pos, pos + 16).arrayBuffer());
+    let pos = 0, moovIni = -1, moovTam = 0;
+    while (pos + 8 <= blob.size) {
+      const d = await cab(pos); let tam = d.getUint32(0);
+      const nome = String.fromCharCode(d.getUint8(4), d.getUint8(5), d.getUint8(6), d.getUint8(7));
+      if (tam === 1) tam = Number(d.getBigUint64(8)); else if (tam === 0) tam = blob.size - pos;
+      if (tam < 8) break;
+      if (nome === "moov") { moovIni = pos; moovTam = tam; break; }
+      pos += tam;
+    }
+    if (moovIni < 0 || moovTam > 8e6) return blob;
+    const buf = await blob.slice(moovIni, moovIni + moovTam).arrayBuffer(), dv = new DataView(buf);
+    let escalaFilme = 0, mexeu = false;
+    const poe = (o, v1, valor) => { if (v1) dv.setBigUint64(o, BigInt(Math.round(valor))); else dv.setUint32(o, Math.min(0xffffffff, Math.round(valor))); mexeu = true; };
+    const andar = (ini, fim, escalaTrilha) => {
+      let o = ini;
+      while (o + 8 <= fim) {
+        const tam = dv.getUint32(o), nome = String.fromCharCode(dv.getUint8(o + 4), dv.getUint8(o + 5), dv.getUint8(o + 6), dv.getUint8(o + 7));
+        if (tam < 8 || o + tam > fim) break;
+        const c = o + 8, v1 = dv.getUint8(c) === 1;
+        if (nome === "mvhd") { escalaFilme = dv.getUint32(c + (v1 ? 20 : 12)); poe(c + (v1 ? 24 : 16), v1, seg * escalaFilme); }
+        else if (nome === "tkhd" && escalaFilme) poe(c + (v1 ? 28 : 20), v1, seg * escalaFilme);
+        else if (nome === "mdhd") { const esc = dv.getUint32(c + (v1 ? 20 : 12)); poe(c + (v1 ? 24 : 16), v1, seg * esc); }
+        else if (nome === "mehd" && escalaFilme) poe(c + 4, v1, seg * escalaFilme);
+        else if (/^(trak|mdia|mvex)$/.test(nome)) andar(c, o + tam, escalaTrilha);
+        o += tam;
+      }
+    };
+    andar(8, moovTam);
+    if (!mexeu) return blob;
+    return new Blob([blob.slice(0, moovIni), buf, blob.slice(moovIni + moovTam)], { type: blob.type });
   }
 
   // devolve o arquivo que vai ser guardado (o original se for leve; senão a versão reduzida)
