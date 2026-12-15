@@ -16,10 +16,10 @@
   // O aplicativo só roda dentro do painel (cada página é uma aba). Aberto sozinho, volta para o painel.
   if (window.top === window.self) location.replace("../#dashboard");
 </script>
-<script src="../../js/banco.js?v=202612150300"></script>
-<script src="../../js/dialogos.js?v=202612150300"></script>
-<script src="../../js/metricool-ig.js?v=202612150300"></script>
-<script src="../../js/corretor.js?v=202612150300"></script>
+<script src="../../js/banco.js?v=202612150320"></script>
+<script src="../../js/dialogos.js?v=202612150320"></script>
+<script src="../../js/metricool-ig.js?v=202612150320"></script>
+<script src="../../js/corretor.js?v=202612150320"></script>
 <script>
   // Usa o mesmo banco e o mesmo login do painel (projeto Admin UGC)
   window.APP_CONFIG = { SUPABASE_URL: window.BANCO_URL, SUPABASE_ANON_KEY: window.BANCO_CHAVE };
@@ -8392,7 +8392,14 @@ function AprovacaoVideoJob({f, setF}){
   const [excluindo,setExcluindo] = useState(null);
   const vid = (f.aprovacao||{}).video || null;
   const entregas = apvEntregas(envios);
-  const sugestoes = apvSugestoesEntrega(f, entregas);
+  // dez/2026 (pedido da Mari): "Adicionar outro vídeo" separado de "Nova versão deste vídeo".
+  // modo null = formulário fechado; "novo" = vídeo novo; {versao: título} = nova versão de um já enviado
+  const [modo,setModo] = useState(null);
+  const jaUsado = (n) => entregas.some(x=>apvNormTitulo(x.titulo)===apvNormTitulo(n));
+  const sugestoes = modo && modo.versao ? [] : (()=>{ const l = apvSugestoesEntrega(f, entregas).filter(n=>!jaUsado(n)); if(!l.length){ let k = entregas.length+1; while(jaUsado("Vídeo "+k)) k++; l.push("Vídeo "+k); } return l; })();
+  const formAberto = !entregas.length || modo!==null;
+  function novoVideo(){ setErro(""); setAviso(""); setObs(""); setModo("novo"); setTitulo(sugestoes[0] && entregas.length ? sugestoes[0] : ""); setTimeout(()=>campoTit.current && campoTit.current.scrollIntoView({block:"center"}),0); }
+  function novaVersao(t){ setErro(""); setAviso(""); setModo({versao:t}); setTitulo(t); setTimeout(()=>campoTit.current && campoTit.current.scrollIntoView({block:"center"}),0); }
   useEffect(()=>{ const G = googleDoPainel(); if(G) G.ligado().then(setGoogleOk, ()=>setGoogleOk(false)); else setGoogleOk(false); },[]);
   const abrirAjustesGoogle = () => { try{ window.parent.postMessage({aba:"notificacoes"}, location.origin); }catch(e){} };
   async function carregar(){
@@ -8417,6 +8424,7 @@ function AprovacaoVideoJob({f, setF}){
   function abrirEscolha(){
     setErro("");
     if(!titulo.trim()){ setErro("Escreva qual vídeo é este (ex.: Reels 1) antes de escolher o arquivo."); campoTit.current && campoTit.current.focus(); return; }
+    if(modo==="novo" && jaUsado(titulo)){ setErro(`Já existe um vídeo chamado "${titulo.trim()}". Para mandar outro vídeo, use outro nome (ex.: ${sugestoes[0]||"Reels 2"}). Para trocar esse, use "Nova versão deste vídeo" nele.`); campoTit.current && campoTit.current.focus(); return; }
     subRef.current = null;
     try{ const PV = window.parent.painelVideos; if(PV && PV.destravar) PV.destravar(); }catch(e){}
     inp.current && inp.current.click();
@@ -8447,7 +8455,7 @@ function AprovacaoVideoJob({f, setF}){
     try{
       const novo = await apvEnviarVideo(f, arq, obs, (p)=>setProgresso(p), sub ? sub.titulo : titulo, sub);
       if(novo){
-        setF(p=>({...p, status:novo.status, entregaveis:novo.entregaveis, aprovacao:novo.aprovacao, ...(novo.drive ? {drive:novo.drive} : {})})); setObs(""); setTitulo(""); await carregar();
+        setF(p=>({...p, status:novo.status, entregaveis:novo.entregaveis, aprovacao:novo.aprovacao, ...(novo.drive ? {drive:novo.drive} : {})})); setObs(""); setTitulo(""); setModo(null); await carregar();
         if(novo._semSom) setAviso("O vídeo foi para a marca, mas o navegador não deixou gravar o som na cópia de aprovação. Se precisar do som, envie de novo pelo Chrome ou Edge do computador.");
         else if(novo._avisoExcluir) setAviso("O vídeo novo foi para a marca e para o Drive, mas não consegui tirar o antigo: "+novo._avisoExcluir+" Apague o antigo à mão no Drive.");
         else if(sub && !novo._avisoDrive) setAviso("Pronto: o envio antigo foi excluído e o vídeo novo já está com a marca e no Drive.");
@@ -8507,7 +8515,7 @@ function AprovacaoVideoJob({f, setF}){
             <span className={"apv-selo "+(e.situacao==="refacao"?"ajustes":e.situacao)}>{ROT_V[e.situacao]}</span>
             {x.envios.length>1 && <span style={{fontSize:12, color:"var(--graphite-soft)"}}>{x.envios.length} envios</span>}
             <button type="button" className="btn btn-ghost btn-sm" onClick={()=>renomear(x)}><Icon name="edit" size={14}/>Renomear</button>
-            <button type="button" className="btn btn-ghost btn-sm" onClick={()=>{ setTitulo(x.titulo); setTimeout(()=>campoTit.current && campoTit.current.scrollIntoView({block:"center"}),0); }}><Icon name="upload" size={14}/>Nova versão deste vídeo</button>
+            <button type="button" className="btn btn-ghost btn-sm" onClick={()=>novaVersao(x.titulo)}><Icon name="upload" size={14}/>Nova versão deste vídeo</button>
           </div>
           <div>
             <div style={{fontSize:12.5, color:"var(--graphite-soft)", marginBottom:4}}>Comentário para a marca (aparece como "Recado da Mari" em cima do vídeo)</div>
@@ -8536,20 +8544,31 @@ function AprovacaoVideoJob({f, setF}){
               {evs.map(z=><q key={z.id}>{(z.autor||"Marca")+" "+(FR[z.tipo]||z.tipo)+(z.texto?": "+z.texto:"")}</q>)}
             </div>); })}</div>
         </div>); })}</div>}
-      <div style={{borderTop:entregas.length?"1px solid var(--line, rgba(107,74,53,.16))":"0", paddingTop:entregas.length?10:0, display:"flex", flexDirection:"column", gap:8}}>
-        <Field label="Qual vídeo é este? (a marca vê este nome em cima da miniatura)"><input ref={campoTit} type="text" list={"apv-sug-"+f.id} value={titulo} onChange={e=>setTitulo(e.target.value)} placeholder="Ex.: Reels 1"/></Field>
+      {entregas.length>0 && !formAberto && <div className="apv-botoes">
+        <button type="button" className="btn btn-primary btn-sm" disabled={progresso!==null || altaProg!==null} onClick={novoVideo}><Icon name="add" size={15}/>Adicionar outro vídeo</button>
+        {f.drive && f.drive.url && <a className="btn btn-ghost btn-sm" href={f.drive.url} target="_blank" rel="noopener"><Icon name="folder_open" size={15}/>Pasta no Drive</a>}
+      </div>}
+      {formAberto && <div style={{borderTop:entregas.length?"1px solid var(--line, rgba(107,74,53,.16))":"0", paddingTop:entregas.length?10:0, display:"flex", flexDirection:"column", gap:8}}>
+        {entregas.length>0 && <div style={{display:"flex", alignItems:"center", gap:8, flexWrap:"wrap"}}>
+          <strong style={{fontSize:14}}>{modo && modo.versao ? `Nova versão de "${modo.versao}"` : "Novo vídeo para a marca"}</strong>
+          <button type="button" className="btn btn-ghost btn-sm" disabled={progresso!==null} onClick={()=>{ setModo(null); setTitulo(""); setObs(""); setErro(""); }}>Cancelar</button>
+        </div>}
+        {modo && modo.versao
+          ? <div style={{fontSize:13, color:"var(--graphite-soft)"}}>O vídeo novo entra no lugar deste para a marca (o anterior fica no histórico). Para mandar um vídeo diferente, use "Adicionar outro vídeo".</div>
+          : <Field label="Qual vídeo é este? (a marca vê este nome em cima da miniatura)"><input ref={campoTit} type="text" list={"apv-sug-"+f.id} value={titulo} onChange={e=>setTitulo(e.target.value)} placeholder="Ex.: Reels 2"/></Field>}
         <datalist id={"apv-sug-"+f.id}>{sugestoes.map(n=><option key={n} value={n}/>)}</datalist>
-        {sugestoes.length>0 && <div style={{display:"flex", gap:6, flexWrap:"wrap"}}>{sugestoes.slice(0,8).map(n=><button key={n} type="button" className="btn btn-ghost btn-sm" onClick={()=>setTitulo(n)}>{n}</button>)}</div>}
+        {sugestoes.length>0 && <div style={{display:"flex", gap:6, flexWrap:"wrap"}}>{sugestoes.slice(0,8).map(n=><button key={n} type="button" className={"btn btn-sm "+(apvNormTitulo(n)===apvNormTitulo(titulo)?"btn-primary":"btn-ghost")} onClick={()=>setTitulo(n)}>{n}</button>)}</div>}
         <Field label="Comentário para a marca (opcional; dá para mudar depois)"><textarea rows="3" value={obs} onChange={e=>setObs(e.target.value)} placeholder="Ex.: fiz algumas alterações nas cenas finais..."/></Field>
         {f.categoria==="Publi" && <LegendaPubliJob f={f} setF={setF}/>}
-        {f.categoria==="Publi" && <CapasPubliJob f={f} setF={setF}/>}
-      </div>
+      </div>}
+      {formAberto && <div className="apv-botoes">
+        <button type="button" className="btn btn-primary btn-sm" disabled={progresso!==null || altaProg!==null} onClick={abrirEscolha}><Icon name="upload" size={15}/>{progresso!==null ? "Enviando..." : (modo && modo.versao ? "Escolher a nova versão e enviar" : "Escolher o vídeo e enviar")}</button>
+        {f.drive && f.drive.url && <a className="btn btn-ghost btn-sm" href={f.drive.url} target="_blank" rel="noopener"><Icon name="folder_open" size={15}/>Pasta no Drive</a>}
+      </div>}
+      {f.categoria==="Publi" && <LegendaPubliJob f={f} setF={setF}/>}
+      {f.categoria==="Publi" && <CapasPubliJob f={f} setF={setF}/>}
       <input ref={inp} type="file" accept="video/*,.mov,.mp4" hidden onChange={escolher}/>
       <input ref={inpAlta} type="file" accept="video/*,.mov,.mp4" hidden onChange={escolherAlta}/>
-      <div className="apv-botoes">
-        <button type="button" className="btn btn-primary btn-sm" disabled={progresso!==null || altaProg!==null} onClick={abrirEscolha}><Icon name="upload" size={15}/>{progresso!==null ? "Enviando..." : (entregas.some(x=>apvNormTitulo(x.titulo)===apvNormTitulo(titulo)) ? "Enviar nova versão deste vídeo" : "Escolher o vídeo e enviar")}</button>
-        {f.drive && f.drive.url && <a className="btn btn-ghost btn-sm" href={f.drive.url} target="_blank" rel="noopener"><Icon name="folder_open" size={15}/>Pasta no Drive</a>}
-      </div>
       {progresso!==null && <div style={{fontSize:12.5, color:"var(--graphite-soft)", display:"flex", flexDirection:"column", gap:2}}>
         <span>Cópia de aprovação com a marca d'água "{MARCA_DAGUA}": {progresso.previa||0}%</span>
         {progresso.drive!==null && <span>Original em alta para o seu Drive: {progresso.drive}%</span>}
