@@ -69,7 +69,8 @@
     fetch(FN, { method:"POST", headers:{ "Content-Type":"application/json", apikey:CHAVE, Authorization:"Bearer " + CHAVE }, body:JSON.stringify({ acao:"link", m:M }) })
       .then(function(r){ return r.json(); })
       .then(function(r){
-        if (r.ok){ gravar({ s:r.s, m:M, marca:r.marca, expira:r.expira }); tentouLink = false; carregar(); return; }
+        if (r.ok){ gravar({ s:r.s, m:M, marca:r.marca, expira:r.expira }); tentouLink = false;
+          if (r.jobs){ dados = { marca:r.marca, jobs:r.jobs }; desenhar(); } else carregar(); return; } // v19: a pasta já vem junto (um pedido só)
         if (r.senha){ telaLogin(); return; }
         telaErro("Link <em>indisponível</em>", r.error || "Este link não está ativo. Fale com a Mari.");
       })
@@ -291,80 +292,68 @@
     balao: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5h16v10H9l-5 4v-14Z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>',
     lapis: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16v4Z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>'
   };
-  // player do vídeo: prévia no Google Drive (não usa o Supabase) ou link assinado antigo
+  // player do vídeo (refeito em 15/12/2026, pedido da Mari: "o cliente não tem tempo, tem que abrir na hora").
+  // 1º a cópia leve do painel (e.video, link assinado, toca na hora); 2º o Drive (envios antigos, pela função se o direto
+  // falhar); 3º o player do Drive. Na lista aparece só a foto de capa: o vídeo baixa uma vez só, quando a marca toca.
+  function idDoDrive(e){ if (e.driveId) return e.driveId; var m = e.alta && /\/d\/([\w-]{20,})|[?&]id=([\w-]{20,})/.exec(e.alta.url || ""); return m ? (m[1] || m[2]) : ""; }
+  function fotoDe(e, w){ var d = idDoDrive(e); return e.capa || (d ? "https://drive.google.com/thumbnail?id=" + encodeURIComponent(d) + "&sz=w" + w : ""); }
   function playerHtml(e, atual){
-    // dez/2026: o player do Drive travava; o arquivo vem pela portal-cliente (ação "video") e toca num <video> normal
-    if (e.drive) return '<div class="pv-vbox" data-vid="' + e.id + '"><video class="pv-player" crossorigin="anonymous" controls playsinline controlslist="nodownload" preload="metadata"' + (e.driveId ? ' poster="https://drive.google.com/thumbnail?id=' + esc(e.driveId) + '&sz=w720"' : "") + '></video><span class="pv-carrega">Carregando o vídeo...</span></div>';
-    if (e.video) return '<video class="pv-player" src="' + esc(e.video) + '" controls playsinline preload="' + (atual ? "metadata" : "none") + '" controlslist="nodownload"></video>';
-    if (!atual || e.situacao !== "enviado") return "";
-    return '<p class="meta">O vídeo não carregou. Atualize a página.</p>';
+    var f = fotoDe(e, 720), d = idDoDrive(e);
+    if (e.video || e.driveId) return '<div class="pv-vbox" data-vid="' + e.id + '"><video class="pv-player"' + (e.video ? "" : ' crossorigin="anonymous"') + ' controls playsinline controlslist="nodownload" preload="' + (atual ? "auto" : "none") + '"' + (f ? ' poster="' + esc(f) + '"' : "") + '></video><span class="pv-carrega">Carregando o vídeo...</span></div>';
+    if (d) return '<iframe class="pv-player" src="https://drive.google.com/file/d/' + encodeURIComponent(d) + '/preview" allow="autoplay; fullscreen" allowfullscreen></iframe>';
+    return atual ? '<p class="meta pv-semv">' + (e.situacao === "enviado" ? "O vídeo não carregou. Atualize a página." : "A cópia deste vídeo não está mais guardada aqui.") + "</p>" : "";
   }
   function capaHtml(e){
-    if (e.drive && e.driveId) return '<img src="https://drive.google.com/thumbnail?id=' + esc(e.driveId) + '&sz=w600" alt="" loading="lazy">';
+    var f = fotoDe(e, 600);
+    if (f) return '<img src="' + esc(f) + '" alt="" decoding="async">';
     if (e.video) return '<video src="' + esc(e.video) + '#t=0.8" muted playsinline preload="metadata" tabindex="-1"></video>';
     return "";
   }
-  // arquivo do vídeo (blob na memória, um por envio): carrega uma vez e toca liso; se falhar, volta ao player do Drive
-  // dez/2026 (pedido da Mari: vídeo lento no celular): o <video> toca direto do endereço da função (GET com Range),
-  // então começa enquanto carrega, como num aplicativo. Se não tocar, cai no player do Drive.
+  // vídeo antigo no Drive, pela função (GET com Range)
   function urlVideo(job, envio){
     var q = "?acao=video&job=" + encodeURIComponent(job) + "&envio=" + envio;
     if (PREVIA) return tokenFresco().then(function(t){ return FN + q + "&marca_id=" + encodeURIComponent(PREVIA) + "&t=" + encodeURIComponent(t || ""); });
     var g = ler(); return Promise.resolve(FN + q + "&s=" + encodeURIComponent(g ? g.s : ""));
   }
-  // dez/2026 (pedido da Mari: "o vídeo para em 54 s"): o vídeo começa a tocar pelo caminho que abrir primeiro e, ao mesmo
-  // tempo, o arquivo inteiro baixa num pedido só (direto do Drive; se o Drive recusar, pela função). Quando chega, o player
-  // troca para o arquivo do aparelho no mesmo segundo, e daí até o fim não depende mais da internet. Fica guardado na página.
-  var blobs = {}; // envio -> objectURL do vídeo inteiro
-  var baixando = {}; // envio -> Promise
-  function baixarInteiro(j, e){
-    if (blobs[e.id]) return Promise.resolve(blobs[e.id]);
-    if (baixando[e.id]) return baixando[e.id];
-    function pega(u){ return fetch(u, { mode: "cors", credentials: "omit" }).then(function(r){
-      var tipo = r.headers.get("content-type") || "";
-      if (!r.ok || /text\/html|json/.test(tipo)) throw new Error("x"); return r.blob(); }).then(function(b){
-      if (!b || b.size < 50000) throw new Error("x"); return b; }); }
-    var direto = e.driveId ? pega("https://drive.usercontent.google.com/download?id=" + encodeURIComponent(e.driveId) + "&export=download&confirm=t") : Promise.reject();
-    baixando[e.id] = direto.catch(function(){ return urlVideo(j.id, e.id).then(pega); }).then(function(b){
-      var u = URL.createObjectURL(b.type ? b : new Blob([b], { type: "video/mp4" }));
-      var ids = Object.keys(blobs); if (ids.length >= 4){ URL.revokeObjectURL(blobs[ids[0]]); delete blobs[ids[0]]; }
-      blobs[e.id] = u; return u;
-    });
-    baixando[e.id].catch(function(){ delete baixando[e.id]; });
-    return baixando[e.id];
-  }
-  function trocarSrc(v, u){
-    var t = v.currentTime || 0, tocando = !v.paused && !v.ended, mudo = v.muted;
-    v.src = u;
-    v.addEventListener("loadedmetadata", function(){ try{ if (t > 0.3) v.currentTime = t; }catch(_){}
-      v.muted = mudo; if (tocando) v.play().catch(function(){}); }, { once: true });
-  }
   function ligarVideos(j){
     pagina.querySelectorAll("[data-vid]").forEach(function(box){
       var id = Number(box.dataset.vid), e = j.envios.filter(function(y){ return y.id === id; })[0], v = box.querySelector("video");
       if (!e || !v) return;
-      var caiu = false, noModal = !!box.closest(".pv-mplayer"), local = false;
-      function cair(){ if (caiu || local || !box.isConnected) return; caiu = true; box.outerHTML = '<iframe class="pv-player" src="' + esc(e.drive) + '" allow="autoplay; fullscreen" allowfullscreen></iframe>'; }
-      ["loadeddata", "canplay", "playing"].forEach(function(ev){ v.addEventListener(ev, function(){ box.classList.add("pronto"); }); });
-      function tocar(){ if (noModal) v.play().catch(function(){ v.muted = true; v.play().catch(function(){}); }); }
-      if (blobs[id]){ local = true; v.src = blobs[id]; tocar(); return; }
-      // crossorigin="anonymous" é obrigatório no direto do Drive (Cross-Origin-Resource-Policy same-site sem CORS bloqueia)
-      var tentouFn = false;
-      v.addEventListener("error", function(){
-        if (local || !box.isConnected) return;
-        if (tentouFn){ setTimeout(function(){ if (v.error && !local) cair(); }, 0); return; }
-        tentouFn = true;
-        urlVideo(j.id, id).then(function(u){ if (!local) trocarSrc(v, u); if (noModal) v.play().catch(function(){}); }).catch(cair);
-      });
-      (e.driveId ? Promise.resolve("https://drive.usercontent.google.com/download?id=" + encodeURIComponent(e.driveId) + "&export=download&confirm=t") : (tentouFn = true, urlVideo(j.id, id))).then(function(u){
-        if (!box.isConnected || local) return;
-        v.src = u; tocar();
-        setTimeout(function(){ if (!local && v.readyState < 2 && v.networkState === 3) cair(); }, 12000);
-      }).catch(cair);
-      if (noModal) baixarInteiro(j, e).then(function(u){
+      var noModal = !!box.closest(".pv-mplayer"), fontes = [], vez = -1, relogio = null, d = idDoDrive(e);
+      if (e.video) fontes.push(function(){ return Promise.resolve(e.video); });
+      if (e.driveId){
+        fontes.push(function(){ return Promise.resolve("https://drive.usercontent.google.com/download?id=" + encodeURIComponent(e.driveId) + "&export=download&confirm=t"); });
+        fontes.push(function(){ return urlVideo(j.id, id); });
+      }
+      function pronto(){ clearTimeout(relogio); box.classList.add("pronto"); }
+      ["loadeddata", "canplay", "playing"].forEach(function(ev){ v.addEventListener(ev, pronto); });
+      v.addEventListener("waiting", function(){ if (!v.paused) box.classList.remove("pronto"); });
+      if (!noModal) box.classList.add("pronto");
+      function cair(){
+        clearTimeout(relogio); if (!box.isConnected) return;
+        box.outerHTML = d ? '<iframe class="pv-player" src="https://drive.google.com/file/d/' + encodeURIComponent(d) + '/preview" allow="autoplay; fullscreen" allowfullscreen></iframe>'
+          : '<div class="pv-vbox pv-falhou"><p>O vídeo não abriu. Confira a internet e tente de novo.</p><button type="button" class="pri" data-recarregar>Tentar de novo</button></div>';
+      }
+      function proxima(){
+        clearTimeout(relogio); vez++;
         if (!box.isConnected) return;
-        local = true; trocarSrc(v, u);
-      }).catch(function(){});
+        if (vez >= fontes.length){ cair(); return; }
+        var t = v.currentTime || 0, minha = vez;
+        // o play tem que sair no mesmo toque da marca (iPhone), por isso a primeira fonte entra sem esperar nada
+        function poe(u){
+          if (minha !== vez || !box.isConnected) return;
+          if (u.indexOf("drive.usercontent") < 0 && !/portal-cliente/.test(u)) v.removeAttribute("crossorigin"); else v.setAttribute("crossorigin", "anonymous");
+          v.src = u;
+          if (t > 0.3) v.addEventListener("loadedmetadata", function(){ try{ v.currentTime = t; }catch(_){} }, { once: true });
+          if (noModal){
+            var p = v.play(); if (p && p.catch) p.catch(function(er){ if (er && er.name === "NotAllowedError") pronto(); });
+            relogio = setTimeout(function(){ if (v.readyState < 2) proxima(); }, 15000);
+          }
+        }
+        if (!vez && e.video) poe(e.video); else fontes[vez]().then(poe).catch(proxima);
+      }
+      v.addEventListener("error", function(){ proxima(); });
+      proxima();
     });
   }
   var abaAtual = {}; // job -> aba
@@ -973,7 +962,7 @@
   }
   function alertaInline(b, msg){ var p = document.createElement("p"); p.className = "erro"; p.textContent = msg; b.insertAdjacentElement("afterend", p); }
   // o mesmo formulário vai para baixo da cena (ajuste daquela parte) ou fica no fim (comentário geral / aprovar)
-  function fecharVideo(){ var hj = hashJob(); history.replaceState(null, "", location.pathname + location.search + "#p=" + encodeURIComponent(hj.job)); desenhar(); }
+  function fecharVideo(){ if (history.state && history.state.pv){ history.back(); return; } var hj = hashJob(); history.replaceState(null, "", location.pathname + location.search + "#p=" + encodeURIComponent(hj.job)); desenhar(); }
   function fecharOferta(j, semDesenhar){ ofertaJob = ""; try{ localStorage.setItem(chaveOferta(j), "1"); }catch(e){} if (!semDesenhar) desenhar(); }
   // texto atual da cena (a fala; sem fala, o que aparece) para a marca editar na sugestão
   function textoDaCena(ln){ var v = ln.querySelector(".rq-voz .rq-fala") || ln.querySelector(".rq-fala") || ln.querySelector(".rq-img .pg-tx"); return v ? v.innerText.replace(/^[“"]+|[”"]+$/g, "").trim() : ""; }
@@ -1023,13 +1012,16 @@
     if (cliqueNovo(ev)) return;
     var b = ev.target.closest("button"); if (!b) return;
     if (b.hasAttribute("data-volta-hist")){ history.back(); return; }
+    if (b.hasAttribute("data-recarregar")){ carregar(); return; } // pede links novos e abre de novo
     if (b.id === "b-sair"){ var g0 = ler(); if (!M && g0 && g0.m) M = g0.m; chamar({ acao: "sair" }).catch(function(){}); gravar(null); dados = null; history.replaceState(null, "", location.pathname + (M ? "?m=" + encodeURIComponent(M) : "")); telaLogin(); return; }
     if (b.dataset.job){ location.hash = "p=" + encodeURIComponent(b.dataset.job); return; }
     if (b.hasAttribute("data-voltar")){ location.hash = ""; return; }
     // assistir: abre o player por cima da página (sem rolar); fechar volta para a grade
     if (b.dataset.entrega || b.hasAttribute("data-fechar")){
       var hj = hashJob(), abrir = b.dataset.entrega || "";
-      history.replaceState(null, "", location.pathname + location.search + "#p=" + encodeURIComponent(hj.job) + (abrir ? "&e=" + abrir : ""));
+      // abrir empilha: o botão voltar do celular fecha o vídeo em vez de sair da página
+      if (!abrir && history.state && history.state.pv){ history.back(); return; }
+      history[abrir && !hj.e ? "pushState" : "replaceState"](abrir && !hj.e ? { pv: 1 } : history.state, "", location.pathname + location.search + "#p=" + encodeURIComponent(hj.job) + (abrir ? "&e=" + abrir : ""));
       desenhar();
       return;
     }
@@ -1077,7 +1069,8 @@
     var j = (dados.jobs || []).filter(function(x){ return x.id === hashJob().job; })[0]; if (!j) return;
     if (document.querySelector('[data-fundo="oferta"]')) fecharOferta(j); else if (hashJob().e) fecharVideo();
   });
-  window.addEventListener("hashchange", function(){ if (dados){ desenhar(); window.scrollTo(0, 0); } });
+  var jobNaTela = hashJob().job;
+  window.addEventListener("hashchange", function(){ if (!dados) return; var k = hashJob().job, y = window.scrollY; desenhar(); window.scrollTo(0, k === jobNaTela ? y : 0); jobNaTela = k; });
 
   function carregar(){
     return chamar({ acao: "pasta" }).then(function(d){
