@@ -16,10 +16,10 @@
   // O aplicativo só roda dentro do painel (cada página é uma aba). Aberto sozinho, volta para o painel.
   if (window.top === window.self) location.replace("../#dashboard");
 </script>
-<script src="../../js/banco.js?v=202612150520"></script>
-<script src="../../js/dialogos.js?v=202612150520"></script>
-<script src="../../js/metricool-ig.js?v=202612150520"></script>
-<script src="../../js/corretor.js?v=202612150520"></script>
+<script src="../../js/banco.js?v=202612150620"></script>
+<script src="../../js/dialogos.js?v=202612150620"></script>
+<script src="../../js/metricool-ig.js?v=202612150620"></script>
+<script src="../../js/corretor.js?v=202612150620"></script>
 <script>
   // Usa o mesmo banco e o mesmo login do painel (projeto Admin UGC)
   window.APP_CONFIG = { SUPABASE_URL: window.BANCO_URL, SUPABASE_ANON_KEY: window.BANCO_CHAVE };
@@ -5609,7 +5609,9 @@ function apvEntregas(envs){ // envs de vídeo em qualquer ordem -> [{chave, titu
   const mapa = {}, lista = [];
   ord.forEach(e=>{ const k = apvNormTitulo(e.titulo); if(!mapa[k]){ mapa[k] = {chave:k, titulo:e.titulo||"Vídeo", envios:[]}; lista.push(mapa[k]); } mapa[k].envios.push(e); });
   lista.forEach(x=>{ x.atual = x.envios[x.envios.length-1]; x.titulo = x.atual.titulo || x.titulo; });
-  return lista;
+  // dez/2026: ordem pelo número do título (Vídeo 01, Vídeo 2...), igual à Área do cliente
+  const num = x => { const m = /v[ií]deo\s*0*(\d+)/i.exec(x.titulo||""); return m ? +m[1] : 999; };
+  return lista.map((x,i)=>[x,i]).sort((a,b)=>(num(a[0])-num(b[0]))||(a[1]-b[1])).map(x=>x[0]);
 }
 const apvTodasAprovadas = (envs) => { const es = apvEntregas(envs); return es.length>0 && es.every(x=>x.atual.situacao==="aprovado"); };
 async function buscarRespostasAprovacao(updateState){
