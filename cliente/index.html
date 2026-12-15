@@ -477,6 +477,7 @@ body.branco .pg-horas button.sel{background:var(--c-ace,#a87058);border-color:va
 /* 15/12/2026: no celular, Aprovar e Pedir ajustes ficam sempre à vista no pé do vídeo */
 @media (max-width:760px){.pv-modal .acoes{display:flex;flex-direction:row;gap:10px;position:sticky;bottom:calc(-18px - env(safe-area-inset-bottom));z-index:3;background:#fffdf9;margin:0 -16px;padding:12px 16px calc(14px + env(safe-area-inset-bottom));box-shadow:0 -8px 20px rgba(43,32,26,.08)}.pv-modal .acoes[hidden]{display:none}.pv-modal .acoes button{flex:1;width:auto;margin:0}.pv-mplayer{max-height:62dvh;width:min(100%,calc(62dvh * 9 / 16))}}
 .travado .volta-painel.fixo{display:none}
+@media (max-width:760px){.pv-info .pill{white-space:normal;max-width:100%;font-size:11px;line-height:1.25;padding:4px 9px;border-radius:14px}.pv-info .pill::before{flex:none}}
 .pv-falhou{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:24px;text-align:center;color:#fff}.pv-semv{padding:20px;color:#fff}
 @media (display-mode: standalone){.volta-painel.fixo{bottom:max(16px,env(safe-area-inset-bottom))}}
 </style>
