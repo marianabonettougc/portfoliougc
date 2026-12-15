@@ -29,6 +29,10 @@
 // v18 (15/12/2026): vídeo por GET com Range (toca enquanto carrega no celular).
 // v19 (15/12/2026, pedido da Mari: "tem que abrir rápido"): "link" já devolve a pasta junto (um pedido em vez de dois),
 // links do bucket assinados de uma vez e foto de capa do vídeo (video.capa) para a lista não baixar o vídeo inteiro.
+// v20 (15/12/2026, pedido da Mari: "não sobrecarregar meu Supabase", sem gastar): conta o vídeo que sai do bucket (tabela
+// uso_videos, RPC contar_video, ação "tocou"). Em 2 GB no mês (RPC freio_videos) o vídeo passa a vir do Drive (video.reserva)
+// até virar o mês, e o vídeo do Drive deixa de passar por esta função. Ação "faxina" (cron, cabeçalho x-cron): vídeo aprovado
+// há mais de 1 hora perde a cópia leve do bucket, mas SÓ depois de o arquivo final responder no Drive com o tamanho certo.
 // =========================================================
 import { createClient } from "jsr:@supabase/supabase-js@2";
 
@@ -148,6 +152,37 @@ async function arquivoDoDrive(id: string, range = "") {
   }
   return resposta({ error: "O Drive não entregou o vídeo agora." }, 502);
 }
+// ---------- freio e faxina dos vídeos (v20) ----------
+async function freioLigado(adm: Adm) { const { data } = await adm.rpc("freio_videos"); return data === true; }
+const reservaDe = (v: Adm) => { const x = v && ((v.previa && v.previa.id && v.previa) || (v.reserva && v.reserva.id && v.reserva)); return x ? String(x.id) : ""; };
+const altaLiberada = (e: Adm) => !!(e.situacao === "aprovado" && e.video && e.video.alta && e.video.alta.id && e.video.alta.liberado && e.video.alta.url);
+// o arquivo final está mesmo no Drive? Pede só o primeiro pedaço e confere tipo e tamanho total com o que foi enviado
+async function finalNoDrive(id: string, tamanho: number) {
+  if (!/^[\w-]{20,}$/.test(id) || !(tamanho > 0)) return false;
+  try {
+    const r = await fetch("https://drive.usercontent.google.com/download?id=" + id + "&export=download&confirm=t", { redirect: "follow", headers: { Range: "bytes=0-1023" } });
+    const total = Number((r.headers.get("content-range") || "").split("/")[1] || 0), tipo = r.headers.get("content-type") || "";
+    await r.body?.cancel();
+    return r.status === 206 && !/text\/html/.test(tipo) && total === tamanho;
+  } catch (_) { return false; }
+}
+async function faxinaDosAprovados(adm: Adm, soVer: boolean) {
+  const { data } = await adm.from("aprovacao_envios").select("id, situacao, respondido_em, video").eq("tipo", "video").eq("situacao", "aprovado")
+    .lt("respondido_em", new Date(Date.now() - 3600000).toISOString()).not("video->>path", "is", null).limit(20);
+  const feito: Adm[] = [];
+  for (const e of data || []) {
+    const path = String(e.video.path || "");
+    if (!/^aprovacoes\//.test(path)) continue;
+    if (!altaLiberada(e) || !(await finalNoDrive(String(e.video.alta.id), Number(e.video.alta.tamanho)))) { feito.push({ id: e.id, apagado: false, motivo: "final não confirmado no Drive" }); continue; }
+    if (soVer) { feito.push({ id: e.id, apagado: false, motivo: "pronto para limpar" }); continue; }
+    const { error } = await adm.storage.from("videos").remove([path]);
+    if (error) { feito.push({ id: e.id, apagado: false, motivo: "erro ao apagar" }); continue; }
+    const { path: _p, ...resto } = e.video;
+    await adm.from("aprovacao_envios").update({ video: { ...resto, copia_limpa_em: new Date().toISOString() } }).eq("id", e.id);
+    feito.push({ id: e.id, apagado: true });
+  }
+  return feito;
+}
 // v18 (15/12/2026, pedido da Mari: vídeo lento no celular): GET ?acao=video&job&envio&s (ou &marca_id&t na prévia)
 // para o <video> tocar enquanto carrega, com Range (o iPhone pede o vídeo em pedaços).
 async function videoPorGet(req: Request) {
@@ -167,23 +202,38 @@ async function videoPorGet(req: Request) {
     if (!sessao || new Date(sessao.expira_em).getTime() < Date.now()) return resposta({ error: SAIU }, 401);
     marcaId = sessao.marca_id;
   }
-  return arquivoDoDrive(await previaDoEnvio(adm, job, envio, marcaId), range);
+  return pelaFuncao(adm, await previaDoEnvio(adm, job, envio, marcaId), range);
+}
+// vídeo do Drive passando por aqui também gasta o tráfego do Supabase: conta, e com o freio ligado não passa
+async function pelaFuncao(adm: Adm, id: string, range = "") {
+  if (await freioLigado(adm)) return resposta({ error: "Abra pelo player do Drive." }, 409);
+  const r = await arquivoDoDrive(id, range), n = Number(r.headers.get("Content-Length") || 0);
+  if (r.ok && n > 0) await adm.rpc("contar_video", { p_path: "", p_bytes: n }).then(() => null, () => null);
+  return r;
 }
 async function previaDoEnvio(adm: Adm, jobId: string, envioId: number, marcaId: string) {
   const { data: link } = await adm.from("aprovacao_links").select("job_id").eq("job_id", jobId).eq("portal_marca_id", marcaId).eq("ativo", true).maybeSingle();
   if (!link) return "";
   const { data: env } = await adm.from("aprovacao_envios").select("video").eq("id", envioId).eq("job_id", jobId).eq("tipo", "video").maybeSingle();
-  return env && env.video && env.video.previa && env.video.previa.id ? String(env.video.previa.id) : "";
+  return env ? reservaDe(env.video) : "";
+}
+// o vídeo do bucket começou a tocar: soma o tamanho dele no mês
+async function contarToque(adm: Adm, jobId: string, envioId: number, marcaId: string) {
+  const { data: link } = await adm.from("aprovacao_links").select("job_id").eq("job_id", jobId).eq("portal_marca_id", marcaId).eq("ativo", true).maybeSingle();
+  if (!link) return resposta({ ok: true });
+  const { data: env } = await adm.from("aprovacao_envios").select("video").eq("id", envioId).eq("job_id", jobId).eq("tipo", "video").maybeSingle();
+  if (env && env.video && env.video.path) await adm.rpc("contar_video", { p_path: String(env.video.path) });
+  return resposta({ ok: true });
 }
 // o que a marca vê do vídeo: o player sempre; o arquivo em alta só depois de aprovar
 function videoParaMarca(e: Adm, assinado: string, capa = "") {
   if (e.tipo !== "video") return { video: "" };
-  const v = e.video || {}, a = v.alta || null;
+  const v = e.video || {}, a = v.alta || null, dr = v.previa && v.previa.id ? String(v.previa.id) : altaLiberada(e) ? "" : reservaDe(v);
   return {
     video: assinado || "", capa,
     // prévia com marca d'água no Drive (28/11/2026): a marca assiste pelo player do Drive, sem tráfego do Supabase
-    drive: v.previa && v.previa.id ? "https://drive.google.com/file/d/" + encodeURIComponent(v.previa.id) + "/preview" : "",
-    driveId: v.previa && v.previa.id ? String(v.previa.id) : "",
+    drive: dr ? "https://drive.google.com/file/d/" + encodeURIComponent(dr) + "/preview" : "",
+    driveId: dr,
     marcaDagua: !!v.marcaDagua,
     temAlta: !!a,
     alta: e.situacao === "aprovado" && a && a.liberado && a.url ? { url: a.url, baixar: a.baixar || "", nome: a.nome || "" } : null,
@@ -200,17 +250,20 @@ async function montarPasta(adm: Adm, marcaId: string, registrar: boolean) {
   const ls = links || [];
   if (!ls.length) return [];
   const ids = ls.map((l: Adm) => l.job_id);
-  const [{ data: envios }, { data: eventos }, { data: compras }] = await Promise.all([
+  const [{ data: envios }, { data: eventos }, { data: compras }, freio] = await Promise.all([
     adm.from("aprovacao_envios").select("id, job_id, tipo, versao, titulo, conteudo, video, situacao, enviado_em, respondido_em").in("job_id", ids).order("enviado_em", { ascending: true }),
     adm.from("aprovacao_eventos").select("id, envio_id, job_id, tipo, autor, texto, gancho, parte, resposta_a, criado_em").in("job_id", ids).order("criado_em", { ascending: true }),
     adm.from("portal_compras").select("id, job_id, pacote_id, situacao, pagador, criado_em").eq("portal_marca_id", marcaId).order("criado_em", { ascending: true }),
+    freioLigado(adm),
   ]);
   const todos = envios || [], evs = eventos || [];
-  // vídeos para aprovar: link assinado de 6 horas do bucket privado "videos" (a marca nunca vê o caminho)
+  // freio ligado: o vídeo sai do Drive (a foto de capa continua daqui, é minúscula). Sem reserva no Drive, segue daqui.
+  const doBucket = (e: Adm) => e.video && e.video.path && !(freio && (reservaDe(e.video) || altaLiberada(e))) ? String(e.video.path) : "";
+  // vídeos para aprovar: link assinado de 24 horas (o aparelho reaproveita o mesmo link e não baixa de novo) do bucket privado "videos" (a marca nunca vê o caminho)
   const assinados: Record<string, string> = {};
-  const caminhos = [...new Set(todos.filter((e: Adm) => e.tipo === "video" && e.video).flatMap((e: Adm) => [e.video.path, e.video.capa]).filter(Boolean).map(String))];
+  const caminhos = [...new Set(todos.filter((e: Adm) => e.tipo === "video" && e.video).flatMap((e: Adm) => [doBucket(e), e.video.capa]).filter(Boolean).map(String))];
   if (caminhos.length) {
-    const { data } = await adm.storage.from("videos").createSignedUrls(caminhos, 6 * 3600);
+    const { data } = await adm.storage.from("videos").createSignedUrls(caminhos, 24 * 3600);
     for (const x of data || []) if (x && x.signedUrl && !x.error && x.path) assinados[x.path] = x.signedUrl;
   }
   const jobs = [];
@@ -228,8 +281,8 @@ async function montarPasta(adm: Adm, marcaId: string, registrar: boolean) {
       extra: extraParaMarca(l.extra, (compras || []).filter((c: Adm) => c.job_id === l.job_id)),
       doc: soDoc ? DOC_APROVACAO_URL + "?r=" + encodeURIComponent(doDoc) : "",
       envios: lista.map((e: Adm) => ({ id: e.id, tipo: e.tipo, versao: e.versao, titulo: e.titulo, conteudo: e.tipo === "roteiro" && PLACEHOLDER.test(String(e.conteudo || "")) ? "" : e.conteudo, situacao: e.situacao === "refacao" ? "ajustes" : e.situacao,
-        entrega: chaveEntrega(e),
-        ...videoParaMarca(e, assinados[(e.video && e.video.path) || ""], assinados[(e.video && e.video.capa) || ""] || ""),
+        entrega: chaveEntrega(e), freio,
+        ...videoParaMarca(e, assinados[doBucket(e) || ""], assinados[(e.video && e.video.capa) || ""] || ""),
         enviado_em: e.enviado_em, respondido_em: e.respondido_em, atual: ultDaEntrega(e).id === e.id })),
       historico: evs.filter((x: Adm) => x.job_id === l.job_id && x.tipo !== "abriu").map((x: Adm) => {
         const e = lista.find((y: Adm) => y.id === x.envio_id);
@@ -253,13 +306,27 @@ Deno.serve(async (req) => {
     const acao = txt(corpo.acao, 20);
     const adm = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
 
+    // ---------- faxina: só o agendamento do banco chama (segredo no cabeçalho) ----------
+    if (acao === "faxina") {
+      const { data: seg } = await adm.from("segredos_servidor").select("valor").eq("chave", "cron_painel").maybeSingle();
+      const veio = req.headers.get("x-cron") || "";
+      if (!seg || !seg.valor || veio !== seg.valor) return resposta({ error: "Sem permissão." }, 403);
+      return resposta({ ok: true, feito: await faxinaDosAprovados(adm, corpo.so_ver === true) });
+    }
+    // ---------- prévia da Mari: o vídeo tocou (conta o tráfego) ----------
+    if (acao === "tocou" && corpo.marca_id) {
+      const eu = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_ANON_KEY")!, { global: { headers: { Authorization: "Bearer " + (req.headers.get("authorization") || "").replace(/^Bearer\s+/i, "") } } });
+      const { data: dona } = await eu.rpc("e_a_dona");
+      if (dona !== true) return resposta({ error: "Só a Mari vê a prévia." }, 403);
+      return contarToque(adm, txt(corpo.job, 80), Number(corpo.envio), txt(corpo.marca_id, 60));
+    }
     // ---------- prévia da Mari: confere que quem chama é a dona (pelo login dela no painel) ----------
     if (acao === "video" && corpo.marca_id) {
       const jwt = (req.headers.get("authorization") || "").replace(/^Bearer\s+/i, "");
       const eu = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_ANON_KEY")!, { global: { headers: { Authorization: "Bearer " + jwt } } });
       const { data: dona } = await eu.rpc("e_a_dona");
       if (dona !== true) return resposta({ error: "Só a Mari vê a prévia." }, 403);
-      return arquivoDoDrive(await previaDoEnvio(adm, txt(corpo.job, 80), Number(corpo.envio), txt(corpo.marca_id, 60)));
+      return pelaFuncao(adm, await previaDoEnvio(adm, txt(corpo.job, 80), Number(corpo.envio), txt(corpo.marca_id, 60)));
     }
     if (acao === "previa") {
       const jwt = (req.headers.get("authorization") || "").replace(/^Bearer\s+/i, "");
@@ -345,7 +412,8 @@ Deno.serve(async (req) => {
 
     if (acao === "sair") { await adm.from("portal_sessoes").delete().eq("token_hash", hs); return resposta({ ok: true }); }
 
-    if (acao === "video") return arquivoDoDrive(await previaDoEnvio(adm, txt(corpo.job, 80), Number(corpo.envio), m.id));
+    if (acao === "video") return pelaFuncao(adm, await previaDoEnvio(adm, txt(corpo.job, 80), Number(corpo.envio), m.id));
+    if (acao === "tocou") return contarToque(adm, txt(corpo.job, 80), Number(corpo.envio), m.id);
 
     if (acao === "pasta") {
       const [jobs] = await Promise.all([montarPasta(adm, m.id, true), adm.from("portal_marcas").update({ ultimo_acesso: new Date().toISOString() }).eq("id", m.id)]);
