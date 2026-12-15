@@ -297,10 +297,15 @@
   // falhar); 3º o player do Drive. Na lista aparece só a foto de capa: o vídeo baixa uma vez só, quando a marca toca.
   function idDoDrive(e){ if (e.driveId) return e.driveId; var m = e.alta && /\/d\/([\w-]{20,})|[?&]id=([\w-]{20,})/.exec(e.alta.url || ""); return m ? (m[1] || m[2]) : ""; }
   function fotoDe(e, w){ var d = idDoDrive(e); return e.capa || (d ? "https://drive.google.com/thumbnail?id=" + encodeURIComponent(d) + "&sz=w" + w : ""); }
+  // player do Drive: em alguns navegadores ele fica só carregando, por isso o botão que abre o vídeo direto no Drive vai sempre junto
+  function driveHtml(d){
+    var u = "https://drive.google.com/file/d/" + encodeURIComponent(d);
+    return '<div class="pv-drive"><iframe class="pv-player" src="' + u + '/preview" allow="autoplay; fullscreen" allowfullscreen></iframe><a href="' + u + '/view" target="_blank" rel="noopener">Não abriu? Assista no Google Drive</a></div>';
+  }
   function playerHtml(e, atual){
     var f = fotoDe(e, 720), d = idDoDrive(e);
-    if (e.video || e.driveId) return '<div class="pv-vbox" data-vid="' + e.id + '"><video class="pv-player"' + (e.video ? "" : ' crossorigin="anonymous"') + ' controls playsinline controlslist="nodownload" preload="' + (atual ? "auto" : "none") + '"' + (f ? ' poster="' + esc(f) + '"' : "") + '></video><span class="pv-carrega">Carregando o vídeo...</span></div>';
-    if (d) return '<iframe class="pv-player" src="https://drive.google.com/file/d/' + encodeURIComponent(d) + '/preview" allow="autoplay; fullscreen" allowfullscreen></iframe>';
+    if (e.video || (e.driveId && !e.freio)) return '<div class="pv-vbox" data-vid="' + e.id + '"><video class="pv-player"' + (e.video ? "" : ' crossorigin="anonymous"') + ' controls playsinline controlslist="nodownload" preload="' + (atual ? "auto" : "none") + '"' + (f ? ' poster="' + esc(f) + '"' : "") + '></video><span class="pv-carrega">Carregando o vídeo...</span></div>';
+    if (d) return driveHtml(d);
     return atual ? '<p class="meta pv-semv">' + (e.situacao === "enviado" ? "O vídeo não carregou. Atualize a página." : "A cópia deste vídeo não está mais guardada aqui.") + "</p>" : "";
   }
   function capaHtml(e){
@@ -349,7 +354,7 @@
       if (!noModal) box.classList.add("pronto");
       function cair(){
         clearTimeout(relogio); if (!box.isConnected) return;
-        box.outerHTML = d ? '<iframe class="pv-player" src="https://drive.google.com/file/d/' + encodeURIComponent(d) + '/preview" allow="autoplay; fullscreen" allowfullscreen></iframe>'
+        box.outerHTML = d ? driveHtml(d)
           : '<div class="pv-vbox pv-falhou"><p>O vídeo não abriu. Confira a internet e tente de novo.</p><button type="button" class="pri" data-recarregar>Tentar de novo</button></div>';
       }
       function proxima(){
