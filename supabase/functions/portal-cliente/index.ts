@@ -27,6 +27,8 @@
 // (portal_marcas.login) agora termina com 32 letras/números aleatórios. Link assim abre a pasta direto (ação "link"),
 // sem senha. O código antigo e curto fica em login_antigo e continua pedindo a senha (links que já foram mandados).
 // v18 (15/12/2026): vídeo por GET com Range (toca enquanto carrega no celular).
+// v19 (15/12/2026, pedido da Mari: "tem que abrir rápido"): "link" já devolve a pasta junto (um pedido em vez de dois),
+// links do bucket assinados de uma vez e foto de capa do vídeo (video.capa) para a lista não baixar o vídeo inteiro.
 // =========================================================
 import { createClient } from "jsr:@supabase/supabase-js@2";
 
@@ -174,11 +176,11 @@ async function previaDoEnvio(adm: Adm, jobId: string, envioId: number, marcaId: 
   return env && env.video && env.video.previa && env.video.previa.id ? String(env.video.previa.id) : "";
 }
 // o que a marca vê do vídeo: o player sempre; o arquivo em alta só depois de aprovar
-function videoParaMarca(e: Adm, assinado: string) {
+function videoParaMarca(e: Adm, assinado: string, capa = "") {
   if (e.tipo !== "video") return { video: "" };
   const v = e.video || {}, a = v.alta || null;
   return {
-    video: assinado || "",
+    video: assinado || "", capa,
     // prévia com marca d'água no Drive (28/11/2026): a marca assiste pelo player do Drive, sem tráfego do Supabase
     drive: v.previa && v.previa.id ? "https://drive.google.com/file/d/" + encodeURIComponent(v.previa.id) + "/preview" : "",
     driveId: v.previa && v.previa.id ? String(v.previa.id) : "",
@@ -205,11 +207,12 @@ async function montarPasta(adm: Adm, marcaId: string, registrar: boolean) {
   ]);
   const todos = envios || [], evs = eventos || [];
   // vídeos para aprovar: link assinado de 6 horas do bucket privado "videos" (a marca nunca vê o caminho)
-  const assinados: Record<number, string> = {};
-  await Promise.all(todos.filter((e: Adm) => e.tipo === "video" && e.video && e.video.path).map(async (e: Adm) => {
-    const { data } = await adm.storage.from("videos").createSignedUrl(e.video.path, 6 * 3600);
-    if (data) assinados[e.id] = data.signedUrl;
-  }));
+  const assinados: Record<string, string> = {};
+  const caminhos = [...new Set(todos.filter((e: Adm) => e.tipo === "video" && e.video).flatMap((e: Adm) => [e.video.path, e.video.capa]).filter(Boolean).map(String))];
+  if (caminhos.length) {
+    const { data } = await adm.storage.from("videos").createSignedUrls(caminhos, 6 * 3600);
+    for (const x of data || []) if (x && x.signedUrl && !x.error && x.path) assinados[x.path] = x.signedUrl;
+  }
   const jobs = [];
   for (const l of ls) {
     const lista = todos.filter((e: Adm) => e.job_id === l.job_id);
@@ -226,7 +229,7 @@ async function montarPasta(adm: Adm, marcaId: string, registrar: boolean) {
       doc: soDoc ? DOC_APROVACAO_URL + "?r=" + encodeURIComponent(doDoc) : "",
       envios: lista.map((e: Adm) => ({ id: e.id, tipo: e.tipo, versao: e.versao, titulo: e.titulo, conteudo: e.tipo === "roteiro" && PLACEHOLDER.test(String(e.conteudo || "")) ? "" : e.conteudo, situacao: e.situacao === "refacao" ? "ajustes" : e.situacao,
         entrega: chaveEntrega(e),
-        ...videoParaMarca(e, assinados[e.id]),
+        ...videoParaMarca(e, assinados[(e.video && e.video.path) || ""], assinados[(e.video && e.video.capa) || ""] || ""),
         enviado_em: e.enviado_em, respondido_em: e.respondido_em, atual: ultDaEntrega(e).id === e.id })),
       historico: evs.filter((x: Adm) => x.job_id === l.job_id && x.tipo !== "abriu").map((x: Adm) => {
         const e = lista.find((y: Adm) => y.id === x.envio_id);
@@ -297,10 +300,15 @@ Deno.serve(async (req) => {
       const { data: m } = await adm.from("portal_marcas").select("id, marca, ativo").eq("login", login).maybeSingle();
       if (!m || !m.ativo) { await new Promise((r) => setTimeout(r, 600)); return resposta({ error: "Este link não está ativo. Fale com a Mari para receber o link certo." }, 404); }
       const s = novoToken(), expira = new Date(Date.now() + DIAS_SESSAO * 86400000).toISOString();
-      await adm.from("portal_sessoes").delete().eq("marca_id", m.id).lt("expira_em", new Date().toISOString());
-      await adm.from("portal_sessoes").insert({ token_hash: await sha256(s), marca_id: m.id, expira_em: expira });
-      await adm.from("portal_marcas").update({ ultimo_acesso: new Date().toISOString() }).eq("id", m.id);
-      return resposta({ ok: true, s, marca: m.marca, expira });
+      const agora = new Date().toISOString();
+      const [jobs, nova] = await Promise.all([
+        montarPasta(adm, m.id, true),
+        adm.from("portal_sessoes").insert({ token_hash: await sha256(s), marca_id: m.id, expira_em: expira }),
+        adm.from("portal_sessoes").delete().eq("marca_id", m.id).lt("expira_em", agora),
+        adm.from("portal_marcas").update({ ultimo_acesso: agora }).eq("id", m.id),
+      ]);
+      if (nova.error) throw nova.error;
+      return resposta({ ok: true, s, marca: m.marca, expira, jobs });
     }
 
     // ---------- entrar (o "login" é o código do link: ?m=<código>) ----------
@@ -340,8 +348,8 @@ Deno.serve(async (req) => {
     if (acao === "video") return arquivoDoDrive(await previaDoEnvio(adm, txt(corpo.job, 80), Number(corpo.envio), m.id));
 
     if (acao === "pasta") {
-      await adm.from("portal_marcas").update({ ultimo_acesso: new Date().toISOString() }).eq("id", m.id);
-      return resposta({ marca: m.marca, jobs: await montarPasta(adm, m.id, true) });
+      const [jobs] = await Promise.all([montarPasta(adm, m.id, true), adm.from("portal_marcas").update({ ultimo_acesso: new Date().toISOString() }).eq("id", m.id)]);
+      return resposta({ marca: m.marca, jobs });
     }
 
     // ---------- ações novas da página (v11) ----------
