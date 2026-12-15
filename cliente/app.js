@@ -315,17 +315,35 @@
     if (PREVIA) return tokenFresco().then(function(t){ return FN + q + "&marca_id=" + encodeURIComponent(PREVIA) + "&t=" + encodeURIComponent(t || ""); });
     var g = ler(); return Promise.resolve(FN + q + "&s=" + encodeURIComponent(g ? g.s : ""));
   }
+  // o mesmo vídeo no mesmo aparelho usa o mesmo link por um dia, para o navegador aproveitar o que já baixou (poupa o Supabase)
+  function linkGuardado(novo){
+    try{
+      var caminho = new URL(novo).pathname, k = "mbVid:" + caminho, agora = Date.now();
+      for (var i = localStorage.length - 1; i >= 0; i--){ var kk = localStorage.key(i); if (/^mbVid:/.test(kk) && !(JSON.parse(localStorage.getItem(kk)).ate > agora)) localStorage.removeItem(kk); }
+      var g = JSON.parse(localStorage.getItem(k) || "null");
+      if (g && g.u && new URL(g.u).pathname === caminho && new URL(g.u).origin === new URL(novo).origin) return g.u;
+      var jwt = JSON.parse(atob(new URL(novo).searchParams.get("token").split(".")[1].replace(/-/g, "+").replace(/_/g, "/")));
+      localStorage.setItem(k, JSON.stringify({ u: novo, ate: jwt.exp * 1000 - 3600000 }));
+    }catch(_){}
+    return novo;
+  }
   function ligarVideos(j){
     pagina.querySelectorAll("[data-vid]").forEach(function(box){
       var id = Number(box.dataset.vid), e = j.envios.filter(function(y){ return y.id === id; })[0], v = box.querySelector("video");
       if (!e || !v) return;
       var noModal = !!box.closest(".pv-mplayer"), fontes = [], vez = -1, relogio = null, d = idDoDrive(e);
-      if (e.video) fontes.push(function(){ return Promise.resolve(e.video); });
+      var doPainel = e.video ? linkGuardado(e.video) : "", contou = false;
+      if (e.video) fontes.push(function(){ return Promise.resolve(doPainel); });
+      if (doPainel && doPainel !== e.video) fontes.push(function(){ return Promise.resolve(e.video); });
       if (e.driveId){
         fontes.push(function(){ return Promise.resolve("https://drive.usercontent.google.com/download?id=" + encodeURIComponent(e.driveId) + "&export=download&confirm=t"); });
-        fontes.push(function(){ return urlVideo(j.id, id); });
+        if (!e.freio) fontes.push(function(){ return urlVideo(j.id, id); }); // a função também gasta o Supabase: com o freio, só Drive
       }
       function pronto(){ clearTimeout(relogio); box.classList.add("pronto"); }
+      v.addEventListener("loadeddata", function(){
+        if (contou || !/\/storage\/v1\//.test(v.currentSrc || v.src)) return;
+        contou = true; chamar({ acao: "tocou", job: j.id, envio: id }).catch(function(){});
+      });
       ["loadeddata", "canplay", "playing"].forEach(function(ev){ v.addEventListener(ev, pronto); });
       v.addEventListener("waiting", function(){ if (!v.paused) box.classList.remove("pronto"); });
       if (!noModal) box.classList.add("pronto");
@@ -350,7 +368,7 @@
             relogio = setTimeout(function(){ if (v.readyState < 2) proxima(); }, 15000);
           }
         }
-        if (!vez && e.video) poe(e.video); else fontes[vez]().then(poe).catch(proxima);
+        if (!vez && e.video) poe(doPainel); else fontes[vez]().then(poe).catch(proxima);
       }
       v.addEventListener("error", function(){ proxima(); });
       proxima();
