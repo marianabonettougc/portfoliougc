@@ -345,8 +345,11 @@
     const { data, error } = await banco().storage.from(BUCKET).createSignedUrl(path, 3600);
     if (error || !data) return "";
     cacheUrl.set(path, { url: data.signedUrl, ate: Date.now() + 50 * 60 * 1000 });
+    if (!/\.jpg$/.test(path)) banco().rpc("contar_video", { p_path: path }).then(() => null, () => null); // freio de 2 GB por mês
     return data.signedUrl;
   }
+  // freio do mês: com 2 GB de vídeo, o painel abre os vídeos pelo Drive até virar o mês (poupa o Supabase grátis)
+  async function freio() { try { const { data } = await banco().rpc("freio_videos"); return data === true; } catch (e) { return false; } }
   async function baixar(path, nome) {
     const { data, error } = await banco().storage.from(BUCKET).createSignedUrl(path, 600, { download: nome || true });
     if (!error && data) window.open(data.signedUrl, "_blank", "noopener");
@@ -392,5 +395,5 @@
     catch (e) { aviso && aviso(e.message || "Não consegui guardar o vídeo.", true); }
   }
 
-  window.painelVideos = { destravar, ehVideo, preparar, subir, guardar, url, baixar, apagar, tocarEm, converter, reduzir, anexarAoRoteiro, oferecerAnexar };
+  window.painelVideos = { destravar, ehVideo, preparar, subir, guardar, url, freio, baixar, apagar, tocarEm, converter, reduzir, anexarAoRoteiro, oferecerAnexar };
 })();
