@@ -54,5 +54,33 @@
     }
    ]
   }
+ },
+ "brinox": {
+  "logo": "https://marianabonetto.com.br/cliente/logos/brinox.png",
+  "paleta": {
+   "nome": "Brinox",
+   "principal": "#0048A8",
+   "titulo": "#0A2E63",
+   "destaque": "#4878A8",
+   "fundo": "#F2F6FB",
+   "cores": [
+    {
+     "hex": "#0048A8",
+     "nome": "Azul Brinox"
+    },
+    {
+     "hex": "#4878A8",
+     "nome": "Azul médio"
+    },
+    {
+     "hex": "#A8C0D8",
+     "nome": "Azul claro"
+    },
+    {
+     "hex": "#FFFFFF",
+     "nome": "Branco"
+    }
+   ]
+  }
  }
 }
