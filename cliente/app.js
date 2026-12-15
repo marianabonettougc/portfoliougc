@@ -669,7 +669,7 @@
           '<div class="pv-info">' + (/^\s*v[ií]deo\s*\d/i.test(a.titulo) && a.envios.length < 2 ? "" : '<span class="pg-eyebrow">' + (/^\s*v[ií]deo\s*\d/i.test(a.titulo) ? "" : "Vídeo " + String(a.n).padStart(2, "0") + (a.envios.length > 1 ? " · " : "")) + (a.envios.length > 1 ? "versão " + a.envios.length : "") + "</span>") + "<b>" + esc(a.titulo) + '</b><span class="pill ' + (ok ? "ok" : e.situacao === "enviado" ? "" : "aj") + '">' + ROTULO[e.situacao] + "</span></div>" +
           '<div class="pv-bts"><button type="button" data-entrega="' + e.id + '">' + IC.play + (e.situacao === "enviado" ? "Assistir e aprovar" : "Assistir") + "</button>" +
           (ok && e.alta ? '<a class="pv-baixar" href="' + esc(e.alta.url) + '" target="_blank" rel="noopener">' + IC.baixar + "Baixar</a>" : '<span class="pv-trava" title="Libera depois da aprovação">' + IC.trava + (ok ? "Liberando" : "Baixar") + "</span>") +
-          "</div></article>";
+          "</div>" + (e.conteudo ? '<div class="pv-crec"><span class="pg-eyebrow">Recado da Mari</span><p>' + esc(e.conteudo) + "</p></div>" : "") + "</article>";
       }).join("") + "</div>"; };
       var rs = es.filter(function(a){ return !ehStory(a); }), ss = es.filter(ehStory);
       var pendR = rs.filter(function(a){ return a.atual.situacao === "enviado"; }).length;
