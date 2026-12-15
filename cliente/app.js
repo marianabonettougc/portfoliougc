@@ -1,7 +1,8 @@
 // =========================================================
 // ÁREA DO CLIENTE (marianabonetto.com.br/cliente/)
-// A marca abre o link que a Mari mandou (/cliente/?m=<código da marca>) e digita só a senha
-// criada no painel (Aprovações > Área do cliente). Vê só a pasta dela: os projetos, o roteiro para aprovar, as versões e o histórico.
+// A marca abre o link que a Mari mandou (/cliente/?m=<código da marca>). Link seguro (código terminado em 32 letras e
+// números aleatórios, dez/2026) abre direto, sem senha (ação "link"); link antigo e curto ainda pede a senha.
+// Vê só a pasta dela: os projetos, o roteiro para aprovar, as versões e o histórico.
 // Fala só com a Edge Function portal-cliente. A sessão fica neste aparelho (localStorage "mbPortal").
 // ?previa=<id do acesso> = a Mari vendo como a marca vê (usa o login dela no painel; nada é registrado).
 // =========================================================
@@ -23,21 +24,61 @@
   // sessão deste aparelho; se o link é de outra marca, pede a senha dessa outra
   function ler(){ try{ var v = JSON.parse(localStorage.getItem(GUARDA) || "null"); return v && v.s && new Date(v.expira).getTime() > Date.now() && (!M || v.m === M) ? v : null; }catch(e){ return null; } }
   function gravar(v){ try{ if (v) localStorage.setItem(GUARDA, JSON.stringify(v)); else localStorage.removeItem(GUARDA); }catch(e){} }
+  var SEGURO = /-[a-z0-9]{32,}$/; // link sem senha
+  var tentouLink = false;
   function tokenDaMari(){
     try{ for (var i = 0; i < localStorage.length; i++){ var k = localStorage.key(i); if (/^sb-.*-auth-token$/.test(k)){ var v = JSON.parse(localStorage.getItem(k)); if (v && v.access_token) return v.access_token; } } }catch(e){}
     return "";
   }
+  // prévia da Mari: o login do painel vence em 1 hora; se venceu (app parado), renova antes de pedir
+  var renovando = null;
+  function tokenFresco(){
+    if (!PREVIA) return Promise.resolve("");
+    var k = null, v = null;
+    try{ for (var i = 0; i < localStorage.length; i++){ var kk = localStorage.key(i); if (/^sb-.*-auth-token$/.test(kk)){ k = kk; v = JSON.parse(localStorage.getItem(kk)); break; } } }catch(e){}
+    if (!v || !v.access_token) return Promise.resolve("");
+    if (!v.refresh_token || (v.expires_at && v.expires_at * 1000 > Date.now() + 60000)) return Promise.resolve(v.access_token);
+    if (renovando) return renovando;
+    renovando = fetch(FN.replace("/functions/v1/portal-cliente", "/auth/v1/token?grant_type=refresh_token"), { method: "POST", headers: { "Content-Type": "application/json", apikey: CHAVE }, body: JSON.stringify({ refresh_token: v.refresh_token }) })
+      .then(function(r){ return r.ok ? r.json() : null; })
+      .then(function(n){ renovando = null; if (!n || !n.access_token) return v.access_token; try{ localStorage.setItem(k, JSON.stringify(n)); }catch(e){} return n.access_token; })
+      .catch(function(){ renovando = null; return v.access_token; });
+    return renovando;
+  }
   function chamar(corpo){
-    var auth = CHAVE;
-    if (PREVIA){ corpo.acao = corpo.acao === "pasta" ? "previa" : corpo.acao; corpo.marca_id = PREVIA; auth = tokenDaMari() || CHAVE; }
-    else { var g = ler(); if (g) corpo.s = g.s; }
-    return fetch(FN, { method:"POST", headers:{ "Content-Type":"application/json", apikey:CHAVE, Authorization:"Bearer " + auth }, body:JSON.stringify(corpo) })
-      .then(function(r){ return r.json().then(function(j){ j.status = r.status; return j; }); });
+    if (!PREVIA){ var g = ler(); if (g) corpo.s = g.s; }
+    else { corpo.acao = corpo.acao === "pasta" ? "previa" : corpo.acao; corpo.marca_id = PREVIA; }
+    return tokenFresco().then(function(t){
+      return fetch(FN, { method:"POST", headers:{ "Content-Type":"application/json", apikey:CHAVE, Authorization:"Bearer " + (t || CHAVE) }, body:JSON.stringify(corpo) });
+    }).then(function(r){ return r.json().then(function(j){ j.status = r.status; return j; }); });
   }
   var topo = '<span class="rot">Mari Bonetto · UGC Creator</span>';
+  // setinha para voltar (pedido da Mari, dez/2026): na prévia volta ao painel; na marca, à página anterior
+  function voltarHtml(){
+    return PREVIA ? "" // na prévia já tem a setinha fixa "‹ Painel"
+      : (history.length > 1 ? '<button class="volta-painel" type="button" data-volta-hist>‹ Voltar</button>' : "");
+  }
+  function telaErro(titulo, msg){
+    pagina.innerHTML = voltarHtml() + topo + "<h1>" + titulo + "</h1><p class=\"cartao\">" + esc(msg) + "</p>" +
+      (PREVIA ? '<p class="pe">Se o aviso continuar, entre de novo no painel e abra "Ver como a marca vê" outra vez.</p>' : "");
+  }
+  // link seguro: entra sem senha
+  function entrarPeloLink(){
+    tentouLink = true;
+    pagina.innerHTML = topo + '<p class="meta">Abrindo a sua área...</p>';
+    fetch(FN, { method:"POST", headers:{ "Content-Type":"application/json", apikey:CHAVE, Authorization:"Bearer " + CHAVE }, body:JSON.stringify({ acao:"link", m:M }) })
+      .then(function(r){ return r.json(); })
+      .then(function(r){
+        if (r.ok){ gravar({ s:r.s, m:M, marca:r.marca, expira:r.expira }); tentouLink = false; carregar(); return; }
+        if (r.senha){ telaLogin(); return; }
+        telaErro("Link <em>indisponível</em>", r.error || "Este link não está ativo. Fale com a Mari.");
+      })
+      .catch(function(){ telaErro("Sem <em>conexão</em>", "Não consegui abrir agora. Atualize a página para tentar de novo."); tentouLink = false; });
+  }
 
   // ---------- entrar: só a senha (a marca vem do link) ----------
   function telaLogin(aviso){
+    if (M && SEGURO.test(M) && !tentouLink){ entrarPeloLink(); return; }
     if (!M){
       var g = null; try{ g = JSON.parse(localStorage.getItem(GUARDA) || "null"); }catch(e){}
       if (g && g.m){ location.replace(location.pathname + "?m=" + encodeURIComponent(g.m)); return; }
@@ -198,7 +239,7 @@
     aplicarPaleta(ref);
     var lg = logosDe(ref);
     var h = '<div class="barra pz-topo">' + (lg.length ? '<img class="pg-logo pz-logo" src="' + esc(lg[0]) + '" data-logos="' + esc(lg.join("|")) + '" alt="' + esc(dados.marca || "") + '" referrerpolicy="no-referrer">' : "") +
-      '<span class="pz-com">com <b>Mari Bonetto</b> · UGC Creator</span>' + (PREVIA ? "" : '<button id="b-sair" type="button">Sair</button>') + "</div>";
+      '<span class="pz-com">com <b>Mari Bonetto</b> · UGC Creator</span>' + (PREVIA || SEGURO.test(M) ? "" : '<button id="b-sair" type="button">Sair</button>') + "</div>";
     h += "<h1>Olá, <em>" + esc(dados.marca || "marca") + "</em></h1>";
     var minha = jobs.filter(function(j){ return situacaoDoJob(j).cls === "enviado"; });
     h += '<p class="meta" style="margin:-8px 0 2px">' + (minha.length ? "Você tem <b>" + minha.length + (minha.length > 1 ? " itens esperando" : " item esperando") + " a sua aprovação</b>. Toque no projeto para revisar." : "Por aqui você acompanha seus conteúdos, aprova roteiros e vídeos e baixa as entregas.") + "</p>";
@@ -264,9 +305,9 @@
   var blobs = {};
   function pedirVideo(job, envio){
     if (blobs[envio]) return blobs[envio];
-    var corpo = { acao: "video", job: job, envio: envio }, auth = CHAVE;
-    if (PREVIA){ corpo.marca_id = PREVIA; auth = tokenDaMari() || CHAVE; } else { var g = ler(); if (g) corpo.s = g.s; }
-    blobs[envio] = fetch(FN, { method: "POST", headers: { "Content-Type": "application/json", apikey: CHAVE, Authorization: "Bearer " + auth }, body: JSON.stringify(corpo) })
+    var corpo = { acao: "video", job: job, envio: envio };
+    if (PREVIA) corpo.marca_id = PREVIA; else { var g = ler(); if (g) corpo.s = g.s; }
+    blobs[envio] = tokenFresco().then(function(t){ return fetch(FN, { method: "POST", headers: { "Content-Type": "application/json", apikey: CHAVE, Authorization: "Bearer " + (t || CHAVE) }, body: JSON.stringify(corpo) }); })
       .then(function(r){ if (!r.ok || !/video|octet/.test(r.headers.get("content-type") || "")) throw new Error("sem vídeo"); return r.blob(); })
       .then(function(b){ if (b.size < 1000) throw new Error("vazio"); return URL.createObjectURL(b); });
     blobs[envio].catch(function(){ delete blobs[envio]; });
@@ -941,6 +982,7 @@
   pagina.addEventListener("click", function(ev){
     if (cliqueNovo(ev)) return;
     var b = ev.target.closest("button"); if (!b) return;
+    if (b.hasAttribute("data-volta-hist")){ history.back(); return; }
     if (b.id === "b-sair"){ var g0 = ler(); if (!M && g0 && g0.m) M = g0.m; chamar({ acao: "sair" }).catch(function(){}); gravar(null); dados = null; history.replaceState(null, "", location.pathname + (M ? "?m=" + encodeURIComponent(M) : "")); telaLogin(); return; }
     if (b.dataset.job){ location.hash = "p=" + encodeURIComponent(b.dataset.job); return; }
     if (b.hasAttribute("data-voltar")){ location.hash = ""; return; }
@@ -1000,12 +1042,14 @@
   function carregar(){
     return chamar({ acao: "pasta" }).then(function(d){
       if (d.sair || d.status === 401){ gravar(null); telaLogin(d.error); return; }
-      if (d.error){ pagina.innerHTML = topo + '<p class="cartao">' + esc(d.error) + "</p>"; return; }
+      if (d.error){ telaErro(PREVIA ? "Prévia <em>indisponível</em>" : "Não <em>abriu</em>", d.error); return; }
       dados = d; desenhar();
-    }).catch(function(){ pagina.innerHTML = topo + '<p class="cartao">Sem conexão. Atualize a página para tentar de novo.</p>'; });
+    }).catch(function(){ telaErro("Sem <em>conexão</em>", "Atualize a página para tentar de novo."); });
   }
   // volta para a tela: busca de novo (a Mari pode ter mandado versão nova)
   document.addEventListener("visibilitychange", function(){ if (document.visibilityState === "visible" && dados && !ocupado && !document.querySelector("[data-form]:not([hidden]),[data-form-rq]:not([hidden]),.pv-fundo,[data-form-dia]")) carregar(); });
 
   if (PREVIA || ler()) carregar(); else telaLogin();
+  // prévia da Mari: setinha fixa para voltar ao painel em qualquer tela (sem precisar fechar o app)
+  if (PREVIA){ var vp = document.createElement("a"); vp.className = "volta-painel fixo"; vp.href = "../admin/#aprovacoes"; vp.textContent = "‹ Painel"; document.body.appendChild(vp); }
 })();
