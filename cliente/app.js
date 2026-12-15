@@ -291,7 +291,7 @@
   // player do vídeo: prévia no Google Drive (não usa o Supabase) ou link assinado antigo
   function playerHtml(e, atual){
     // dez/2026: o player do Drive travava; o arquivo vem pela portal-cliente (ação "video") e toca num <video> normal
-    if (e.drive) return '<div class="pv-vbox" data-vid="' + e.id + '"><video class="pv-player" controls playsinline controlslist="nodownload" preload="auto"' + (e.driveId ? ' poster="https://drive.google.com/thumbnail?id=' + esc(e.driveId) + '&sz=w720"' : "") + '></video><span class="pv-carrega">Carregando o vídeo...</span></div>';
+    if (e.drive) return '<div class="pv-vbox" data-vid="' + e.id + '"><video class="pv-player" controls playsinline controlslist="nodownload" preload="metadata"' + (e.driveId ? ' poster="https://drive.google.com/thumbnail?id=' + esc(e.driveId) + '&sz=w720"' : "") + '></video><span class="pv-carrega">Carregando o vídeo...</span></div>';
     if (e.video) return '<video class="pv-player" src="' + esc(e.video) + '" controls playsinline preload="' + (atual ? "metadata" : "none") + '" controlslist="nodownload"></video>';
     if (!atual || e.situacao !== "enviado") return "";
     return '<p class="meta">O vídeo não carregou. Atualize a página.</p>';
@@ -302,29 +302,27 @@
     return "";
   }
   // arquivo do vídeo (blob na memória, um por envio): carrega uma vez e toca liso; se falhar, volta ao player do Drive
-  var blobs = {};
-  function pedirVideo(job, envio){
-    if (blobs[envio]) return blobs[envio];
-    var corpo = { acao: "video", job: job, envio: envio };
-    if (PREVIA) corpo.marca_id = PREVIA; else { var g = ler(); if (g) corpo.s = g.s; }
-    blobs[envio] = tokenFresco().then(function(t){ return fetch(FN, { method: "POST", headers: { "Content-Type": "application/json", apikey: CHAVE, Authorization: "Bearer " + (t || CHAVE) }, body: JSON.stringify(corpo) }); })
-      .then(function(r){ if (!r.ok || !/video|octet/.test(r.headers.get("content-type") || "")) throw new Error("sem vídeo"); return r.blob(); })
-      .then(function(b){ if (b.size < 1000) throw new Error("vazio"); return URL.createObjectURL(b); });
-    blobs[envio].catch(function(){ delete blobs[envio]; });
-    return blobs[envio];
+  // dez/2026 (pedido da Mari: vídeo lento no celular): o <video> toca direto do endereço da função (GET com Range),
+  // então começa enquanto carrega, como num aplicativo. Se não tocar, cai no player do Drive.
+  function urlVideo(job, envio){
+    var q = "?acao=video&job=" + encodeURIComponent(job) + "&envio=" + envio;
+    if (PREVIA) return tokenFresco().then(function(t){ return FN + q + "&marca_id=" + encodeURIComponent(PREVIA) + "&t=" + encodeURIComponent(t || ""); });
+    var g = ler(); return Promise.resolve(FN + q + "&s=" + encodeURIComponent(g ? g.s : ""));
   }
   function ligarVideos(j){
     pagina.querySelectorAll("[data-vid]").forEach(function(box){
       var id = Number(box.dataset.vid), e = j.envios.filter(function(y){ return y.id === id; })[0], v = box.querySelector("video");
       if (!e || !v) return;
-      pedirVideo(j.id, id).then(function(u){
+      var caiu = false, noModal = !!box.closest(".pv-mplayer");
+      function cair(){ if (caiu || !box.isConnected) return; caiu = true; box.outerHTML = '<iframe class="pv-player" src="' + esc(e.drive) + '" allow="autoplay; fullscreen" allowfullscreen></iframe>'; }
+      v.addEventListener("error", cair);
+      ["loadeddata", "canplay", "playing"].forEach(function(ev){ v.addEventListener(ev, function(){ box.classList.add("pronto"); }); });
+      urlVideo(j.id, id).then(function(u){
         if (!box.isConnected) return;
-        v.src = u; box.classList.add("pronto");
-        if (box.closest(".pv-mplayer")) v.play().catch(function(){});
-      }).catch(function(){
-        if (!box.isConnected) return;
-        box.outerHTML = '<iframe class="pv-player" src="' + esc(e.drive) + '" allow="autoplay; fullscreen" allowfullscreen></iframe>';
-      });
+        v.src = u;
+        if (noModal) v.play().catch(function(){ v.muted = true; v.play().catch(function(){}); });
+        setTimeout(function(){ if (v.readyState < 2 && v.networkState === 3) cair(); }, 12000);
+      }).catch(cair);
     });
   }
   var abaAtual = {}; // job -> aba

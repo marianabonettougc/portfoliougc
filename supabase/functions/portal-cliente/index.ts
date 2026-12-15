@@ -26,13 +26,14 @@
 // v17 (15/12/2026, pedido da Mari: "tire a senha, deixe só um link seguro para cada cliente"): o código do link
 // (portal_marcas.login) agora termina com 32 letras/números aleatórios. Link assim abre a pasta direto (ação "link"),
 // sem senha. O código antigo e curto fica em login_antigo e continua pedindo a senha (links que já foram mandados).
+// v18 (15/12/2026): vídeo por GET com Range (toca enquanto carrega no celular).
 // =========================================================
 import { createClient } from "jsr:@supabase/supabase-js@2";
 
 const CORS = {
   "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
-  "Access-Control-Allow-Methods": "POST, OPTIONS",
+  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type, range",
+  "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
 };
 const resposta = (corpo: unknown, status = 200) =>
   new Response(JSON.stringify(corpo), { status, headers: { ...CORS, "Content-Type": "application/json", "Cache-Control": "no-store" } });
@@ -130,18 +131,41 @@ async function liberarNoDrive(adm: Adm, arquivo: string) {
 }
 // arquivo da prévia (cópia com marca d'água, pequena) direto do Drive; o arquivo é "qualquer pessoa com o link"
 const HORAS = ["18:00", "19:00", "20:00", "21:00", "22:00"];
-async function arquivoDoDrive(id: string) {
+async function arquivoDoDrive(id: string, range = "") {
   if (!/^[\w-]{20,}$/.test(id)) return resposta({ error: "Vídeo não encontrado." }, 404);
   for (const u of ["https://drive.usercontent.google.com/download?id=" + id + "&export=download&confirm=t", "https://drive.google.com/uc?export=download&confirm=t&id=" + id]) {
     try {
-      const r = await fetch(u, { redirect: "follow" });
+      const r = await fetch(u, { redirect: "follow", headers: range ? { Range: range } : {} });
       const tipo = r.headers.get("content-type") || "";
-      if (!r.ok || /text\/html/.test(tipo)) { await r.body?.cancel(); continue; }
-      return new Response(r.body, { headers: { ...CORS, "Content-Type": /video|octet/.test(tipo) ? (/video/.test(tipo) ? tipo : "video/mp4") : "video/mp4", "Cache-Control": "private, max-age=3600",
-        ...(r.headers.get("content-length") ? { "Content-Length": r.headers.get("content-length")! } : {}) } });
+      if (!(r.ok || r.status === 206) || /text\/html/.test(tipo)) { await r.body?.cancel(); continue; }
+      const h: Record<string, string> = { ...CORS, "Content-Type": /video/.test(tipo) ? tipo : "video/mp4", "Cache-Control": "private, max-age=3600", "Accept-Ranges": "bytes",
+        "Access-Control-Expose-Headers": "Content-Length, Content-Range, Accept-Ranges" };
+      for (const k of ["content-length", "content-range"]) { const v = r.headers.get(k); if (v) h[k === "content-length" ? "Content-Length" : "Content-Range"] = v; }
+      return new Response(r.body, { status: r.status === 206 ? 206 : 200, headers: h });
     } catch (_) { /* tenta o outro */ }
   }
   return resposta({ error: "O Drive não entregou o vídeo agora." }, 502);
+}
+// v18 (15/12/2026, pedido da Mari: vídeo lento no celular): GET ?acao=video&job&envio&s (ou &marca_id&t na prévia)
+// para o <video> tocar enquanto carrega, com Range (o iPhone pede o vídeo em pedaços).
+async function videoPorGet(req: Request) {
+  const q = new URL(req.url).searchParams, adm = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
+  const job = txt(q.get("job"), 80), envio = Number(q.get("envio")), range = req.headers.get("range") || "";
+  if (q.get("acao") !== "video" || !job || !envio) return resposta({ error: "Pedido inválido." }, 400);
+  let marcaId = "";
+  if (q.get("marca_id")) {
+    const eu = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_ANON_KEY")!, { global: { headers: { Authorization: "Bearer " + txt(q.get("t"), 4000) } } });
+    const { data: dona } = await eu.rpc("e_a_dona");
+    if (dona !== true) return resposta({ error: "Só a Mari vê a prévia." }, 403);
+    marcaId = txt(q.get("marca_id"), 60);
+  } else {
+    const s = txt(q.get("s"), 200);
+    if (!/^[A-Za-z0-9_-]{30,}$/.test(s)) return resposta({ error: SAIU }, 401);
+    const { data: sessao } = await adm.from("portal_sessoes").select("marca_id, expira_em").eq("token_hash", await sha256(s)).maybeSingle();
+    if (!sessao || new Date(sessao.expira_em).getTime() < Date.now()) return resposta({ error: SAIU }, 401);
+    marcaId = sessao.marca_id;
+  }
+  return arquivoDoDrive(await previaDoEnvio(adm, job, envio, marcaId), range);
 }
 async function previaDoEnvio(adm: Adm, jobId: string, envioId: number, marcaId: string) {
   const { data: link } = await adm.from("aprovacao_links").select("job_id").eq("job_id", jobId).eq("portal_marca_id", marcaId).eq("ativo", true).maybeSingle();
@@ -219,6 +243,7 @@ const avisarJa = (adm: Adm, titulo: string, detalhe: string, id: string, quando:
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: CORS });
+  if (req.method === "GET") { try { return await videoPorGet(req); } catch (_) { return resposta({ error: "Não consegui abrir o vídeo." }, 500); } }
   if (req.method !== "POST") return resposta({ error: "Use POST." }, 405);
   try {
     const corpo = await req.json().catch(() => ({}));

@@ -427,9 +427,10 @@ body.branco .pg-horas button.sel{background:var(--c-ace,#a87058);border-color:va
  body{padding-bottom:calc(96px + env(safe-area-inset-bottom))}
  .pv-info b{font-size:13.5px}
  .pv-fundo{padding:0;align-items:flex-end}
- .pv-modal{border-radius:22px 22px 0 0;max-height:94dvh;padding:18px 16px calc(18px + env(safe-area-inset-bottom))}
+ .pv-modal{border-radius:0;height:100dvh;max-height:100dvh;padding:calc(12px + env(safe-area-inset-top)) 16px calc(18px + env(safe-area-inset-bottom));overscroll-behavior:contain}
+ .pv-mplayer{border-radius:14px;overflow:hidden;background:#000}
  .pv-mcorpo{grid-template-columns:1fr}
- .pv-mplayer{max-height:62dvh;width:min(100%,calc(62dvh * 9 / 16));justify-self:center}
+ .pv-mplayer{max-height:72dvh;width:min(100%,calc(72dvh * 9 / 16));justify-self:center}
  .of-pac{grid-template-columns:1fr auto}.of-pac button{grid-column:1/-1}
 }
 /* aba Briefing (06/12/2026): logo, paleta da marca, observação, do's e don'ts e links */
@@ -475,6 +476,6 @@ body.branco .pg-horas button.sel{background:var(--c-ace,#a87058);border-color:va
   <span class="rot">Mari Bonetto · UGC Creator</span>
   <p>Carregando...</p>
 </main>
-<script src="app.js?v=202612150410"></script>
+<script src="app.js?v=202612150440"></script>
 </body>
 </html>
