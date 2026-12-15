@@ -16,10 +16,10 @@
   // O aplicativo só roda dentro do painel (cada página é uma aba). Aberto sozinho, volta para o painel.
   if (window.top === window.self) location.replace("../#dashboard");
 </script>
-<script src="../../js/banco.js?v=202612151700"></script>
-<script src="../../js/dialogos.js?v=202612151700"></script>
-<script src="../../js/metricool-ig.js?v=202612151700"></script>
-<script src="../../js/corretor.js?v=202612151700"></script>
+<script src="../../js/banco.js?v=202612152000"></script>
+<script src="../../js/dialogos.js?v=202612152000"></script>
+<script src="../../js/metricool-ig.js?v=202612152000"></script>
+<script src="../../js/corretor.js?v=202612152000"></script>
 <script>
   // Usa o mesmo banco e o mesmo login do painel (projeto Admin UGC)
   window.APP_CONFIG = { SUPABASE_URL: window.BANCO_URL, SUPABASE_ANON_KEY: window.BANCO_CHAVE };
@@ -7897,24 +7897,30 @@ async function apvGuardarPrevia(job, arquivo, PV, nome, aoProgresso){
   if(!b) throw new Error("Não consegui preparar o vídeo.");
   // 15/12/2026 (pedido da Mari: o vídeo demorava para abrir na marca): o Drive leva de 3 a 10 s para começar a entregar.
   // A cópia agora é leve (uns 9 MB por minuto) e vai para o bucket "videos", com foto de capa; o Drive ficou de reserva.
-  try{ const r = await PV.subir(b, arquivo.name, "aprovacoes/"+job.id); prog(99); return {...r, semSom:!!b.semSom}; }
-  catch(err){ console.warn("cópia no painel", err); if(!comDrive) throw err; }
+  // v20 (pedido da Mari: não sobrecarregar o Supabase): a mesma cópia vai também para o Drive (video.reserva). Com o freio do mês
+  // ligado (2 GB), a marca assiste por ela.
+  let noPainel = null, erroPainel = null, reserva = null;
+  try{ noPainel = await PV.subir(b, arquivo.name, "aprovacoes/"+job.id); prog(82); }
+  catch(err){ console.warn("cópia no painel", err); erroPainel = err; if(!comDrive) throw err; }
   if(comDrive){
     try{
       const pasta = await G.pasta(await clienteDoDrive(job));
-      const up = await G.enviarAlta(b, pasta.id, nome, (p)=>prog(75 + p*0.24));
+      const up = await G.enviarAlta(b, pasta.id, nome, (p)=>prog(82 + p*0.17));
       const l = await G.liberar(up.id);
-      return {previa:{id:up.id, url:l.url}, tamanho:b.size, semSom:!!b.semSom};
-    }catch(err){ console.warn("prévia no Drive", err); }
+      reserva = {id:up.id, url:l.url};
+    }catch(err){ console.warn("cópia no Drive", err); }
   }
+  if(noPainel) return {...noPainel, ...(reserva ? {reserva} : {}), semSom:!!b.semSom};
+  if(reserva) return {previa:reserva, tamanho:b.size, semSom:!!b.semSom};
+  if(erroPainel) console.warn(erroPainel);
   throw new Error("Não consegui guardar a cópia de aprovação. Tente de novo.");
 }
 // o vídeo de uma vez só: o original vai para o Drive e a cópia de aprovação (720p, marca d'água) também, numa pasta do cliente
 // apaga um envio de vídeo: original do Drive vai para a lixeira, cópia de aprovação sai do bucket e a versão some do portal
 async function apvExcluirEnvio(envio){
   let avisoDrive = "";
-  const alta = envio.video && envio.video.alta, previa = envio.video && envio.video.previa;
-  const ids = [alta && alta.id, previa && previa.id].filter(Boolean);
+  const alta = envio.video && envio.video.alta, previa = envio.video && envio.video.previa, reserva = envio.video && envio.video.reserva;
+  const ids = [alta && alta.id, previa && previa.id, reserva && reserva.id].filter(Boolean);
   if(ids.length){
     const G = googleDoPainel();
     try{ if(!G || !(await G.ligado())) throw new Error("a ligação com o Google está desligada."); for(const id of ids) await G.lixeira(id); }
@@ -7954,7 +7960,7 @@ async function apvEnviarVideo(job, arquivo, obs, aoProgresso, titulo, substituir
   const erroDrive = noDrive && noDrive.erro ? noDrive.erro : "";
   if(erroDrive) noDrive = null;
   let novo = await apvGarantirLink(job);
-  const video = {...(guardado.path ? {path:guardado.path} : {}), ...(guardado.capa ? {capa:guardado.capa} : {}), ...(guardado.previa ? {previa:guardado.previa} : {}), nome:arquivo.name, tamanho:guardado.tamanho, marcaDagua:true, ...(noDrive ? {alta:noDrive.alta} : {})};
+  const video = {...(guardado.path ? {path:guardado.path} : {}), ...(guardado.capa ? {capa:guardado.capa} : {}), ...(guardado.previa ? {previa:guardado.previa} : {}), ...(guardado.reserva ? {reserva:guardado.reserva} : {}), nome:arquivo.name, tamanho:guardado.tamanho, marcaDagua:true, ...(noDrive ? {alta:noDrive.alta} : {})};
   const e = await supabaseClient.from("aprovacao_envios").insert({job_id:job.id, tipo:"video", versao, titulo:tit, conteudo:String(obs||"").trim().slice(0,4000), video, enviado_em:agora});
   if(e.error) throw e.error;
   let avisoExcluir = "";
@@ -8304,6 +8310,17 @@ function PaginaMarcaJob({f, setF, parte}){
     </div>
   );
 }
+// quanto de vídeo já saiu do Supabase no mês (freio em 2 GB; ver a tabela uso_videos)
+function UsoDosVideos(){
+  const [u,setU] = useState(null);
+  useEffect(()=>{ (async()=>{
+    const mes = new Date().toLocaleDateString("en-CA", {timeZone:"America/Sao_Paulo"}).slice(0,7)+"-01";
+    const { data, error } = await supabaseClient.from("uso_videos").select("bytes").eq("mes", mes).maybeSingle();
+    if(!error) setU(Number(data ? data.bytes : 0)/1e9);
+  })().catch(()=>null); },[]);
+  if(u===null) return null;
+  return <div className="apv2-pix">{u>=2 ? "Freio ligado: os vídeos abrem pelo Google Drive até virar o mês, para proteger o Supabase." : `Vídeos assistidos no mês: ${u.toFixed(1).replace(".",",")} de 2 GB`} <span className="dica" title="Conta aproximada. Ao chegar em 2 GB, menos da metade do limite grátis, os vídeos passam a abrir pelo Google Drive até virar o mês.">ⓘ</span></div>;
+}
 // Compras dos pacotes (Pix) e a chave Pix, na página Aprovações
 function ComprasPortal({jobs}){
   const [lista,setLista] = useState([]);
@@ -8457,9 +8474,10 @@ function AprovacaoVideoJob({f, setF}){
   }
   async function assistir(e){
     const PV = window.parent.painelVideos;
-    const l = PV && e.video && e.video.path ? await PV.url(e.video.path) : "";
+    const dr = e.video && ((e.video.previa && e.video.previa.id) || (e.video.reserva && e.video.reserva.id) || (e.video.alta && e.video.alta.id));
+    const freado = dr && PV && PV.freio ? await PV.freio() : false;
+    const l = !freado && PV && e.video && e.video.path ? await PV.url(e.video.path) : "";
     if(l){ setTocando(t=>({...t, [e.id]:l})); return; }
-    const dr = e.video && ((e.video.previa && e.video.previa.id) || (e.video.alta && e.video.alta.id));
     if(dr) setTocando(t=>({...t, [e.id]:"drive:"+dr})); else setErro("A cópia deste envio não está mais guardada.");
   }
   // comentário para a marca: dá para escrever ou mudar depois de enviado (aparece como "Recado da Mari")
@@ -8515,7 +8533,7 @@ function AprovacaoVideoJob({f, setF}){
           <div className="apv-hist">{[...x.envios].reverse().map((v,k)=>{ const evs = eventos.filter(z=>z.envio_id===v.id && z.tipo!=="abriu"); const num = x.envios.length-k; return (
             <div key={v.id} style={{display:"block"}}>
               <div style={{display:"flex", gap:8, alignItems:"center", flexWrap:"wrap"}}><time>{apvQuando(v.enviado_em)}</time><span>{x.envios.length>1 ? `Envio ${num}` : "Enviado"}{v.video && v.video.nome ? " · "+v.video.nome : ""}</span><span className={"apv-selo "+(v.situacao==="refacao"?"ajustes":v.situacao)}>{ROT_V[v.situacao]}</span>
-                {!tocando[v.id] && v.video && (v.video.path || v.video.previa) && <button type="button" className="btn btn-ghost btn-sm" onClick={()=>assistir(v)}><Icon name="play_arrow" size={15}/>Assistir</button>}
+                {!tocando[v.id] && v.video && (v.video.path || v.video.previa || v.video.reserva || v.video.alta) && <button type="button" className="btn btn-ghost btn-sm" onClick={()=>assistir(v)}><Icon name="play_arrow" size={15}/>Assistir</button>}
                 {v.video && v.video.alta && <a className="btn btn-ghost btn-sm" href={v.video.alta.url || ("https://drive.google.com/file/d/"+v.video.alta.id+"/view")} target="_blank" rel="noopener"><Icon name="hd" size={15}/>Original no Drive{v.video.alta.liberado ? " · liberado para a marca" : ""}</a>}
                 <button type="button" className="btn btn-ghost btn-sm" disabled={progresso!==null || excluindo!==null} onClick={()=>reenviar(v, x.titulo)}><Icon name="restart_alt" size={15}/>Excluir e reenviar</button>
                 <button type="button" className="btn btn-ghost btn-sm" disabled={progresso!==null || excluindo!==null} onClick={()=>excluir(v, x.titulo)}><Icon name="delete" size={15}/>{excluindo===v.id ? "Excluindo..." : "Excluir"}</button>
@@ -8819,6 +8837,7 @@ function PaginaAprovacoes({state, updateState, so}){
         </div>
       </div>}
       {aba==="acessos" && <AcessosMarcas jobs={state.jobs||[]} onJob={persistJob} logos={state.logosMarcas||{}} onLogo={(marca, novo)=>updateState(st=>{ const k = chaveMarca(marca), b = chaveMarca(marcaBase(marca)), l = {...(st.logosMarcas||{})}; const v = {...(l[k]||l[b]||{}), ...novo, tentadoEm:Date.now(), v:3}; l[k] = v; if(b!==k) l[b] = v; return {...st, logosMarcas:l}; })}/>}
+      {aba==="fila" && <UsoDosVideos/>}
       {aba==="fila" && <ComprasPortal jobs={state.jobs||[]}/>}
       {aba==="fila" && <CentralAprovacoes jobs={state.jobs||[]} onAbrir={(j)=>setEditing(j)} onSalvar={persistJob}/>}
       {editing && <JobModal state={state} updateState={updateState} initial={(state.jobs||[]).find(j=>j.id===editing.id) || editing} onClose={()=>setEditing(null)} onSave={(job)=>{ persistJob(job); setEditing(null); }} onAutosave={persistJob}/>}
