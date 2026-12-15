@@ -149,6 +149,9 @@
       if (!mapa[k]){ mapa[k] = { chave: k, envios: [] }; lista.push(mapa[k]); }
       mapa[k].envios.push(e);
     });
+    // dez/2026: "Vídeo 01" vem antes de "Vídeo 2" mesmo se foi reenviado depois (excluir e reenviar muda a ordem de envio)
+    var numV = function(x){ var e = x.envios.filter(function(e){ return e.atual; })[0] || x.envios[x.envios.length - 1]; var m = /v[ií]deo\s*0*(\d+)/i.exec(e.titulo || ""); return m ? +m[1] : 999; };
+    lista = lista.map(function(x, i){ return [x, i]; }).sort(function(a, b){ return (numV(a[0]) - numV(b[0])) || (a[1] - b[1]); }).map(function(x){ return x[0]; });
     lista.forEach(function(x, i){
       x.n = i + 1; x.atual = x.envios.filter(function(e){ return e.atual; })[0] || x.envios[x.envios.length - 1];
       x.titulo = x.atual.titulo || ("Vídeo " + x.n);
