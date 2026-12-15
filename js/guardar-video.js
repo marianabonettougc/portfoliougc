@@ -166,9 +166,20 @@
         }, 1000);
       });
       vivo = false;
-      try { x.drawImage(v, 0, 0, W, H); if (marca) marcaDagua(x, W, H, marca); } catch (e) { /* segue */ }
-      rec.stop();
-      await comLimite(parou, 10000, "A gravação da cópia não terminou. Envie de novo.");
+      // dez/2026 (iPhone ficava em "A gravação da cópia não terminou"): o Safari só fecha o arquivo quando o canvas
+      // manda mais um quadro depois do stop. Então continua redesenhando o último quadro até o stop chegar e,
+      // se mesmo assim não chegar em 12 s, usa os pedaços que já foram gravados (vem um a cada segundo).
+      const ultimoQuadro = () => { try { x.drawImage(v, 0, 0, W, H); if (marca) marcaDagua(x, W, H, marca); } catch (e) { /* segue */ } };
+      ultimoQuadro();
+      const manter = setInterval(ultimoQuadro, 33);
+      try { rec.requestData(); } catch (e) { /* segue */ }
+      try { rec.stop(); } catch (e) { /* já parou */ }
+      try { await comLimite(parou, 12000, "fim"); }
+      catch (e) {
+        try { rec.requestData(); } catch (e2) { /* segue */ }
+        await new Promise((ok) => setTimeout(ok, 1500));
+        if (!partes.length) { clearInterval(manter); throw new Error("A gravação da cópia não terminou. Envie de novo deixando esta tela aberta, ou envie pelo computador."); }
+      } finally { clearInterval(manter); }
       stream.getTracks().forEach((t) => t.stop());
       const blob = new Blob(partes, { type: tipo.split(";")[0] });
       if (!blob.size) throw new Error("A cópia saiu vazia. Envie de novo deixando esta tela aberta.");
