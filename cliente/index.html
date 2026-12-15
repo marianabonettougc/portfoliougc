@@ -7,6 +7,8 @@
 <meta name="referrer" content="no-referrer">
 <meta name="theme-color" content="#f6efe6">
 <title>Área do cliente · Mari Bonetto</title>
+<link rel="preconnect" href="https://gewkdiaeyfrxrichkdad.supabase.co" crossorigin>
+<link rel="preload" href="app.js?v=202612151700" as="script">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=Poppins:wght@400;500;600&display=swap" rel="stylesheet">
@@ -472,6 +474,10 @@ body.branco .pg-horas button.sel{background:var(--c-ace,#a87058);border-color:va
 .pz-prox.sua{background:var(--c-pri,#6b4a35);color:#fff;border-radius:99px;padding:4px 12px}
 @media(max-width:640px){.pz-passos{grid-template-columns:1fr 1fr}}
 .lg-logo{display:block;max-width:180px;max-height:72px;width:auto;height:auto;object-fit:contain;margin:6px 0 18px}
+/* 15/12/2026: no celular, Aprovar e Pedir ajustes ficam sempre à vista no pé do vídeo */
+@media (max-width:760px){.pv-modal .acoes{display:flex;flex-direction:row;gap:10px;position:sticky;bottom:calc(-18px - env(safe-area-inset-bottom));z-index:3;background:#fffdf9;margin:0 -16px;padding:12px 16px calc(14px + env(safe-area-inset-bottom));box-shadow:0 -8px 20px rgba(43,32,26,.08)}.pv-modal .acoes[hidden]{display:none}.pv-modal .acoes button{flex:1;width:auto;margin:0}.pv-mplayer{max-height:62dvh;width:min(100%,calc(62dvh * 9 / 16))}}
+.travado .volta-painel.fixo{display:none}
+.pv-falhou{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:24px;text-align:center;color:#fff}.pv-semv{padding:20px;color:#fff}
 @media (display-mode: standalone){.volta-painel.fixo{bottom:max(16px,env(safe-area-inset-bottom))}}
 </style>
 </head>
@@ -480,6 +486,6 @@ body.branco .pg-horas button.sel{background:var(--c-ace,#a87058);border-color:va
   <span class="rot">Mari Bonetto · UGC Creator</span>
   <p>Carregando...</p>
 </main>
-<script src="app.js?v=202612151100"></script>
+<script src="app.js?v=202612151700"></script>
 </body>
 </html>
