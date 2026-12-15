@@ -315,9 +315,14 @@
       if (!e || !v) return;
       var caiu = false, noModal = !!box.closest(".pv-mplayer");
       function cair(){ if (caiu || !box.isConnected) return; caiu = true; box.outerHTML = '<iframe class="pv-player" src="' + esc(e.drive) + '" allow="autoplay; fullscreen" allowfullscreen></iframe>'; }
-      v.addEventListener("error", cair);
+      v.addEventListener("error", function(){ if (tentouFn) setTimeout(function(){ if (v.error) cair(); }, 0); });
       ["loadeddata", "canplay", "playing"].forEach(function(ev){ v.addEventListener(ev, function(){ box.classList.add("pronto"); }); });
-      urlVideo(j.id, id).then(function(u){
+      // 1º direto do Drive (sem passar pelo servidor, que acrescentava 2 a 3 s em cada pedaço e fazia o vídeo parar);
+      // se o Drive recusar, passa pela função; se nada tocar, player do Drive
+      var tentouFn = false;
+      v.addEventListener("error", function(){ if (tentouFn || !box.isConnected) return; tentouFn = true; caiu = false;
+        urlVideo(j.id, id).then(function(u){ v.src = u; if (noModal) v.play().catch(function(){}); }).catch(cair); }, true);
+      (e.driveId ? Promise.resolve("https://drive.usercontent.google.com/download?id=" + encodeURIComponent(e.driveId) + "&export=download&confirm=t") : (tentouFn = true, urlVideo(j.id, id))).then(function(u){
         if (!box.isConnected) return;
         v.src = u;
         if (noModal) v.play().catch(function(){ v.muted = true; v.play().catch(function(){}); });
