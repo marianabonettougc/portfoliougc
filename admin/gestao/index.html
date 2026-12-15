@@ -16,10 +16,10 @@
   // O aplicativo só roda dentro do painel (cada página é uma aba). Aberto sozinho, volta para o painel.
   if (window.top === window.self) location.replace("../#dashboard");
 </script>
-<script src="../../js/banco.js?v=202612150730"></script>
-<script src="../../js/dialogos.js?v=202612150730"></script>
-<script src="../../js/metricool-ig.js?v=202612150730"></script>
-<script src="../../js/corretor.js?v=202612150730"></script>
+<script src="../../js/banco.js?v=202612151700"></script>
+<script src="../../js/dialogos.js?v=202612151700"></script>
+<script src="../../js/metricool-ig.js?v=202612151700"></script>
+<script src="../../js/corretor.js?v=202612151700"></script>
 <script>
   // Usa o mesmo banco e o mesmo login do painel (projeto Admin UGC)
   window.APP_CONFIG = { SUPABASE_URL: window.BANCO_URL, SUPABASE_ANON_KEY: window.BANCO_CHAVE };
@@ -7893,18 +7893,21 @@ async function apvGuardarPrevia(job, arquivo, PV, nome, aoProgresso){
   const prog = (p)=>aoProgresso && aoProgresso(Math.max(0, Math.min(99, Math.round(p))));
   const G = googleDoPainel();
   const comDrive = !!(G && await G.ligado().catch(()=>false));
-  const b = await PV.preparar(arquivo, (p)=>prog(comDrive ? p*0.6 : p*0.9), MARCA_DAGUA);
+  const b = await PV.preparar(arquivo, (p)=>prog(p*0.75), MARCA_DAGUA);
   if(!b) throw new Error("Não consegui preparar o vídeo.");
+  // 15/12/2026 (pedido da Mari: o vídeo demorava para abrir na marca): o Drive leva de 3 a 10 s para começar a entregar.
+  // A cópia agora é leve (uns 9 MB por minuto) e vai para o bucket "videos", com foto de capa; o Drive ficou de reserva.
+  try{ const r = await PV.subir(b, arquivo.name, "aprovacoes/"+job.id); prog(99); return {...r, semSom:!!b.semSom}; }
+  catch(err){ console.warn("cópia no painel", err); if(!comDrive) throw err; }
   if(comDrive){
     try{
       const pasta = await G.pasta(await clienteDoDrive(job));
-      const up = await G.enviarAlta(b, pasta.id, nome, (p)=>prog(60 + p*0.38));
+      const up = await G.enviarAlta(b, pasta.id, nome, (p)=>prog(75 + p*0.24));
       const l = await G.liberar(up.id);
       return {previa:{id:up.id, url:l.url}, tamanho:b.size, semSom:!!b.semSom};
     }catch(err){ console.warn("prévia no Drive", err); }
   }
-  const r = await PV.subir(b, arquivo.name, "aprovacoes/"+job.id);
-  return {...r, semSom:!!b.semSom};
+  throw new Error("Não consegui guardar a cópia de aprovação. Tente de novo.");
 }
 // o vídeo de uma vez só: o original vai para o Drive e a cópia de aprovação (720p, marca d'água) também, numa pasta do cliente
 // apaga um envio de vídeo: original do Drive vai para a lixeira, cópia de aprovação sai do bucket e a versão some do portal
@@ -7919,7 +7922,7 @@ async function apvExcluirEnvio(envio){
   }
   const { error } = await supabaseClient.from("aprovacao_envios").delete().eq("id", envio.id);
   if(error) throw error;
-  try{ const PV = window.parent.painelVideos; if(PV && envio.video && envio.video.path) await PV.apagar(envio.video.path); }catch(e){ console.warn(e); }
+  try{ const PV = window.parent.painelVideos; if(PV && envio.video && envio.video.path) await PV.apagar(envio.video.path); if(PV && envio.video && envio.video.capa) await PV.apagar(envio.video.capa); }catch(e){ console.warn(e); }
   return {avisoDrive};
 }
 async function apvEnviarVideo(job, arquivo, obs, aoProgresso, titulo, substituir){
@@ -7951,7 +7954,7 @@ async function apvEnviarVideo(job, arquivo, obs, aoProgresso, titulo, substituir
   const erroDrive = noDrive && noDrive.erro ? noDrive.erro : "";
   if(erroDrive) noDrive = null;
   let novo = await apvGarantirLink(job);
-  const video = {...(guardado.path ? {path:guardado.path} : {}), ...(guardado.previa ? {previa:guardado.previa} : {}), nome:arquivo.name, tamanho:guardado.tamanho, marcaDagua:true, ...(noDrive ? {alta:noDrive.alta} : {})};
+  const video = {...(guardado.path ? {path:guardado.path} : {}), ...(guardado.capa ? {capa:guardado.capa} : {}), ...(guardado.previa ? {previa:guardado.previa} : {}), nome:arquivo.name, tamanho:guardado.tamanho, marcaDagua:true, ...(noDrive ? {alta:noDrive.alta} : {})};
   const e = await supabaseClient.from("aprovacao_envios").insert({job_id:job.id, tipo:"video", versao, titulo:tit, conteudo:String(obs||"").trim().slice(0,4000), video, enviado_em:agora});
   if(e.error) throw e.error;
   let avisoExcluir = "";
@@ -8453,9 +8456,11 @@ function AprovacaoVideoJob({f, setF}){
     setAltaProg(null);
   }
   async function assistir(e){
-    if(e.video && e.video.previa && e.video.previa.id){ setTocando(t=>({...t, [e.id]:"drive:"+e.video.previa.id})); return; }
-    const PV = window.parent.painelVideos; if(!PV || !e.video || !e.video.path) return;
-    const l = await PV.url(e.video.path); if(l) setTocando(t=>({...t, [e.id]:l}));
+    const PV = window.parent.painelVideos;
+    const l = PV && e.video && e.video.path ? await PV.url(e.video.path) : "";
+    if(l){ setTocando(t=>({...t, [e.id]:l})); return; }
+    const dr = e.video && ((e.video.previa && e.video.previa.id) || (e.video.alta && e.video.alta.id));
+    if(dr) setTocando(t=>({...t, [e.id]:"drive:"+dr})); else setErro("A cópia deste envio não está mais guardada.");
   }
   // comentário para a marca: dá para escrever ou mudar depois de enviado (aparece como "Recado da Mari")
   async function salvarComentario(e){
@@ -8522,7 +8527,7 @@ function AprovacaoVideoJob({f, setF}){
               </div>}
               {tocando[v.id] && (String(tocando[v.id]).startsWith("drive:")
                 ? <iframe src={"https://drive.google.com/file/d/"+String(tocando[v.id]).slice(6)+"/preview"} allow="autoplay; fullscreen" allowFullScreen style={{width:"100%", height:360, border:0, borderRadius:10, background:"#000", marginTop:6}}/>
-                : <video src={tocando[v.id]} controls playsInline style={{width:"100%", maxHeight:360, borderRadius:10, background:"#000", marginTop:6}}/>)}
+                : <video src={tocando[v.id]} controls autoPlay playsInline style={{width:"100%", maxHeight:360, borderRadius:10, background:"#000", marginTop:6}}/>)}
               {evs.map(z=><q key={z.id}>{(z.autor||"Marca")+" "+(FR[z.tipo]||z.tipo)+(z.texto?": "+z.texto:"")}</q>)}
             </div>); })}</div>
         </div>); })}</div>}
@@ -8554,7 +8559,7 @@ function AprovacaoVideoJob({f, setF}){
       {progresso!==null && <div style={{fontSize:12.5, color:"var(--graphite-soft)", display:"flex", flexDirection:"column", gap:2}}>
         <span>Cópia de aprovação com a marca d'água "{MARCA_DAGUA}": {progresso.previa||0}%</span>
         {progresso.drive!==null && <span>Original em alta para o seu Drive: {progresso.drive}%</span>}
-        <span>Não feche esta janela. A cópia de aprovação leva o tempo do vídeo para ficar pronta.</span>
+        <span>Não feche esta janela até terminar.</span>
       </div>}
       {altaProg!==null && <div style={{fontSize:12.5, color:"var(--graphite-soft)"}}>Original em alta para o seu Drive: {altaProg}%. Não feche esta janela.</div>}
       {erro && <div className="apv-erro">{erro}</div>}
