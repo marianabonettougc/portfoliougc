@@ -668,7 +668,7 @@
         return '<article class="pv-card">' +
           '<button type="button" class="pv-thumb" data-entrega="' + e.id + '" aria-label="Assistir ' + esc(a.titulo) + '">' + capaHtml(e) +
           '<span class="pv-play">' + IC.play + "</span>" + (!ok && e.marcaDagua ? '<span class="pv-md">com marca d\'água</span>' : "") + "</button>" +
-          '<div class="pv-info"><span class="pg-eyebrow">Vídeo ' + String(a.n).padStart(2, "0") + (a.envios.length > 1 ? " · versão " + a.envios.length : "") + "</span><b>" + esc(a.titulo) + '</b><span class="pill ' + (ok ? "ok" : e.situacao === "enviado" ? "" : "aj") + '">' + ROTULO[e.situacao] + "</span></div>" +
+          '<div class="pv-info">' + (/^\s*v[ií]deo\s*\d/i.test(a.titulo) && a.envios.length < 2 ? "" : '<span class="pg-eyebrow">' + (/^\s*v[ií]deo\s*\d/i.test(a.titulo) ? "" : "Vídeo " + String(a.n).padStart(2, "0") + (a.envios.length > 1 ? " · " : "")) + (a.envios.length > 1 ? "versão " + a.envios.length : "") + "</span>") + "<b>" + esc(a.titulo) + '</b><span class="pill ' + (ok ? "ok" : e.situacao === "enviado" ? "" : "aj") + '">' + ROTULO[e.situacao] + "</span></div>" +
           '<div class="pv-bts"><button type="button" data-entrega="' + e.id + '">' + IC.play + (e.situacao === "enviado" ? "Assistir e aprovar" : "Assistir") + "</button>" +
           (ok && e.alta ? '<a class="pv-baixar" href="' + esc(e.alta.url) + '" target="_blank" rel="noopener">' + IC.baixar + "Baixar</a>" : '<span class="pv-trava" title="Libera depois da aprovação">' + IC.trava + (ok ? "Liberando" : "Baixar") + "</span>") +
           "</div></article>";

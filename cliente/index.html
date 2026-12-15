@@ -190,7 +190,7 @@ body.branco .pg-abas button{min-height:0;border:0;background:none;border-radius:
 body.branco .pg-abas button.on{background:var(--c-pri,#6b4a35);color:#fffdf9}
 body.branco .pg-voltar{min-height:0;border:0;background:none;padding:6px 0;font-size:13px;color:var(--c-ace2,#8a634b)}
 .volta-painel{display:inline-flex;align-items:center;gap:4px;margin:0 0 10px;padding:7px 14px;border:1px solid #e4d5c3;border-radius:99px;background:#fffdf9;color:#6b4a35;font:600 13px Poppins,sans-serif;text-decoration:none;cursor:pointer}
-.volta-painel.fixo{position:fixed;z-index:60;left:max(14px,env(safe-area-inset-left));bottom:max(16px,env(safe-area-inset-bottom));margin:0;box-shadow:0 4px 14px rgba(61,43,32,.14)}
+.volta-painel.fixo{position:fixed;z-index:60;left:max(14px,env(safe-area-inset-left));bottom:calc(84px + env(safe-area-inset-bottom));margin:0;box-shadow:0 4px 14px rgba(61,43,32,.14)}
 .pg-previa{margin:0;align-self:flex-start;font-size:12.5px;background:#f7ebcd;color:#8a6420;border-radius:99px;padding:6px 14px}
 .pg-titulo{display:flex;flex-direction:column;gap:6px;margin-top:6px}
 /* escopo das entregas em destaque (06/12/2026, pedido da Mari: estava pequeno) */
@@ -323,6 +323,7 @@ body.branco .pg-form textarea,body.branco .pg-form input[type=text]{border-color
 .pv-aviso.ok{background:#e6efe3}.pv-aviso.ok svg{color:#4f7a54}
 .pv-grade{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:22px 16px}
 .pv-card{display:flex;flex-direction:column;gap:10px;min-width:0}
+.pv-card .pv-info{flex:1 1 auto}
 body.branco .pv-thumb{position:relative;display:block;width:100%;aspect-ratio:9/16;padding:0;border:0;border-radius:18px;overflow:hidden;background:#2b201a;min-height:0}
 .pv-thumb img,.pv-thumb video{width:100%;height:100%;object-fit:cover;display:block;pointer-events:none;transition:transform .3s}
 .pv-thumb:hover img,.pv-thumb:hover video{transform:scale(1.03)}
@@ -423,6 +424,8 @@ body.branco .pg-horas button.sel{background:var(--c-ace,#a87058);border-color:va
  .rq-col.vazia{display:none}
  .pg-duas,.pg-pode{grid-template-columns:1fr}
  .pv-grade{grid-template-columns:repeat(2,minmax(0,1fr));gap:18px 12px}
+ body{padding-bottom:calc(96px + env(safe-area-inset-bottom))}
+ .pv-info b{font-size:13.5px}
  .pv-fundo{padding:0;align-items:flex-end}
  .pv-modal{border-radius:22px 22px 0 0;max-height:94dvh;padding:18px 16px calc(18px + env(safe-area-inset-bottom))}
  .pv-mcorpo{grid-template-columns:1fr}
@@ -464,6 +467,7 @@ body.branco .pg-horas button.sel{background:var(--c-ace,#a87058);border-color:va
 .pz-prox.sua{background:var(--c-pri,#6b4a35);color:#fff;border-radius:99px;padding:4px 12px}
 @media(max-width:640px){.pz-passos{grid-template-columns:1fr 1fr}}
 .lg-logo{display:block;max-width:180px;max-height:72px;width:auto;height:auto;object-fit:contain;margin:6px 0 18px}
+@media (display-mode: standalone){.volta-painel.fixo{bottom:max(16px,env(safe-area-inset-bottom))}}
 </style>
 </head>
 <body>
@@ -471,6 +475,6 @@ body.branco .pg-horas button.sel{background:var(--c-ace,#a87058);border-color:va
   <span class="rot">Mari Bonetto · UGC Creator</span>
   <p>Carregando...</p>
 </main>
-<script src="app.js?v=202612150350"></script>
+<script src="app.js?v=202612150410"></script>
 </body>
 </html>
