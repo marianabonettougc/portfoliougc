@@ -323,7 +323,11 @@ body.branco .pg-form textarea,body.branco .pg-form input[type=text]{border-color
 .pv-aviso.ok{background:#e6efe3}.pv-aviso.ok svg{color:#4f7a54}
 .pv-grade{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:22px 16px}
 .pv-card{display:flex;flex-direction:column;gap:10px;min-width:0}
-.pv-card .pv-info{flex:1 1 auto}
+.pv-card .pv-info{flex:none}
+.pv-info b{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;min-height:2.7em}
+.pv-info .pg-eyebrow:empty{display:none}
+.pv-crec{background:#fffdf9;border:1px solid #e4d5c3;border-left:3px solid var(--c-pri,#6b4a35);border-radius:14px;padding:10px 12px}
+.pv-crec p{margin:4px 0 0;font-size:13px;line-height:1.5;color:#3d2b20;white-space:pre-line}
 body.branco .pv-thumb{position:relative;display:block;width:100%;aspect-ratio:9/16;padding:0;border:0;border-radius:18px;overflow:hidden;background:#2b201a;min-height:0}
 .pv-thumb img,.pv-thumb video{width:100%;height:100%;object-fit:cover;display:block;pointer-events:none;transition:transform .3s}
 .pv-thumb:hover img,.pv-thumb:hover video{transform:scale(1.03)}
@@ -476,6 +480,6 @@ body.branco .pg-horas button.sel{background:var(--c-ace,#a87058);border-color:va
   <span class="rot">Mari Bonetto · UGC Creator</span>
   <p>Carregando...</p>
 </main>
-<script src="app.js?v=202612150440"></script>
+<script src="app.js?v=202612150510"></script>
 </body>
 </html>
