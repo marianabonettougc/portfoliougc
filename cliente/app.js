@@ -294,7 +294,7 @@
   // player do vídeo: prévia no Google Drive (não usa o Supabase) ou link assinado antigo
   function playerHtml(e, atual){
     // dez/2026: o player do Drive travava; o arquivo vem pela portal-cliente (ação "video") e toca num <video> normal
-    if (e.drive) return '<div class="pv-vbox" data-vid="' + e.id + '"><video class="pv-player" controls playsinline controlslist="nodownload" preload="metadata"' + (e.driveId ? ' poster="https://drive.google.com/thumbnail?id=' + esc(e.driveId) + '&sz=w720"' : "") + '></video><span class="pv-carrega">Carregando o vídeo...</span></div>';
+    if (e.drive) return '<div class="pv-vbox" data-vid="' + e.id + '"><video class="pv-player" crossorigin="anonymous" controls playsinline controlslist="nodownload" preload="metadata"' + (e.driveId ? ' poster="https://drive.google.com/thumbnail?id=' + esc(e.driveId) + '&sz=w720"' : "") + '></video><span class="pv-carrega">Carregando o vídeo...</span></div>';
     if (e.video) return '<video class="pv-player" src="' + esc(e.video) + '" controls playsinline preload="' + (atual ? "metadata" : "none") + '" controlslist="nodownload"></video>';
     if (!atual || e.situacao !== "enviado") return "";
     return '<p class="meta">O vídeo não carregou. Atualize a página.</p>';
@@ -320,6 +320,8 @@
       function cair(){ if (caiu || !box.isConnected) return; caiu = true; box.outerHTML = '<iframe class="pv-player" src="' + esc(e.drive) + '" allow="autoplay; fullscreen" allowfullscreen></iframe>'; }
       v.addEventListener("error", function(){ if (tentouFn) setTimeout(function(){ if (v.error) cair(); }, 0); });
       ["loadeddata", "canplay", "playing"].forEach(function(ev){ v.addEventListener(ev, function(){ box.classList.add("pronto"); }); });
+      // crossorigin="anonymous" é obrigatório: o Drive manda Cross-Origin-Resource-Policy same-site, que bloqueia o vídeo
+      // pedido de outro site sem CORS; com CORS (o Drive responde Access-Control-Allow-Origin *) ele passa.
       // 1º direto do Drive (sem passar pelo servidor, que acrescentava 2 a 3 s em cada pedaço e fazia o vídeo parar);
       // se o Drive recusar, passa pela função; se nada tocar, player do Drive
       var tentouFn = false;
