@@ -23,6 +23,9 @@
 // extra.capaEscolhida/capaPor/capaEm e avisa a Mari).
 // v16 (07/12/2026, pedido da Mari): ação "video" {job, envio} devolve o arquivo da prévia do Drive (o player do Drive travava);
 // a página toca num <video> normal. "data" aceita hora (18h a 22h) e grava extra.horaPostagem.
+// v17 (15/12/2026, pedido da Mari: "tire a senha, deixe só um link seguro para cada cliente"): o código do link
+// (portal_marcas.login) agora termina com 32 letras/números aleatórios. Link assim abre a pasta direto (ação "link"),
+// sem senha. O código antigo e curto fica em login_antigo e continua pedindo a senha (links que já foram mandados).
 // =========================================================
 import { createClient } from "jsr:@supabase/supabase-js@2";
 
@@ -54,11 +57,20 @@ async function confereSenha(senha: string, guardado: string) {
   return dif === 0;
 }
 
-const SAIU = "Sua sessão terminou. Digite a senha de novo.";
+const SAIU = "Sua sessão terminou. Abra de novo o link que a Mari enviou.";
 const ERRO_LOGIN = "Senha não confere. Confira e tente de novo.";
 const FRASE: Record<string, string> = { aprovado: "aprovou", ajustes: "pediu ajustes", refacao: "pediu refação" };
 const DOC_APROVACAO_URL = "https://script.google.com/macros/s/AKfycbwS94UkHT7R-rMzBgx60sRec76oH4VoRj3OTLvrctkAvBv-hZjEBvuBldLppftg26t4CA/exec";
 const DIAS_SESSAO = 30, MAX_FALHAS = 5, MIN_BLOQUEIO = 15;
+// link seguro: o último pedaço do código tem 32 ou mais letras/números aleatórios (impossível de adivinhar)
+const linkSeguro = (login: string) => /-[a-z0-9]{32,}$/.test(login);
+async function acessoPeloCodigo(adm: Adm, login: string, campos: string) {
+  if (!login) return null;
+  const { data: a } = await adm.from("portal_marcas").select(campos).eq("login", login).maybeSingle();
+  if (a) return a;
+  const { data: b } = await adm.from("portal_marcas").select(campos).eq("login_antigo", login).maybeSingle();
+  return b || null;
+}
 
 // deno-lint-ignore no-explicit-any
 type Adm = any;
@@ -247,18 +259,31 @@ Deno.serve(async (req) => {
 
     // ---------- nome da marca do link (para a tela de senha dizer de quem é a área) ----------
     if (acao === "marca") {
-      const login = txt(corpo.m, 80).toLowerCase();
-      const { data: m } = login ? await adm.from("portal_marcas").select("marca, ativo").eq("login", login).maybeSingle() : { data: null };
+      const login = txt(corpo.m, 120).toLowerCase();
+      const m = await acessoPeloCodigo(adm, login, "marca, ativo");
       if (!m || !m.ativo) return resposta({ error: "Este link não está ativo. Fale com a Mari para receber o link certo." }, 404);
       return resposta({ marca: m.marca });
     }
 
+    // ---------- link seguro: abre a pasta da marca sem senha ----------
+    if (acao === "link") {
+      const login = txt(corpo.m, 120).toLowerCase();
+      if (!linkSeguro(login)) return resposta({ senha: true });
+      const { data: m } = await adm.from("portal_marcas").select("id, marca, ativo").eq("login", login).maybeSingle();
+      if (!m || !m.ativo) { await new Promise((r) => setTimeout(r, 600)); return resposta({ error: "Este link não está ativo. Fale com a Mari para receber o link certo." }, 404); }
+      const s = novoToken(), expira = new Date(Date.now() + DIAS_SESSAO * 86400000).toISOString();
+      await adm.from("portal_sessoes").delete().eq("marca_id", m.id).lt("expira_em", new Date().toISOString());
+      await adm.from("portal_sessoes").insert({ token_hash: await sha256(s), marca_id: m.id, expira_em: expira });
+      await adm.from("portal_marcas").update({ ultimo_acesso: new Date().toISOString() }).eq("id", m.id);
+      return resposta({ ok: true, s, marca: m.marca, expira });
+    }
+
     // ---------- entrar (o "login" é o código do link: ?m=<código>) ----------
     if (acao === "entrar") {
-      const login = txt(corpo.login, 80).toLowerCase(), senha = String(corpo.senha ?? "").slice(0, 200);
+      const login = txt(corpo.login, 120).toLowerCase(), senha = String(corpo.senha ?? "").slice(0, 200);
       if (!login) return resposta({ error: "Abra a área pelo link que a Mari enviou." }, 400);
       if (!senha) return resposta({ error: "Escreva sua senha." }, 400);
-      const { data: m } = await adm.from("portal_marcas").select("id, marca, senha_hash, ativo, falhas, bloqueado_ate").eq("login", login).maybeSingle();
+      const m = await acessoPeloCodigo(adm, login, "id, marca, senha_hash, ativo, falhas, bloqueado_ate");
       if (!m || !m.ativo) { await new Promise((r) => setTimeout(r, 600)); return resposta({ error: ERRO_LOGIN }, 401); }
       if (m.bloqueado_ate && new Date(m.bloqueado_ate).getTime() > Date.now())
         return resposta({ error: `Muitas tentativas erradas. Tente de novo em ${MIN_BLOQUEIO} minutos.` }, 429);
