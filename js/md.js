@@ -9,6 +9,7 @@
   const FUNCAO = window.BANCO_URL + "/functions/v1/md-marketplaces";
   const raiz = document.getElementById("raiz");
   const st = { token: null, jwt: null };
+  addEventListener("beforeinstallprompt", (e) => { e.preventDefault(); window.__mdInstalar = e; });
   const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 
   async function api(acao, corpo = {}) {
@@ -21,19 +22,35 @@
     return j;
   }
 
+  // Sem link guardado (ex.: app da Tela de Início do iPhone, que não enxerga o que o Safari guardou):
+  // dá para colar o link ou o código que a assessoria mandou.
   function telaEntrar(msg) {
-    raiz.innerHTML = `<div class="mdc mdc-entrar"><div class="mdc-bloco">
-      <h2 style="font-size:32px">MD · <em>Marketplaces</em></h2>
-      <p style="margin:0;color:var(--mdc-suave)">${esc(msg || "Abra pelo link que a assessoria mandou para você.")}</p>
-      <a class="mdc-btn" href="../login/">Sou a Mari: entrar</a></div></div>`;
+    document.body.className = "mda-body";
+    raiz.innerHTML = `<div class="mda"><div class="mda-entrar">
+      <img src="icones/icone-192.png" alt="">
+      <h1>MD · <em>Marketplaces</em></h1>
+      <p>${esc(msg || "Cole aqui o link que a assessoria mandou para você. Ele fica guardado neste celular.")}</p>
+      <input class="mda-in" data-link placeholder="Cole o link ou o código" autocomplete="off" autocapitalize="off">
+      <button class="mda-btn escuro largo" data-entrar>Entrar</button>
+      <a href="../login/" style="color:var(--s);font-size:13px;text-align:center;margin-top:10px">Sou a Mari: entrar com a senha</a></div></div>`;
+    const campo = raiz.querySelector("[data-link]");
+    const ir = () => {
+      const v = campo.value.trim(); if (!v) return campo.focus();
+      let k = v; try { k = new URL(v).searchParams.get("k") || v; } catch (e) { /* era só o código */ }
+      k = k.replace(/[^a-zA-Z0-9]/g, "");
+      if (k.length < 12) { campo.value = ""; campo.placeholder = "Esse link não parece certo. Cole de novo."; return; }
+      location.href = location.pathname + "?k=" + k;
+    };
+    raiz.querySelector("[data-entrar]").onclick = ir;
+    campo.addEventListener("keydown", (e) => { if (e.key === "Enter") ir(); });
   }
 
   function montarManifesto() {
     const m = {
-      name: "MD · Marketplaces", short_name: "MD Marketplaces",
+      name: "MD · Marketplaces", short_name: "MD", id: "/md/" + (st.token ? "?k=" + st.token.slice(0, 8) : ""),
       start_url: location.origin + "/md/" + (st.token ? "?k=" + st.token : ""), scope: location.origin + "/md/",
       display: "standalone", background_color: "#fbf5e6", theme_color: "#3a271c",
-      icons: [{ src: location.origin + "/admin/icones/icone-192.png", sizes: "192x192", type: "image/png" }, { src: location.origin + "/admin/icones/icone-512.png", sizes: "512x512", type: "image/png" }],
+      icons: [{ src: location.origin + "/md/icones/icone-192.png", sizes: "192x192", type: "image/png", purpose: "any maskable" }, { src: location.origin + "/md/icones/icone-512.png", sizes: "512x512", type: "image/png", purpose: "any maskable" }],
     };
     const l = document.createElement("link"); l.rel = "manifest";
     l.href = "data:application/manifest+json," + encodeURIComponent(JSON.stringify(m));
@@ -42,6 +59,25 @@
 
   // ---------- Avisos no celular ----------
   function b64(s) { const p = "=".repeat((4 - (s.length % 4)) % 4); const r = atob((s + p).replace(/-/g, "+").replace(/_/g, "/")); return Uint8Array.from([...r].map((c) => c.charCodeAt(0))); }
+  const AVISOS = {
+    suporta: "serviceWorker" in navigator && "PushManager" in window && "Notification" in window,
+    permissao: () => ("Notification" in window ? Notification.permission : "nao"),
+    async ativar() {
+      if ((await Notification.requestPermission()) !== "granted") throw new Error("Os avisos não foram permitidos.");
+      const reg = await navigator.serviceWorker.register("/md/sw.js", { scope: "/md/" });
+      await navigator.serviceWorker.ready;
+      const { chave } = await api("push_chave");
+      let sub = await reg.pushManager.getSubscription();
+      if (!sub) sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64(chave) });
+      await api("push_inscrever", { inscricao: sub.toJSON(), aparelho: navigator.userAgent.slice(0, 120) });
+    },
+    async testar() {
+      const reg = await navigator.serviceWorker.getRegistration("/md/");
+      const sub = reg && (await reg.pushManager.getSubscription());
+      if (!sub) throw new Error("Ative os avisos primeiro.");
+      await api("push_teste", { endpoint: sub.endpoint });
+    },
+  };
   function desenharAvisos(el, { toast }) {
     const ios = /iphone|ipad|ipod/i.test(navigator.userAgent);
     const instalado = matchMedia("(display-mode: standalone)").matches || navigator.standalone;
@@ -95,6 +131,17 @@
     montarManifesto();
     if ("serviceWorker" in navigator) navigator.serviceWorker.register("/md/sw.js", { scope: "/md/" }).catch(() => null);
 
+    let papel = null; try { papel = localStorage.getItem("md-papel-" + (st.token || "dona")); } catch (e) { /* */ }
+    if (st.token && papel !== "agencia" && papel !== "dona" && window.MDApp) {
+      document.body.className = "mda-body";
+      const app = window.MDApp.montar(raiz, {
+        api, chave: st.token.slice(0, 12), avisos: AVISOS,
+        naoInfluencer: (d) => { try { localStorage.setItem("md-papel-" + st.token, d.eu?.papel || "agencia"); } catch (e) { /* */ } location.reload(); },
+        sair: (msg) => { try { localStorage.removeItem("md-k"); } catch (e) { /* */ } st.token = null; document.body.className = "mdc-app"; history.replaceState(null, "", location.pathname); telaEntrar(msg); },
+      });
+      app.pronto.then(() => { try { if (app.estado.eu) localStorage.setItem("md-papel-" + st.token, "influencer"); } catch (e) { /* */ } });
+      return;
+    }
     raiz.innerHTML = `<header class="mdc-app-topo"><b>MD · <span>Marketplaces</span></b><small data-quem></small></header><main class="mdc-app-corpo" data-crm></main>`;
     const hash = location.hash.replace("#", "");
     if (hash === "datas") localStorage.setItem("mdc-parte", "campanhas");
@@ -107,6 +154,8 @@
       return;
     }
     const eu = crm.estado.eu;
+    try { localStorage.setItem("md-papel-" + (st.token || "dona"), eu.papel); } catch (e) { /* */ }
+    if (eu.papel === "influencer" && st.token && window.MDApp) { try { localStorage.setItem("md-papel-" + st.token, "influencer"); } catch (e) { /* */ } return location.reload(); }
     raiz.querySelector("[data-quem]").innerHTML = `${esc(eu.papel === "dona" ? "Mari" : eu.nome)}<br>${eu.papel === "influencer" ? "Influencer" : "Assessoria"}`;
     document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") crm.recarregar().catch(() => null); });
   }
