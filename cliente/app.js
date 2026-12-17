@@ -190,6 +190,7 @@
   function etapaIdx(j){
     var st = String(j.etapa || "").toLowerCase();
     if (st.indexOf("finalizado") === 0) return 6;
+    if (st === "aguardando postagem" || st === "aguardando pedido de nf") return 6;
     if (st === "cancelado") return -1;
     if (st in DA_ETAPA) return DA_ETAPA[st];
     // sem etapa gravada: o que já foi enviado diz onde está

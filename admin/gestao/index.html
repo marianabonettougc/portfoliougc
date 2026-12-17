@@ -16,10 +16,10 @@
   // O aplicativo só roda dentro do painel (cada página é uma aba). Aberto sozinho, volta para o painel.
   if (window.top === window.self) location.replace("../#dashboard");
 </script>
-<script src="../../js/banco.js?v=202612170145"></script>
-<script src="../../js/dialogos.js?v=202612170145"></script>
-<script src="../../js/metricool-ig.js?v=202612170145"></script>
-<script src="../../js/corretor.js?v=202612170145"></script>
+<script src="../../js/banco.js?v=202612170330"></script>
+<script src="../../js/dialogos.js?v=202612170330"></script>
+<script src="../../js/metricool-ig.js?v=202612170330"></script>
+<script src="../../js/corretor.js?v=202612170330"></script>
 <script>
   // Usa o mesmo banco e o mesmo login do painel (projeto Admin UGC)
   window.APP_CONFIG = { SUPABASE_URL: window.BANCO_URL, SUPABASE_ANON_KEY: window.BANCO_CHAVE };
@@ -679,15 +679,18 @@
   .db-bombou-tit{ margin:0 0 10px; font-size:14px; font-weight:600; color:var(--db-texto); }
   .db-bombou-tit span{ font-weight:400; color:var(--db-suave); font-size:13px; margin-left:6px; }
   .db-bombou-lista{ display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:12px; }
-  .db-bombou-card{ display:grid; grid-template-columns:96px minmax(0,1fr); gap:12px; padding:10px; border:1px solid var(--db-linha2); border-radius:14px; background:var(--db-papel); min-width:0; }
+  .db-bombou-card{ display:grid; grid-template-columns:72px minmax(0,1fr); gap:10px; padding:9px; border:1px solid var(--db-linha2); border-radius:14px; background:var(--db-papel); min-width:0; }
   .db-bombou-capa{ position:relative; display:block; aspect-ratio:9/16; border-radius:10px; overflow:hidden; background:linear-gradient(150deg,#efe5d8,#d9c4ae); align-self:start; }
   .db-bombou-capa img{ position:absolute; inset:0; width:100%; height:100%; object-fit:cover; }
   .db-bombou-x{ position:absolute; top:6px; left:6px; background:var(--db-cafe); color:#fffdf9; font-size:12px; font-weight:600; padding:2px 8px; border-radius:999px; }
-  .db-bombou-corpo{ display:flex; flex-direction:column; gap:6px; min-width:0; font-size:13px; line-height:1.45; }
+  .db-bombou-corpo{ display:flex; flex-direction:column; gap:4px; min-width:0; font-size:12.5px; line-height:1.4; }
+  /* 17/12/2026 (pedido da Mari): bombou um pouco menor, textos em até 2 linhas */
+  .db-bombou-corpo p{ display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; }
+  .db-bombou-teste{ -webkit-line-clamp:1 !important; }
   .db-bombou-corpo p{ margin:0; }
   .db-bombou-corpo b{ font-weight:600; }
   .db-bombou-meta{ font-size:12px; color:var(--db-suave); }
-  .db-bombou-gancho{ font-size:14px !important; font-weight:500; }
+  .db-bombou-gancho{ font-size:13px !important; font-weight:500; }
   .db-bombou-espera{ color:var(--db-suave); font-style:italic; }
   .db-bombou-corpo .db-insp-rodape{ margin-top:auto; padding-top:4px; }
   .db-btn-mini-escuro{ background:var(--db-escuro); border-color:var(--db-escuro); color:#fffdf9 !important; }
@@ -1436,6 +1439,32 @@
   .dz-cc-prazo b{font-weight:600;color:var(--db-texto)}
   .dz-cc-prazo.atr,.dz-cc-prazo.atr b{color:var(--db-vermelho)}.dz-cc-prazo.hj,.dz-cc-prazo.hj b{color:#a87058}
   @media (max-width:700px){ .dz-cg{grid-template-columns:minmax(0,1fr)} }
+  /* campanhas: 4 fases + faixa "Depois da aprovação" (17/12/2026) */
+  .dz-fases{display:grid;grid-template-columns:repeat(4,1fr);gap:4px}
+  .dz-fases span{display:flex;flex-direction:column;gap:4px;min-width:0}
+  .dz-fases i{height:4px;border-radius:9px;background:var(--db-bege)}
+  .dz-fases span.ok i{background:#8a634b}.dz-fases span.on i{background:#c9a24f}
+  .dz-fases small{font-size:10.5px;color:var(--db-suave);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .dz-fases span.on small{color:var(--db-texto);font-weight:600}
+  .dz-cc-linha{display:flex;align-items:center;justify-content:space-between;gap:8px;min-width:0}
+  .dz-cc-etapa em{font-style:normal;margin-left:2px;color:var(--db-suave)}
+  .dz-cc-qtd{font-size:11.5px;color:var(--db-suave);white-space:nowrap;font-variant-numeric:tabular-nums}
+  .dz-pos{margin-top:16px;padding-top:14px;border-top:1px solid var(--db-linha)}
+  .dz-pos h3{margin:0 0 10px;font:600 11px Poppins,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:var(--db-suave)}
+  .dz-pos-cols{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+  .dz-pos-col{display:flex;flex-direction:column;gap:6px;min-width:0;padding:10px;border:1px solid var(--db-linha);border-radius:12px;background:var(--db-papel)}
+  .dz-pos-tit{display:flex;align-items:center;gap:6px;font-size:12.5px;font-weight:500;color:var(--db-texto)}
+  .dz-pos-tit i{width:7px;height:7px;border-radius:50%;background:#7a9a6e}.p-nf .dz-pos-tit i{background:#b98a5e}.p-pag .dz-pos-tit i{background:#c9a24f}
+  .dz-pos-tit b{margin-left:auto;font-weight:600;color:var(--db-suave)}
+  .dz-pos-item{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 8px;border-radius:9px;cursor:pointer;min-width:0}
+  .dz-pos-item:hover{background:var(--db-bege2)}
+  .dz-pos-item>span{display:flex;flex-direction:column;min-width:0}
+  .dz-pos-item b,.dz-pos-item small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .dz-pos-item b{font-size:13px;font-weight:500;color:var(--db-texto)}.dz-pos-item small{font-size:11.5px;color:var(--db-suave)}.dz-pos-item small.atr{color:var(--db-vermelho)}
+  .dz-pos-av{flex:none;border:1px solid var(--db-linha);background:transparent;border-radius:999px;padding:3px 9px;font:500 11px Poppins,sans-serif;color:var(--db-texto);cursor:pointer}
+  .dz-pos-av:hover{border-color:var(--db-linha2);background:var(--db-papel)}
+  .dz-pos-vazio{margin:0;font-size:12px;color:var(--db-suave);font-style:italic}
+  @media (max-width:900px){ .dz-pos-cols{grid-template-columns:minmax(0,1fr)} }
   .dz-bib{font-size:inherit;padding:0;vertical-align:baseline}
   .dz-igfim{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px;margin:0 0 14px;align-items:stretch}
   .dz-igfim.sem-ig{grid-template-columns:minmax(0,1fr)}
@@ -2407,18 +2436,42 @@ function Toggle({on, onClick}){
 // Nov/2026: ações finalizadas são separadas entre aguardando pagamento e arquivadas.
 const FIN_AGUARDANDO = "Finalizado · Aguardando pagamento";
 const FIN_PAGO = "Finalizado · Pago";
+// (17/12/2026, pedido da Mari) depois da aprovação da marca:
+// Publi: Aguardando postagem (sempre com a data do post) > Aguardando pedido de NF > Finalizado · Aguardando pagamento
+// UGC: Aguardando pedido de NF ou direto Finalizado · Aguardando pagamento
+const ST_AG_POST = "Aguardando postagem";
+const ST_AG_NF = "Aguardando pedido de NF";
+const ehPosAprovacao = (st) => st===ST_AG_POST || st===ST_AG_NF;
+// data do post de uma Publi (a mais próxima ainda não passada; senão a última)
+function dataPostDoJob(j){
+  const e = (j && j.entregaveis) || {};
+  const ds = [...new Set([...(e.videos||[]), ...(e.stories||[]), ...(e.fotos||[])].map(i=>i.prazoPostagem).filter(Boolean))].sort();
+  if(!ds.length && j && j.prazosEscopo && j.prazosEscopo.prazoPostagem) ds.push(j.prazosEscopo.prazoPostagem);
+  const hoje = new Date().toISOString().slice(0,10);
+  return ds.find(d=>d>=hoje) || ds[ds.length-1] || "";
+}
+function comDataPost(j, iso){
+  const e = j.entregaveis || {}, m = (l)=>(l||[]).map(i=>({...i, prazoPostagem: i.prazoPostagem || iso}));
+  return {...j, prazosEscopo:{...(j.prazosEscopo||{}), prazoPostagem: (j.prazosEscopo||{}).prazoPostagem || iso}, entregaveis:{...e, videos:m(e.videos), stories:m(e.stories)}};
+}
+// escolheu um status: "Aguardando postagem" sem data do post pede a data (null = cancelou)
+async function garantirDataPost(j, st){
+  if(st!==ST_AG_POST || dataPostDoJob(j)) return j;
+  const iso = await painelDialogo.data(`Qual a data do post de ${j.marca||"este job"}?\nNa Publi, "Aguardando postagem" sempre tem a data.`, "");
+  return iso ? comDataPost(j, iso) : null;
+}
 // (dez/2026, pedido da Mari) status em que o conteúdo já foi entregue: nenhum prazo aparece como atrasado
 // (vale para os status criados por ela, ex. "Aguardando pedido de NF")
 // (dez/2026, pedido da Mari) nota fiscal anexada/emitida: o job passa sozinho para "Finalizado · Aguardando pagamento"
 // (só quando o conteúdo já foi entregue ou o status fala de NF; job ainda em produção não muda)
 function statusPelaNota(j){
   if(!j || !nfEmitida(j) || jobPago(j)) return j;
-  if(j.status===FIN_AGUARDANDO || j.status===FIN_PAGO || jobCaiu(j.status)) return j;
+  if(j.status===FIN_AGUARDANDO || j.status===FIN_PAGO || j.status===ST_AG_POST || jobCaiu(j.status)) return j;
   if(!statusSemAtraso(j.status)) return j;
   return {...j, status: FIN_AGUARDANDO};
 }
-function statusSemAtraso(st){ const s = String(st||""); return s===FIN_AGUARDANDO || s===FIN_PAGO || jobCaiu(s) || s==="Conteúdo Entregue" || /\b(nf|nota|pagamento|pago|entreg|finaliz|publicad|postad)/i.test(s); }
-const JOB_STATUS = ["Aguardando Briefing","Aguardando Produto","Roteirização","Aprovação de Roteiro","Gravação","Edição","Conteúdo Entregue","Aprovação do Conteúdo","Refação",FIN_AGUARDANDO,FIN_PAGO,"Cancelado"];
+function statusSemAtraso(st){ const s = String(st||""); return s===FIN_AGUARDANDO || s===FIN_PAGO || jobCaiu(s) || s==="Conteúdo Entregue" || /\b(nf|nota|pagamento|pago|entreg|finaliz|publicad|postad|postagem)/i.test(s); }
+const JOB_STATUS = ["Aguardando Briefing","Aguardando Produto","Roteirização","Aprovação de Roteiro","Gravação","Edição","Conteúdo Entregue","Aprovação do Conteúdo","Refação",ST_AG_POST,ST_AG_NF,FIN_AGUARDANDO,FIN_PAGO,"Cancelado"];
 const statusDoJobLista = (state, atual) => { const l = [...JOB_STATUS, ...((state && state.statusJobExtras)||[])]; return atual && !l.includes(atual) ? [atual, ...l] : l; };;
 const JOB_FINISHED = ["Finalizado",FIN_AGUARDANDO,FIN_PAGO,"Cancelado"];
 const ehFinalizado = (st) => st==="Finalizado" || st===FIN_AGUARDANDO || st===FIN_PAGO;
@@ -2448,13 +2501,13 @@ const jobStatusTone = (s) => ({
   "Lead":"gray","Em Negociação":"yellow","Fechado":"blue","Aguardando Aprovação":"wine","Aguardando Produto":"yellow",
   "Aprovado":"blue","Planejado":"yellow","Em Produção":"blue","Gravação":"blue","Edição":"wine","Gravado":"wine","Conteúdo Entregue":"green",
   "Finalizado":"green","Cancelado":"gray",[FIN_AGUARDANDO]:"yellow",[FIN_PAGO]:"green",
-  "Aguardando Briefing":"yellow","Roteirização":"yellow","Aprovação de Roteiro":"wine","Aprovação do Conteúdo":"wine","Refação":"yellow"
+  "Aguardando Briefing":"yellow","Roteirização":"yellow","Aprovação de Roteiro":"wine","Aprovação do Conteúdo":"wine","Refação":"yellow",[ST_AG_POST]:"blue",[ST_AG_NF]:"yellow"
 }[s] || "gray");
 const KANBAN_COLORS = {
   "Lead":"#8a634b","Em Negociação":"#c9a24a","Fechado":"#a87058","Aguardando Aprovação":"#c98f7a","Aguardando Produto":"#c98f7a",
   "Aprovado":"#4f7a54","Planejado":"#c9a24a","Em Produção":"#6b4a35","Gravação":"#6b4a35","Edição":"#8a634b","Gravado":"#8a634b","Conteúdo Entregue":"#7a9a6e",
   "Finalizado":"#4f7a54","Cancelado":"#b9a99a",[FIN_AGUARDANDO]:"#c9a24a",[FIN_PAGO]:"#4f7a54",
-  "Aguardando Briefing":"#c9a24a","Roteirização":"#b98a5e","Aprovação de Roteiro":"#a87058","Aprovação do Conteúdo":"#9c7a8a","Refação":"#c5533f"
+  "Aguardando Briefing":"#c9a24a","Roteirização":"#b98a5e","Aprovação de Roteiro":"#a87058","Aprovação do Conteúdo":"#9c7a8a","Refação":"#c5533f",[ST_AG_POST]:"#7a9a6e",[ST_AG_NF]:"#b98a5e"
 };
 const PAYMENT_METHODS = ["PIX","Transferência","Boleto","Cartão","PayPal","Outro"];
 const MOEDAS = [{code:"BRL",symbol:"R$"},{code:"USD",symbol:"US$"},{code:"EUR",symbol:"€"}];
@@ -2875,7 +2928,7 @@ const ETAPAS_JOB = ROTEIRO_STATUS_OPTIONS;
 // nomes curtos para as bolinhas do Dashboard (o nome inteiro aparece ao passar o mouse)
 const etapaCurta = (e) => String(e).replace(/^Aguardando /i, "Ag. ").replace(/^Aprovação d[eo] /i, "Aprov. ");
 // etapa do job na "Minha prioridade" (ordem de prioridade em etapaDoJob); as bolinhas são clicáveis (jobNaEtapa)
-const ETAPA_JOB_DO_STATUS = {"Aguardando Briefing":0, "Aguardando Produto":1, "Roteirização":EI.rot, "Aprovação de Roteiro":EI.aprRot, "Em Produção":EI.grav, "Gravação":EI.grav, "Gravado":EI.edi, "Edição":EI.edi, "Conteúdo Entregue":EI.ent, "Aguardando Aprovação":EI.aprCont, "Aprovação do Conteúdo":EI.aprCont, "Refação":EI.ref, "Finalizado":EI.fim, [FIN_AGUARDANDO]:EI.fim, [FIN_PAGO]:EI.fim};
+const ETAPA_JOB_DO_STATUS = {"Aguardando Briefing":0, "Aguardando Produto":1, "Roteirização":EI.rot, "Aprovação de Roteiro":EI.aprRot, "Em Produção":EI.grav, "Gravação":EI.grav, "Gravado":EI.edi, "Edição":EI.edi, "Conteúdo Entregue":EI.ent, "Aguardando Aprovação":EI.aprCont, "Aprovação do Conteúdo":EI.aprCont, "Refação":EI.ref, "Finalizado":EI.fim, [FIN_AGUARDANDO]:EI.fim, [FIN_PAGO]:EI.fim, [ST_AG_POST]:EI.fim, [ST_AG_NF]:EI.fim};
 const ETAPA_JOB_DO_QUADRO = {"Ideias":EI.rot, "Roteirização":EI.rot, "Revisão":EI.rot, "Em Aprovação":EI.aprRot, "Gravação":EI.grav, "Edição":EI.edi, "Pronto para postar":EI.aprCont, "Pronto p/ Postar":EI.aprCont, "Finalizado":EI.fim};
 const etapaDoJob = (job, roteiros) => Math.max(ETAPA_JOB_DO_STATUS[job && job.status] ?? 0, etapaDoAndamento(job, roteiros));
 // o status do job (Em Produção, Conteúdo Entregue...) é o mínimo; o andamento dos conteúdos pode estar mais adiantado
@@ -4296,13 +4349,42 @@ function Dashboard({ocultar, alternarOcultar, abrirAba, mudar, state, updateStat
   const progressoJob = (j) => { const its = itensDoJob(j); const total = its.reduce((a,[i])=>a+qtdItem(i),0);
     const feitos = its.filter(([i,t])=>i.concluido || ["Finalizado","Conteúdo entregue","Entregue"].includes(statusDoItem(i,t))).reduce((a,[i])=>a+qtdItem(i),0);
     return {total, feitos, pct: total ? Math.round(feitos/total*100) : 0}; };
-  const campanhas = [...ativos].sort((a,b)=>(a.prazoEntrega||"9999").localeCompare(b.prazoEntrega||"9999"));
+  // nome da campanha em duas partes: marca em negrito e o resto embaixo ("DOVE • Sérum..." -> DOVE / Sérum...)
+  const nomeCurto = (m) => { const ps = String(m||"").split(/\s*[•·|]\s*|\s+[-–]\s+/).map(x=>x.trim()).filter(Boolean); return [ps[0]||String(m||"").trim(), ps.slice(1).join(" · ")]; };
+  // só o que está em produção (antes da aprovação da marca); o que já foi aprovado fica na faixa "Depois da aprovação"
+  const campanhas = ativos.filter(j=>!ehPosAprovacao(j.status));
+  const posAprov = {post: ativos.filter(j=>j.status===ST_AG_POST).sort((a,b)=>(dataPostDoJob(a)||"9999").localeCompare(dataPostDoJob(b)||"9999")),
+    nf: ativos.filter(j=>j.status===ST_AG_NF), pag: jobs.filter(j=>j.status===FIN_AGUARDANDO)};
   const classeEtapa = (i) => i>=EI.fim ? "ok" : i===EI.ref ? "edi" : i===EI.aprCont || i===EI.aprRot ? "apr" : i>=EI.grav ? "grav" : i===EI.rot ? "rot" : "plan";
   const nomeEtapa = (i) => ({0:"Briefing",1:"Produto",[EI.rot]:"Roteiro",[EI.aprRot]:"Aprovação do roteiro",[EI.grav]:"Gravação",[EI.edi]:"Edição",[EI.ent]:"Entregue",[EI.aprCont]:"Aprovação",[EI.ref]:"Refação",[EI.fim]:"Finalizado"})[i] || ETAPAS_JOB[i];
+  // (17/12/2026, pedido da Mari) produção em 4 fases: Roteiro | Gravação | Edição | Aprovação da marca;
+  // depois da aprovação: Publi > Aguardando postagem (com data) > Aguardando pedido de NF > Finalizado · Aguardando pagamento;
+  // UGC > Aguardando pedido de NF ou direto Finalizado · Aguardando pagamento
+  const FASES = ["Roteiro","Gravação","Edição","Aprovação da marca"];
+  const faseDe = (at) => at<=EI.aprRot ? 0 : at===EI.grav ? 1 : (at===EI.edi || at===EI.ref) ? 2 : 3;
+  const proxEtapaProd = (j, at) => at<EI.rot ? EI.rot : at===EI.rot ? (jobSemAprovRoteiro(j) ? EI.grav : EI.aprRot) : at===EI.aprRot ? EI.grav : at===EI.grav ? EI.edi : EI.aprCont;
+  const nomeProx = (j, at) => (at===EI.aprCont || at===EI.ent) ? (j.categoria==="Publi" ? "Aguardando postagem" : "Aprovado") : nomeEtapa(proxEtapaProd(j, at));
+  async function jobAposAprovacao(j){
+    const base = jobNaEtapa(j, EI.fim);
+    if(j.categoria==="Publi"){ const c = await garantirDataPost(base, ST_AG_POST); return c ? {...c, status:ST_AG_POST} : null; }
+    const op = await painelDialogo.escolher(`${nomeCurto(j.marca)[0]} aprovou! Para onde vai o job?`, [ST_AG_NF, FIN_AGUARDANDO]);
+    if(!op) return null;
+    return pagamentoPeloStatus({...base, status: op===ST_AG_NF ? ST_AG_NF : finalDoJob(j)});
+  }
   async function avancarJob(j){
     const at = etapaDoJob(j, state.roteiros);
-    if(at>=ETAPAS_JOB.length-1) return;
-    const prox = (at+1===EI.aprRot && jobSemAprovRoteiro(j)) ? EI.grav : at+1;
+    if(ehPosAprovacao(j.status) || ehFinalizado(j.status)){
+      if(!ehPosAprovacao(j.status)) return;
+      const novo = j.status===ST_AG_POST ? ST_AG_NF : finalDoJob(j);
+      mudar(s=>({...s, jobs:(s.jobs||[]).map(x=>x.id===j.id ? {...x, status:novo} : x)}));
+      return;
+    }
+    if(at===EI.aprCont || at===EI.ent){
+      const n = await jobAposAprovacao(j); if(!n) return;
+      mudar(s=>({...s, jobs:(s.jobs||[]).map(x=>x.id===j.id ? n : x)}));
+      return;
+    }
+    const prox = proxEtapaProd(j, at);
     mudar(s=>({...s, jobs:(s.jobs||[]).map(x=>x.id===j.id ? jobNaEtapa(x, prox) : x)}));
   }
   // esperando a marca aprovar: roteiro ou conteúdo enviado
@@ -4585,7 +4667,7 @@ function Dashboard({ocultar, alternarOcultar, abrirAba, mudar, state, updateStat
           <h1>{saudacaoSP}, <em>{primeiroNome}!</em></h1>
           <p>{pendentesN ? <>Você tem <b>{plural(pendentesN,"tarefa pendente","tarefas pendentes")}</b>{tarefasAtrasadas.length ? <> ({tarefasAtrasadas.length} atrasada{tarefasAtrasadas.length===1?"":"s"})</> : null}</> : <>Nenhuma tarefa pendente para hoje</>}
             {", "}<b>{entregasProx7 ? plural(entregasProx7,"entrega","entregas")+" nos próximos 7 dias" : "nenhuma entrega nos próximos 7 dias"}</b>
-            {" e "}<b>{plural(ativos.length,"campanha em andamento","campanhas em andamento")}</b>.</p>
+            {" e "}<b>{plural(campanhas.length,"campanha em produção","campanhas em produção")}</b>.</p>
         </div>
         <span className="dn-data">{dataExtenso}</span>
       </div>
@@ -4602,8 +4684,8 @@ function Dashboard({ocultar, alternarOcultar, abrirAba, mudar, state, updateStat
             <em className={vencidosLista.length?"ruim":""}>{!pendentesLista.length ? "nada pendente" : vencidosLista.length ? `${dnMoeda(vencidoValor)} vencido` : plural(pendentesLista.length,"lançamento a vencer","lançamentos a vencer")}</em></span></button>
         <button className="dn-card" onClick={()=>go("jobs")} title="Abrir UGC's & Publis">
           <span className="dn-ico k-3"><DbIcone tipo="maleta" tam={19}/></span>
-          <span className="dn-card-txt"><small>Em produção</small><b>{plural(ativos.length,"job","jobs")}</b>
-            <em className={entregasVencidas?"ruim":""}>{!ativos.length ? "nenhum job ativo" : entregasVencidas ? plural(entregasVencidas,"prazo vencido","prazos vencidos") : plural(entregasProx7,"entrega","entregas")+" em 7 dias"}</em></span></button>
+          <span className="dn-card-txt"><small>Em produção</small><b>{plural(campanhas.length,"job","jobs")}</b>
+            <em className={entregasVencidas?"ruim":""}>{!campanhas.length ? "nenhum job ativo" : entregasVencidas ? plural(entregasVencidas,"prazo vencido","prazos vencidos") : plural(entregasProx7,"entrega","entregas")+" em 7 dias"}</em></span></button>
         <button className="dn-card" onClick={()=>abrirAba ? abrirAba("portfolio") : null} title={"Abrir as métricas do portfólio"+(vis.tempo && vis.tempo.siteMedio!=null ? ` · ${fmtDuracao(vis.tempo.siteMedio)} por visita no site` : "")}>
           <span className="dn-ico k-4"><DbIcone tipo="grafico" tam={19}/></span>
           <span className="dn-card-txt"><small>Visitas no site · {visPer} dias</small>
@@ -4715,21 +4797,44 @@ function Dashboard({ocultar, alternarOcultar, abrirAba, mudar, state, updateStat
 
       {/* 5. campanhas em andamento */}
       <section className={"db-bloco dn-campanhas dz-camp"+(fechadoB("campanhas")?" fechado":"")}>
-        <div className="dn-bt"><div><h2>Campanhas em <em>andamento</em></h2><small className="dz-sub">{plural(campanhas.length,"campanha ativa","campanhas ativas")}{campanhas.length>4 ? " · as 4 com prazo mais perto" : ""}</small></div><span className="dn-bt-dir"><button className="db-link" onClick={()=>go("jobs")}>Ver todas<DbIcone tipo="seta" tam={15}/></button>{minB("campanhas")}</span></div>
-        {campanhas.length ? <div className="dz-cg">
-          {[...campanhas].sort((a,b)=>((prazosDoJob(a)[0]||[a.prazoEntrega||"9999"])[0]||"9999").localeCompare((prazosDoJob(b)[0]||[b.prazoEntrega||"9999"])[0]||"9999")).slice(0,4).map(j=>{ const p = progressoJob(j), at = etapaDoJob(j, state.roteiros), prox = prazosDoJob(j)[0], marca = comAMarca(at);
+        <div className="dn-bt"><div><h2>Campanhas em <em>andamento</em></h2><small className="dz-sub">{plural(campanhas.length,"em produção","em produção")}{campanhas.length>4 ? " · as 4 mais urgentes" : ""}</small></div><span className="dn-bt-dir"><button className="db-link" onClick={()=>go("jobs")}>Ver todas<DbIcone tipo="seta" tam={15}/></button>{minB("campanhas")}</span></div>
+        {(()=>{ const info = (j) => { const at = etapaDoJob(j, state.roteiros), prox = prazosDoJob(j)[0], marca = comAMarca(at);
+            const atraso = !!(prox && !marca && diasAte(prox[0])<0); return {at, prox, marca, atraso, hoje: !!(prox && !marca && diasAte(prox[0])===0)}; };
+          // atrasados primeiro, depois pelo prazo mais perto; com a marca e sem prazo no fim
+          const chave = (j) => { const i = info(j); return (i.atraso?"0":i.prox && !i.marca?"1":"2")+((i.prox&&i.prox[0])||"9999"); };
+          const lista = campanhas.map(j=>[chave(j), j]).sort((a,b)=>a[0].localeCompare(b[0])).map(x=>x[1]);
+          return lista.length ? <div className="dz-cg">
+          {lista.slice(0,4).map(j=>{ const p = progressoJob(j), {at, prox, marca, atraso, hoje} = info(j), fase = faseDe(at), [nome, resto] = nomeCurto(j.marca);
             const abrir = ()=>abrirJob(j.id);
-            const atraso = prox && !marca && diasAte(prox[0])<0, hoje = prox && !marca && diasAte(prox[0])===0;
             return <div className={"dz-cc"+(atraso?" atr":"")} key={j.id} role="button" tabIndex={0} onClick={abrir} onKeyDown={e=>{ if(e.key==="Enter") abrir(); }}>
               <div className="dz-cc-topo"><DbLogo marca={j.marca} logos={logos} onTrocar={novo=>trocarLogo(j.marca, novo)}/>
-                <span className="dz-cc-nome"><b>{j.marca}</b><small>{descricaoJob(j)}</small></span></div>
-              <button className={"dz-cc-etapa e-"+classeEtapa(at)} title={at>=ETAPAS_JOB.length-1 ? ETAPAS_JOB[at] : `${ETAPAS_JOB[at]} · toque para passar para "${ETAPAS_JOB[at+1]}"`} onClick={e=>{ e.stopPropagation(); avancarJob(j); }}><i/>{nomeEtapa(at)}</button>
-              <div className="dz-cc-prog">{p.total ? <><i><b style={{width:Math.max(2,p.pct)+"%"}}/></i><small>{p.feitos}/{p.total}</small></> : <small className="dz-cc-sem">sem entregáveis</small>}</div>
+                <span className="dz-cc-nome"><b title={j.marca}>{nome}</b><small title={resto}>{[resto, j.categoria].filter(Boolean).join(" · ")}</small></span></div>
+              <div className="dz-fases" aria-label={"Fase: "+FASES[fase]}>{FASES.map((f,k)=><span key={f} className={k<fase?"ok":k===fase?"on":""}><i/><small>{k===3?"Aprovação":f}</small></span>)}</div>
+              <div className="dz-cc-linha">
+                <button className={"dz-cc-etapa e-"+classeEtapa(at)} title={`Passar para "${nomeProx(j, at)}"`} onClick={e=>{ e.stopPropagation(); avancarJob(j); }}><i/>{at===EI.ref ? "Refação" : at===EI.aprRot ? "Roteiro com a marca" : (at===EI.aprCont||at===EI.ent) ? "Com a marca" : nomeEtapa(at)}<em>›</em></button>
+                {p.total ? <small className="dz-cc-qtd">{p.feitos}/{p.total} entregas</small> : null}
+              </div>
               <div className={"dz-cc-prazo"+(atraso?" atr":hoje?" hj":"")}><DbIcone tipo="calendario" tam={13}/>
-                {prox && !marca ? <span><b>{fmtDia(prox[0])}</b> · {prox[1]} · {relDias(prox[0])}</span> : <span>{marca ? "com a marca" : prox ? `${fmtDia(prox[0])} · ${prox[1]}` : "sem prazo"}</span>}</div>
+                {prox && !marca ? <span><b>{fmtDia(prox[0])}</b> · {relDias(prox[0])} · {prox[1].replace(/ · .*$/,"")}</span> : <span>{marca ? "Aguardando a marca" : "sem prazo"}</span>}</div>
             </div>; })}
-        </div> : <p className="db-vazio">Nenhuma campanha ativa agora.</p>}
+        </div> : <p className="db-vazio">Nenhuma campanha em produção agora.</p>; })()}
         {campanhas.length>4 && <button className="db-link dz-rodape" onClick={()=>go("jobs")}>Ver as outras {campanhas.length-4}<DbIcone tipo="seta" tam={14}/></button>}
+        {(posAprov.post.length+posAprov.nf.length+posAprov.pag.length)>0 && <div className="dz-pos">
+          <h3>Depois da aprovação</h3>
+          <div className="dz-pos-cols">
+            {[["post","Aguardando postagem",posAprov.post],["nf","Aguardando pedido de NF",posAprov.nf],["pag","Aguardando pagamento",posAprov.pag]].map(([k,tit,l])=>
+              <div className={"dz-pos-col p-"+k} key={k}>
+                <div className="dz-pos-tit"><i/>{tit}<b>{l.length}</b></div>
+                {l.length ? l.slice(0,4).map(j=>{ const dp = k==="post" ? dataPostDoJob(j) : "", passou = dp && diasAte(dp)<0;
+                  return <div className="dz-pos-item" key={j.id} role="button" tabIndex={0} onClick={()=>abrirJob(j.id)} onKeyDown={e=>{ if(e.key==="Enter") abrirJob(j.id); }}>
+                    <span><b title={j.marca}>{nomeCurto(j.marca)[0]}</b>
+                      <small className={passou?"atr":""}>{k==="post" ? (dp ? (passou ? `post era ${fmtDia(dp)} · já foi ao ar?` : `post ${fmtDia(dp)} · ${relDias(dp)}`) : "sem data do post") : k==="pag" ? (Number(j.valor)>0 ? fmtMoneyCur(j.valor, j.moeda) : (nomeCurto(j.marca)[1]||j.categoria||"")) : (nomeCurto(j.marca)[1]||j.categoria||"")}</small></span>
+                    {k!=="pag" && <button className="dz-pos-av" title={k==="post" ? "Já postei: passar para Aguardando pedido de NF" : "Pediram a NF: passar para Finalizado · Aguardando pagamento"} onClick={e=>{ e.stopPropagation(); avancarJob(j); }}>{k==="post" ? "Postei" : "NF ok"} ›</button>}
+                  </div>; }) : <p className="dz-pos-vazio">Nada aqui.</p>}
+                {l.length>4 && <button className="db-link" onClick={()=>go("jobs")}>+{l.length-4}</button>}
+              </div>)}
+          </div>
+        </div>}
       </section>
 
       {/* inspirações | ferramentas */}
@@ -4788,7 +4893,7 @@ function Dashboard({ocultar, alternarOcultar, abrirAba, mudar, state, updateStat
                         {r ? <>
                           {r.gancho && <p className="db-bombou-gancho">“{r.gancho}”</p>}
                           <p><b>Por que funcionou:</b> {r.porque}</p>
-                          {(r.testeTitulo || r.testeGancho) && <p><b>Para testar:</b> {r.testeTitulo}{r.testeGancho ? <><br/><i>“{r.testeGancho}”</i></> : null}</p>}
+                          {r.testeTitulo && <p className="db-bombou-teste"><b>Para testar:</b> {r.testeTitulo}</p>}
                         </> : <p className="db-bombou-espera">Lendo o gancho e o porquê... aparece aqui em instantes.</p>}
                         <div className="db-insp-rodape">
                           <span><button className="db-btn-mini db-btn-mini-escuro" onClick={()=>quererTestar(b)} disabled={!r}>Quero testar</button></span>
@@ -6510,9 +6615,9 @@ function comPrazoDosItens(job){
   return datas.length ? {...job, prazoEntrega: datas[datas.length-1]} : job;
 }
 // status do job e status de cada Reels/story andam juntos (a lista é a mesma; só muda maiúscula)
-const itemDoStatusJob = (st) => ehFinalizado(st) ? "Finalizado" : (ROTEIRO_STATUS_OPTIONS.find(o=>o.toLowerCase()===String(st||"").toLowerCase()) || "");
+const itemDoStatusJob = (st) => (ehFinalizado(st) || ehPosAprovacao(st)) ? "Finalizado" : (ROTEIRO_STATUS_OPTIONS.find(o=>o.toLowerCase()===String(st||"").toLowerCase()) || "");
 // item "Finalizado" vira o final certo do job (aguardando pagamento ou pago)
-const jobDoStatusItem = (st, job) => String(st||"").toLowerCase()==="finalizado" ? ((job && ehFinalizado(job.status)) ? job.status : finalDoJob(job)) : (JOB_STATUS.find(o=>o.toLowerCase()===String(st||"").toLowerCase()) || "");
+const jobDoStatusItem = (st, job) => String(st||"").toLowerCase()==="finalizado" ? ((job && (ehFinalizado(job.status) || ehPosAprovacao(job.status))) ? job.status : finalDoJob(job)) : (JOB_STATUS.find(o=>o.toLowerCase()===String(st||"").toLowerCase()) || "");
 const etapaItem = (it) => ROTEIRO_STATUS_OPTIONS.indexOf(statusDoItem(it, "videos"));
 // mudou o status do job: todos os Reels/stories vão junto
 function itensNoStatusDoJob(job, st){
@@ -6542,15 +6647,18 @@ function normalizarStatusJobs(state){
   let mudou = false;
   const jobs = (state.jobs||[]).map(j=>{
     let n = j;
+    // status que ela criou à mão viraram oficiais (17/12/2026)
+    if(/^aguardando pedido de nf$/i.test(j.status||"") && j.status!==ST_AG_NF) n = {...n, status:ST_AG_NF};
+    if(/^aguardando postagem$/i.test(j.status||"") && j.status!==ST_AG_POST) n = {...n, status:ST_AG_POST};
     // "Finalizado" antigo: pago (ou permuta) vai para o Histórico, sem pagamento fica nos Ativos aguardando
-    if(j.status==="Finalizado") n = {...j, status: finalDoJob(j)};
+    if(j.status==="Finalizado") n = {...n, status: finalDoJob(j)};
     // BrandLovers virou Creators Ads (pedido da Mari, dez/2026)
     if((n.plataformasFechamento||[]).some(x=>/^brand\s*lovers?$/i.test(x)) || /^brand\s*lovers?$/i.test(n.origemPlataformaPrincipal||"")){
       const tr = x => /^brand\s*lovers?$/i.test(x||"") ? "CREATORS ADS" : x;
       n = {...n, plataformasFechamento:[...new Set((n.plataformasFechamento||[]).map(tr))], origemPlataformaPrincipal: tr(n.origemPlataformaPrincipal)};
     }
     else if(j.status==="Em Produção" || j.status==="Gravado") n = {...j, status: j.status==="Gravado" ? "Edição" : "Gravação"};
-    else if(!jobCaiu(j.status) && !JOB_STATUS.includes(j.status) && !((state.statusJobExtras||[]).includes(j.status))){
+    else if(!jobCaiu(n.status) && !JOB_STATUS.includes(n.status) && !((state.statusJobExtras||[]).includes(n.status))){
       const e = j.entregaveis || {}, ks = [...(e.videos||[]), ...(e.stories||[])].map(etapaItem).filter(k=>k>=0);
       n = {...j, status: ks.length ? (jobDoStatusItem(ROTEIRO_STATUS_OPTIONS[Math.min(...ks)], j) || "Aguardando Briefing") : "Aguardando Briefing"};
     }
@@ -6564,6 +6672,9 @@ function normalizarStatusJobs(state){
     if(JSON.stringify(n)!==JSON.stringify(j)) mudou = true;
     return n;
   });
+  // tira da lista de status criados os que viraram oficiais
+  const ext = (state.statusJobExtras||[]).filter(x=>!JOB_STATUS.some(o=>o.toLowerCase()===String(x).toLowerCase()));
+  if(ext.length!==(state.statusJobExtras||[]).length) return {...state, jobs: mudou ? jobs : state.jobs, statusJobExtras:ext};
   return mudou ? {...state, jobs} : state;
 }
 function separarQuantidades(job){
@@ -6698,7 +6809,7 @@ function JobModal({onClose, onSave, onAutosave, initial, state, updateState}){
             <label className="job-resumo-status" title="Status do job">
               <select value={f.status} onChange={async e=>{
                 const v = e.target.value;
-                if(v!=="__novo"){ setF(p=>pagamentoPeloStatus(itensNoStatusDoJob({...p, status:v}, v))); return; }
+                if(v!=="__novo"){ const base = await garantirDataPost(f, v); if(!base) return; setF(p=>pagamentoPeloStatus(itensNoStatusDoJob({...p, ...(base!==f ? {prazosEscopo:base.prazosEscopo, entregaveis:base.entregaveis} : {}), status:v}, v))); return; }
                 const nome = ((await painelDialogo.texto("Nome do novo status:", ""))||"").trim();
                 if(!nome) return;
                 if(!statusDoJobLista(state).includes(nome)) updateState(s=>({...s, statusJobExtras:[...(s.statusJobExtras||[]), nome]}));
@@ -7274,9 +7385,10 @@ function Jobs({state, updateState}){
   function remove(id){
     updateState({...state, jobs: state.jobs.filter(j=>j.id!==id), transacoes: state.transacoes.filter(t=>t.jobId!==id)});
   }
-  function setStatus(id, status){
-    const job = state.jobs.find(j=>j.id===id);
-    if(!job) return;
+  async function setStatus(id, status){
+    const job0 = state.jobs.find(j=>j.id===id);
+    if(!job0) return;
+    const job = await garantirDataPost(job0, status); if(!job) return;
     const updated = pagamentoPeloStatus(itensNoStatusDoJob({...job, status}, status));
     const jobs = state.jobs.map(j=>j.id===id?updated:j);
     const followups = syncFollowups(state.followups, updated);
