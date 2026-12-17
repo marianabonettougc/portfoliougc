@@ -16,10 +16,10 @@
   // O aplicativo só roda dentro do painel (cada página é uma aba). Aberto sozinho, volta para o painel.
   if (window.top === window.self) location.replace("../#dashboard");
 </script>
-<script src="../../js/banco.js?v=202612170330"></script>
-<script src="../../js/dialogos.js?v=202612170330"></script>
-<script src="../../js/metricool-ig.js?v=202612170330"></script>
-<script src="../../js/corretor.js?v=202612170330"></script>
+<script src="../../js/banco.js?v=202612170345"></script>
+<script src="../../js/dialogos.js?v=202612170345"></script>
+<script src="../../js/metricool-ig.js?v=202612170345"></script>
+<script src="../../js/corretor.js?v=202612170345"></script>
 <script>
   // Usa o mesmo banco e o mesmo login do painel (projeto Admin UGC)
   window.APP_CONFIG = { SUPABASE_URL: window.BANCO_URL, SUPABASE_ANON_KEY: window.BANCO_CHAVE };
@@ -4350,7 +4350,10 @@ function Dashboard({ocultar, alternarOcultar, abrirAba, mudar, state, updateStat
     const feitos = its.filter(([i,t])=>i.concluido || ["Finalizado","Conteúdo entregue","Entregue"].includes(statusDoItem(i,t))).reduce((a,[i])=>a+qtdItem(i),0);
     return {total, feitos, pct: total ? Math.round(feitos/total*100) : 0}; };
   // nome da campanha em duas partes: marca em negrito e o resto embaixo ("DOVE • Sérum..." -> DOVE / Sérum...)
-  const nomeCurto = (m) => { const ps = String(m||"").split(/\s*[•·|]\s*|\s+[-–]\s+/).map(x=>x.trim()).filter(Boolean); return [ps[0]||String(m||"").trim(), ps.slice(1).join(" · ")]; };
+  const nomeCurto = (m) => { const t = String(m||"").trim();
+    // hífen só separa quando não é nome composto curto ("Band - Aid" fica junto; "YPÊ - Tropicália" separa)
+    const hif = t.match(/^(\S+)\s+[-–]\s+(\S+)$/); const base = hif && hif[1].length<=5 && hif[2].length<=5 ? t.replace(/\s+[-–]\s+/,"-") : t;
+    const ps = base.split(/\s*[•·|]\s*|\s+[-–]\s+/).map(x=>x.trim()).filter(Boolean); return [ps[0]||t, ps.slice(1).join(" · ")]; };
   // só o que está em produção (antes da aprovação da marca); o que já foi aprovado fica na faixa "Depois da aprovação"
   const campanhas = ativos.filter(j=>!ehPosAprovacao(j.status));
   const posAprov = {post: ativos.filter(j=>j.status===ST_AG_POST).sort((a,b)=>(dataPostDoJob(a)||"9999").localeCompare(dataPostDoJob(b)||"9999")),
@@ -4828,7 +4831,7 @@ function Dashboard({ocultar, alternarOcultar, abrirAba, mudar, state, updateStat
                 {l.length ? l.slice(0,4).map(j=>{ const dp = k==="post" ? dataPostDoJob(j) : "", passou = dp && diasAte(dp)<0;
                   return <div className="dz-pos-item" key={j.id} role="button" tabIndex={0} onClick={()=>abrirJob(j.id)} onKeyDown={e=>{ if(e.key==="Enter") abrirJob(j.id); }}>
                     <span><b title={j.marca}>{nomeCurto(j.marca)[0]}</b>
-                      <small className={passou?"atr":""}>{k==="post" ? (dp ? (passou ? `post era ${fmtDia(dp)} · já foi ao ar?` : `post ${fmtDia(dp)} · ${relDias(dp)}`) : "sem data do post") : k==="pag" ? (Number(j.valor)>0 ? fmtMoneyCur(j.valor, j.moeda) : (nomeCurto(j.marca)[1]||j.categoria||"")) : (nomeCurto(j.marca)[1]||j.categoria||"")}</small></span>
+                      <small className={passou?"atr":""}>{k==="post" ? (dp ? (passou ? `post era ${fmtDia(dp)} · já foi ao ar?` : `post ${fmtDia(dp)} · ${relDias(dp)}`) : "sem data do post") : k==="pag" ? [nomeCurto(j.marca)[1], Number(j.valor)>0 ? fmtMoneyCur(j.valor, j.moeda) : j.categoria].filter(Boolean).join(" · ") : (nomeCurto(j.marca)[1]||j.categoria||"")}</small></span>
                     {k!=="pag" && <button className="dz-pos-av" title={k==="post" ? "Já postei: passar para Aguardando pedido de NF" : "Pediram a NF: passar para Finalizado · Aguardando pagamento"} onClick={e=>{ e.stopPropagation(); avancarJob(j); }}>{k==="post" ? "Postei" : "NF ok"} ›</button>}
                   </div>; }) : <p className="dz-pos-vazio">Nada aqui.</p>}
                 {l.length>4 && <button className="db-link" onClick={()=>go("jobs")}>+{l.length-4}</button>}
