@@ -16,10 +16,10 @@
   // O aplicativo só roda dentro do painel (cada página é uma aba). Aberto sozinho, volta para o painel.
   if (window.top === window.self) location.replace("../#dashboard");
 </script>
-<script src="../../js/banco.js?v=202612171930"></script>
-<script src="../../js/dialogos.js?v=202612171930"></script>
-<script src="../../js/metricool-ig.js?v=202612171930"></script>
-<script src="../../js/corretor.js?v=202612171930"></script>
+<script src="../../js/banco.js?v=202612171300"></script>
+<script src="../../js/dialogos.js?v=202612171300"></script>
+<script src="../../js/metricool-ig.js?v=202612171300"></script>
+<script src="../../js/corretor.js?v=202612171300"></script>
 <script>
   // Usa o mesmo banco e o mesmo login do painel (projeto Admin UGC)
   window.APP_CONFIG = { SUPABASE_URL: window.BANCO_URL, SUPABASE_ANON_KEY: window.BANCO_CHAVE };
@@ -2161,6 +2161,53 @@
     .jt td[data-r]::before{font-size:10.5px!important;margin-bottom:2px!important;}
   }
 
+/* (dez/2026, pedido da Mari: aba UGC's & Publis mais limpa e visual) */
+#root:has(.jb-head) > .mb-ferramentas-secoes{display:none!important;}
+.jb-kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:0 0 16px;}
+.jb-kpi{display:flex;flex-direction:column;align-items:flex-start;gap:2px;background:#fffdf9;border:1px solid rgba(107,74,53,.14);border-radius:16px;padding:12px 14px;font:inherit;color:#3d2b20;cursor:pointer;text-align:left;}
+.jb-kpi b{font-family:"DM Serif Display",serif;font-size:28px;font-weight:400;line-height:1;color:#4a3226;}
+.jb-kpi span{font-size:12.5px;color:#8a7262;}
+.jb-kpi:hover{border-color:#a87058;}
+.jb-kpi.alerta b{color:#c5533f;}
+.jt-pilulas .jb-busca{flex:1 1 220px;margin:0!important;min-width:180px;}
+.jt-tipo{display:inline-flex!important;align-items:center;gap:4px;}
+.jt-tipo.perm{background:#fffdf9!important;color:#8a634b!important;border:1.5px dashed #b08a6e;}
+.jt-tipo.perm .material-symbols-outlined{font-size:14px!important;}
+.jt tr.jt-atrasado,.jt tr.jt-atrasado:hover{background:transparent!important;}
+.jt tr.jt-atrasado td:first-child{box-shadow:none!important;}
+.jt td.jt-camp{display:flex;align-items:center;gap:10px;}
+.jt-camp .db-logo{flex:none;width:34px!important;height:34px!important;}
+.jt-nome{min-width:0;} .jt-nome strong{display:block;font-size:15px;color:#4a3226;} .jt-nome small{display:block;font-size:12.5px;color:#8a7262;margin-top:1px;}
+.jt-chip{display:inline-flex;flex-direction:column;align-items:flex-start;padding:4px 10px;border-radius:10px;background:#f3ece3;line-height:1.2;}
+.jt-chip b{font-size:14px;color:#3d2b20;} .jt-chip small{font-size:11.5px!important;color:#8a7262!important;font-weight:500;}
+.jt-chip.atrasado{background:#f9e1d9;} .jt-chip.atrasado b,.jt-chip.atrasado small{color:#b3412d!important;}
+.jt-chip.semana{background:#FCEEA8;} .jt-chip.semana b{color:#4a3226;}
+.jt-chip.com-marca{background:#efe3d3;}
+.jt tr.jt-grupo td{padding:16px 14px 6px!important;border:0!important;background:transparent!important;cursor:default;}
+.jt tr.jt-grupo span{font-size:12px;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:#8a634b;}
+.jt tr.jt-grupo b{margin-left:8px;font-size:12px;color:#a87058;}
+.jt-g-atrasado tr.jt-grupo span{color:#c5533f;}
+.jt-acoes{position:relative;}
+.jt-acoes .icon-btn{opacity:.7!important;}
+.jt-menu{position:absolute;right:6px;top:calc(100% - 4px);z-index:30;background:#fffdf9;border:1px solid rgba(107,74,53,.16);border-radius:12px;box-shadow:0 10px 26px rgba(61,43,32,.14);padding:5px;min-width:150px;display:flex;flex-direction:column;}
+.jt-menu button{display:flex;align-items:center;gap:8px;border:0;background:transparent;font:inherit;font-size:13.5px;color:#3d2b20;padding:8px 10px;border-radius:8px;cursor:pointer;text-align:left;}
+.jt-menu button:hover{background:#f3ece3;} .jt-menu button.perigo{color:#c5533f;}
+@media(max-width:760px){
+  .jb-kpis{grid-template-columns:repeat(2,minmax(0,1fr));}
+  .jt,.jt tbody{display:block;}
+  .jt tr.jt-grupo{display:block!important;background:transparent!important;border:0!important;box-shadow:none!important;padding:10px 4px 4px!important;margin:0!important;}
+  .jt tr.jt-grupo td{display:block;padding:0!important;}
+  .jt tbody tr:not(.jt-grupo){grid-template-columns:minmax(0,1fr) auto!important;grid-template-areas:"camp acoes" "tipo prazo" "valor prazo";gap:6px 10px!important;padding:11px 12px!important;margin-bottom:8px!important;background:#fffdf9!important;}
+  .jt td[data-r]::before{display:none!important;}
+  .jt td[data-r="Tipo"]{grid-area:tipo;}
+  .jt td[data-r="Status"]{grid-area:valor;justify-self:start;max-width:100%;}
+  .jt td[data-r="Valor"]{grid-area:tipo;justify-self:end;}
+  .jt td[data-r="Tipo"]:has(+ td + td.jt-sem-valor){grid-column:1/2;}
+  .jt td.jt-sem-valor{display:none!important;}
+  .jt td[data-r="Prazo"]{grid-area:prazo;align-self:center;}
+  .jt td[data-r="Valor"] .jt-pg{display:none;}
+  .jt-valor{font-size:14px!important;}
+}
 /* identidade da marca nos acessos (06/12/2026) */
 .apv-ident{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:8px}
 .apv-ident .db-logo{width:44px;height:44px}
@@ -2169,7 +2216,7 @@
 .apv-pal input{position:absolute;inset:0;opacity:0;width:100%;height:100%;cursor:pointer}
 .apv-pal i{display:block;width:26px;height:26px;border-radius:8px;border:1px solid rgba(107,74,53,.18)}
 </style>
-<link rel="stylesheet" href="../../css/jovial.css?v=202612171930">
+<link rel="stylesheet" href="../../css/jovial.css?v=202612171300">
 </head>
 <body>
 <div id="root"></div>
@@ -7265,13 +7312,35 @@ function JobCard({j, onEdit, onDelete, onMarkPaid, onDuplicate, draggable, onDra
 }
 
 // UGC's & Publis em tabela, estilo CRM (dez/2026, pedido da Mari com o painel da Lara como exemplo; paleta dela)
-function JobsTabela({list, colunasStatus, onEdit, setStatus, markPaid, duplicate, remove}){
+// (dez/2026, pedido da Mari: "essa aba é uma bagunça") lista agrupada por urgência, uma linha por job,
+// cor só no prazo, tarja Permuta sem valor, duplicar/excluir no menu ⋯
+const GRUPOS_JOB = [
+  {k:"atrasado", nome:"Atrasados"},
+  {k:"semana", nome:"Esta semana"},
+  {k:"proximos", nome:"Próximos"},
+  {k:"marca", nome:"Aguardando marca ou produto"},
+  {k:"sem", nome:"Sem prazo"},
+];
+function grupoDoJob(j, pz){
+  if(pz && pz.atrasado) return "atrasado";
+  if((pz && pz.comMarca) || /aguardando (briefing|produto)/i.test(j.status||"")) return "marca";
+  if(pz && pz.data){ const d = diasAte(pz.data); return d<=7 ? "semana" : "proximos"; }
+  return "sem";
+}
+// "DOVE • SÉRUM Renova •" -> {marca:"DOVE", camp:"SÉRUM Renova"}
+function nomeDoJob(txt){
+  const t = String(txt||"").replace(/^[\s•|·\-–]+|[\s•|·\-–]+$/g,"");
+  const m = t.match(/^(.+?)\s*(?:•|\||·|\s-\s)\s*(.+)$/);
+  return m ? {marca:m[1].trim(), camp:m[2].trim()} : {marca:t, camp:""};
+}
+function JobsTabela({list, colunasStatus, onEdit, setStatus, markPaid, duplicate, remove, logos}){
   const [ordem,setOrdem] = useState(()=>{ try{ return JSON.parse(localStorage.getItem("jbOrdem")||"null") || {k:"prazo", d:1}; }catch(e){ return {k:"prazo", d:1}; } });
-  const hoje = todayISO();
+  const [menu,setMenu] = useState(null);
+  useEffect(()=>{ if(!menu) return; const f = ()=>setMenu(null); document.addEventListener("click", f); return ()=>document.removeEventListener("click", f); },[menu]);
   const linhas = list.map(j=>{
     const pz = proximoPrazoDoJob(j);
     const pago = j.pagamento && j.pagamento.status==="Pago";
-    return {j, pz, pago, qtd: itensDoJobTodos(j).length, valor: j.tipoJob==="Permuta" ? -1 : (Number(j.valor)||0)};
+    return {j, pz, pago, grupo: grupoDoJob(j, pz), qtd: itensDoJobTodos(j).length, valor: j.tipoJob==="Permuta" ? -1 : (Number(j.valor)||0)};
   });
   const cmp = {
     campanha:(a,b)=>String(a.j.marca||"").localeCompare(String(b.j.marca||""), "pt"),
@@ -7285,6 +7354,44 @@ function JobsTabela({list, colunasStatus, onEdit, setStatus, markPaid, duplicate
   function ordenar(k){ const n = {k, d: ordem.k===k ? -ordem.d : 1}; setOrdem(n); try{ localStorage.setItem("jbOrdem", JSON.stringify(n)); }catch(e){} }
   const Th = ({k, children, cls}) => <th className={cls} onClick={()=>ordenar(k)}>{children}{ordem.k===k && <span className="jt-seta">{ordem.d>0?"▲":"▼"}</span>}</th>;
   const br = (iso) => iso ? iso.split("-").reverse().slice(0,2).join("/") : "";
+  const linha = ({j, pz, pago, grupo})=>{
+    const cor = KANBAN_COLORS[j.status] || "#8a634b";
+    const perm = j.tipoJob==="Permuta";
+    const nm = nomeDoJob(j.marca);
+    const chip = grupo==="atrasado" ? "atrasado" : grupo==="semana" ? "semana" : pz&&pz.comMarca ? "com-marca" : "";
+    return (
+      <tr key={j.id} onClick={()=>onEdit(j)}>
+        <td className="jt-camp">
+          <DbLogo marca={j.marca} logos={logos||{}}/>
+          <div className="jt-nome">
+            <strong>{nm.marca}{j.recorrente && <Icon name="repeat" size={13}/>}</strong>
+            <small>{[nm.camp, resumoEntregas(j)].filter(Boolean).join(" · ")}</small>
+          </div>
+        </td>
+        <td data-r="Tipo">{perm
+          ? <span className="jt-tipo perm"><Icon name="redeem" size={13}/>Permuta</span>
+          : <span className={"jt-tipo "+(j.categoria==="Publi"?"publi":"ugc")}>{j.categoria||"Sem tipo"}</span>}</td>
+        <td data-r="Status" onClick={e=>e.stopPropagation()}>
+          <label className="jt-status" style={{"--cor":cor}}><i></i>
+            <select value={j.status} onChange={e=>setStatus(j.id, e.target.value)}>{[...new Set([...colunasStatus, j.status])].map(st=><option key={st}>{st}</option>)}</select>
+          </label>
+          {seloNF(j)==="emitir" && <span className="jt-nf">Emitir NF</span>}
+        </td>
+        {perm ? <td className="jt-num jt-sem-valor"></td> :
+        <td data-r="Valor" className="jt-num" onClick={e=>{ e.stopPropagation(); markPaid(j.id); }} title={pago?"Toque para desmarcar pago":"Toque para marcar pago"}>
+          <span className="jt-valor">{fmtMoneyCur(j.valor, j.moeda)}</span><span className={"jt-pg "+(pago?"pago":"aberto")}>{pago ? "Pago" : "A receber"}</span>
+        </td>}
+        <td data-r="Prazo" className="jt-prazo">{pz ? <span className={"jt-chip "+chip}>{pz.data ? <b>{br(pz.data)}</b> : null}<small>{pz.rotulo}</small></span> : <span className="jt-vazio">sem prazo</span>}</td>
+        <td className="jt-acoes" onClick={e=>e.stopPropagation()}>
+          <button className="icon-btn" title="Mais opções" onClick={e=>{ e.stopPropagation(); setMenu(m=>m===j.id?null:j.id); }}><Icon name="more_horiz" size={18}/></button>
+          {menu===j.id && <div className="jt-menu">
+            <button onClick={()=>{ setMenu(null); onEdit(j); }}><Icon name="edit" size={15}/>Abrir</button>
+            <button onClick={()=>{ setMenu(null); duplicate(j); }}><Icon name="content_copy" size={15}/>Duplicar</button>
+            <button className="perigo" onClick={async()=>{ setMenu(null); if(await painelDialogo.confirmar(`Excluir o job "${j.marca}"?`, {ok:"Excluir", perigo:true})) remove(j.id); }}><Icon name="delete" size={15}/>Excluir</button>
+          </div>}
+        </td>
+      </tr>);
+  };
   return (
     <div className="jt-caixa">
       <table className="jt">
@@ -7292,31 +7399,11 @@ function JobsTabela({list, colunasStatus, onEdit, setStatus, markPaid, duplicate
           <Th k="campanha" cls="jt-camp">Campanha</Th><Th k="tipo">Tipo</Th><Th k="status">Status</Th>
           <Th k="valor" cls="jt-num">Valor</Th><Th k="prazo">Próximo prazo</Th><th className="jt-acoes"></th>
         </tr></thead>
-        <tbody>
-          {linhas.map(({j, pz, pago, qtd})=>{
-            const atrasado = pz && pz.atrasado;
-            const cor = KANBAN_COLORS[j.status] || "#8a634b";
-            return (
-              <tr key={j.id} className={atrasado?"jt-atrasado":""} onClick={()=>onEdit(j)}>
-                <td className="jt-camp"><strong>{j.marca}</strong>{j.recorrente && <Icon name="repeat" size={13}/>}<small>{[resumoEntregas(j), j.nicho].filter(Boolean).join(" · ")}</small></td>
-                <td data-r="Tipo"><span className={"jt-tipo "+(j.tipoJob==="Permuta"?"perm":(j.categoria==="Publi"?"publi":"ugc"))}>{j.tipoJob==="Permuta" ? "Permuta" : (j.categoria||"Sem tipo")}</span></td>
-                <td data-r="Status" onClick={e=>e.stopPropagation()}>
-                  <label className="jt-status" style={{"--cor":cor}}><i></i>
-                    <select value={j.status} onChange={e=>setStatus(j.id, e.target.value)}>{[...new Set([...colunasStatus, j.status])].map(st=><option key={st}>{st}</option>)}</select>
-                  </label>
-                  {seloNF(j)==="emitir" && <span className="jt-nf">Emitir NF</span>}
-                </td>
-                <td data-r="Valor" className="jt-num" onClick={e=>{ if(j.tipoJob!=="Permuta"){ e.stopPropagation(); markPaid(j.id); } }} title={j.tipoJob==="Permuta"?"":(pago?"Toque para desmarcar pago":"Toque para marcar pago")}>
-                  {j.tipoJob==="Permuta" ? <span className="jt-vazio">Permuta</span> : <><span className="jt-valor">{fmtMoneyCur(j.valor, j.moeda)}</span><span className={"jt-pg "+(pago?"pago":"aberto")}>{pago ? "Pago" : "A receber"}</span></>}
-                </td>
-                <td data-r="Prazo" className={atrasado?"jt-prazo atrasado":pz&&pz.comMarca?"jt-prazo com-marca":"jt-prazo"}>{pz ? <>{pz.data ? br(pz.data) : null}<small>{pz.rotulo}{atrasado?" · atrasado":""}</small></> : <span className="jt-vazio">sem prazo</span>}</td>
-                <td className="jt-acoes" onClick={e=>e.stopPropagation()}>
-                  <button className="icon-btn" title="Duplicar" onClick={()=>duplicate(j)}><Icon name="content_copy" size={16}/></button>
-                  <button className="icon-btn" title="Excluir" onClick={async()=>{ if(await painelDialogo.confirmar(`Excluir o job "${j.marca}"?`, {ok:"Excluir", perigo:true})) remove(j.id); }}><Icon name="delete" size={17}/></button>
-                </td>
-              </tr>);
-          })}
-        </tbody>
+        {GRUPOS_JOB.map(g=>{ const ls = linhas.filter(l=>l.grupo===g.k); if(!ls.length) return null;
+          return <tbody key={g.k} className={"jt-g-"+g.k}>
+            <tr className="jt-grupo"><td colSpan={6}><span>{g.nome}</span><b>{ls.length}</b></td></tr>
+            {ls.map(linha)}
+          </tbody>; })}
       </table>
     </div>
   );
@@ -7463,6 +7550,7 @@ function Jobs({state, updateState}){
   };
   const entregas7j = emProducao.reduce((n,j)=>n+prazosAbertos(j).filter(d=>diasAte(d)>=0 && diasAte(d)<=7).length, 0);
   const aguardPag = state.jobs.filter(j=>isAguardandoPag(j));
+  const atrasadosN = emProducao.filter(j=>{ const pz = proximoPrazoDoJob(j); return pz && pz.atrasado; }).length;
   const aguardValor = aguardPag.filter(emAberto).reduce((a,j)=>a+(Number(j.valor)||0),0);
   const hojeJ = new Date();
   const dataTopo = hojeJ.toLocaleDateString("pt-BR",{weekday:"long", day:"numeric", month:"long"});
@@ -7489,14 +7577,15 @@ function Jobs({state, updateState}){
         <div>
           <div className="jb-sobre">Marcas e jobs · {dataTopo}</div>
           <h1 className="page-title">UGC's &amp; <em>Publis</em></h1>
-          <p className="page-sub jb-frase">Você tem <b>{emProducao.length} {emProducao.length===1?"job":"jobs"} em produção</b>, <b>{entregas7j} {entregas7j===1?"entrega":"entregas"}</b> nos próximos 7 dias e <b>{aguardPag.length}</b> {aguardPag.length===1?"job finalizado esperando":"jobs finalizados esperando"} pagamento.</p>
         </div>
         <button className="btn btn-primary" onClick={()=>setModal(true)}><Icon name="add" size={17}/>Novo Job</button>
       </div>
 
-      <div className="search" style={{marginBottom:14}}>
-        <Icon name="search"/>
-        <input placeholder="Buscar marca, conteúdo ou nicho" value={query} onChange={e=>setQuery(e.target.value)}/>
+      <div className="jb-kpis">
+        <button type="button" className="jb-kpi" onClick={()=>setTab("Ativos")}><b>{emProducao.length}</b><span>Em produção</span></button>
+        <button type="button" className={"jb-kpi"+(atrasadosN?" alerta":"")} onClick={()=>setTab("Ativos")}><b>{atrasadosN}</b><span>Atrasados</span></button>
+        <button type="button" className="jb-kpi" onClick={()=>setTab("Ativos")}><b>{entregas7j}</b><span>Entregas em 7 dias</span></button>
+        <button type="button" className="jb-kpi" onClick={()=>setTab("Aguardando pagamento")}><b>{aguardPag.length}</b><span>Aguardando pagamento</span></button>
       </div>
 
       {/* Ação explícita para adicionar campanha no celular: o cabeçalho compacto pode ocultar o botão desktop. */}
@@ -7521,6 +7610,10 @@ function Jobs({state, updateState}){
       {tab!=="Organize" && (
         <div style={{marginBottom:16}}>
           <div className="jt-pilulas">
+            <div className="search jb-busca">
+              <Icon name="search"/>
+              <input placeholder="Buscar marca, conteúdo ou nicho" value={query} onChange={e=>setQuery(e.target.value)}/>
+            </div>
             {["Todos","Publi","UGC","Permuta"].map(t=>{ const n = t==="Todos" ? listaAntesTipo.length : contTipo(t); if(t!=="Todos" && !n) return null;
               return <button key={t} type="button" className={"jt-pil"+(filtroTipo===t?" on":"")} onClick={()=>setFiltroTipo(t)}>{t==="Todos"?"Todos os tipos":t}<b>{n}</b></button>; })}
             <button className={"jt-pil"+(showFilter||filterStatus!=="Todos"?" on2":"")} onClick={()=>setShowFilter(v=>!v)}><Icon name="tune" size={15}/>Status{filterStatus!=="Todos" && <b>1</b>}</button>
@@ -7538,6 +7631,7 @@ function Jobs({state, updateState}){
       )}
 
       {tab==="Organize" ? (<>
+        <div className="search jb-busca" style={{marginBottom:12}}><Icon name="search"/><input placeholder="Buscar marca, conteúdo ou nicho" value={query} onChange={e=>setQuery(e.target.value)}/></div>
         <div className="org-rolar">
           <button type="button" className="org-rolar-seta" title="Voltar colunas" onClick={()=>andarQuadro(-290)} onDragOver={(e)=>rolarNoArraste(e,-24)}><Icon name="chevron_left" size={18}/></button>
           <div className="org-rolar-barra"><DbBarraRolagem alvo={quadroRef} deps={tab+"-"+state.jobs.length+"-"+query}/></div>
@@ -7575,7 +7669,7 @@ function Jobs({state, updateState}){
           <EmptyState icon="videocam" title="Nenhum job por aqui" sub="Crie seu primeiro job para começar a acompanhar." cta="Novo Job" onClick={()=>setModal(true)}/>
         )
       ) : view==="Lista" ? (
-        <JobsTabela list={list} colunasStatus={colunasStatus} onEdit={setEditing} setStatus={setStatus} markPaid={markPaid} duplicate={duplicate} remove={remove}/>
+        <JobsTabela list={list} colunasStatus={colunasStatus} onEdit={setEditing} setStatus={setStatus} markPaid={markPaid} duplicate={duplicate} remove={remove} logos={logos}/>
       ) : (
         <div className="grid grid-3">
           {list.map(j=><JobCard key={j.id} j={j} onEdit={setEditing} onDelete={remove} onMarkPaid={markPaid} onDuplicate={duplicate} draggable={false}/>)}
