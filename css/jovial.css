@@ -73,4 +73,5 @@ html.app-gestao #titulo-aba:not([data-nome="financeiro"],[data-nome="tiktokshop"
 @media (min-width:901px){
   .conteudo{zoom:1.1}
   html.no-app body{zoom:1.1}
+  html{zoom:.85} /* 17/12/2026: Mari achou grande, aprovou 85% */
 }
