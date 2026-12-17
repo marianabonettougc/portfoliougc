@@ -154,7 +154,7 @@
 
   function montar(sec) {
     sec.innerHTML = `<div class="cr-pagina cr-pagina-larga bib">
-      <header class="cr-cabeca cr-cabeca-linha"><div><h2>Biblioteca editorial</h2><p>Acompanhe perfis de referência, ache os posts que performaram muito acima da média e entenda a ideia, o ângulo, o gancho, a estrutura, o visual e o CTA de cada um.</p></div>
+      <header class="cr-cabeca cr-cabeca-linha"><div><h2>Biblioteca <em>editorial</em></h2><p>Acompanhe perfis de referência, ache os posts que performaram muito acima da média e entenda a ideia, o ângulo, o gancho, a estrutura, o visual e o CTA de cada um.</p></div>
         <div class="cr-acoes-topo"><button class="btn btn-principal" type="button" id="bib-buscar"></button></div></header>
       <div class="bib-numeros" id="bib-numeros"></div>
       <div class="bib-perfis">

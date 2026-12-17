@@ -201,7 +201,7 @@
 
   function montar(sec) {
     sec.innerHTML = `<div class="cr-pagina cr-pagina-larga lab">
-      <header class="cr-cabeca cr-cabeca-linha"><div><h2>Laboratório criativo</h2><p>Os posts que você salva no Instagram viram banco de ideias: o painel lê, transcreve e transforma cada um em ideia de conteúdo.</p></div>
+      <header class="cr-cabeca cr-cabeca-linha"><div><h2>Laboratório <em>criativo</em></h2><p>Os posts que você salva no Instagram viram banco de ideias: o painel lê, transcreve e transforma cada um em ideia de conteúdo.</p></div>
         <div class="cr-acoes-topo"><button class="btn" type="button" id="lab-proc5">${ic.lampada}Processar próximos 5</button><button class="btn btn-principal" type="button" id="lab-proc20">Processar próximos 20</button></div></header>
       <div class="lab-entrada">
         <div class="lab-col">

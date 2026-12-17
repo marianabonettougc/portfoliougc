@@ -1,12 +1,12 @@
 <!DOCTYPE html>
-<html lang="pt-BR">
+<html lang="pt-BR" class="no-app">
 <head>
 <meta charset="UTF-8" />
 <meta name="robots" content="noindex, nofollow">
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <title>Gestão UGC | Painel Mari Bonetto</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=Playfair+Display:ital,wght@0,400;0,600;1,800&family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://fonts.googleapis.com/icon?family=Material+Symbols+Outlined">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.2.0/umd/react.production.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.2.0/umd/react-dom.production.min.js"></script>
@@ -16,10 +16,10 @@
   // O aplicativo só roda dentro do painel (cada página é uma aba). Aberto sozinho, volta para o painel.
   if (window.top === window.self) location.replace("../#dashboard");
 </script>
-<script src="../../js/banco.js?v=202612161200"></script>
-<script src="../../js/dialogos.js?v=202612161200"></script>
-<script src="../../js/metricool-ig.js?v=202612161200"></script>
-<script src="../../js/corretor.js?v=202612161200"></script>
+<script src="../../js/banco.js?v=202612170130"></script>
+<script src="../../js/dialogos.js?v=202612170130"></script>
+<script src="../../js/metricool-ig.js?v=202612170130"></script>
+<script src="../../js/corretor.js?v=202612170130"></script>
 <script>
   // Usa o mesmo banco e o mesmo login do painel (projeto Admin UGC)
   window.APP_CONFIG = { SUPABASE_URL: window.BANCO_URL, SUPABASE_ANON_KEY: window.BANCO_CHAVE };
@@ -2140,6 +2140,7 @@
 .apv-pal input{position:absolute;inset:0;opacity:0;width:100%;height:100%;cursor:pointer}
 .apv-pal i{display:block;width:26px;height:26px;border-radius:8px;border:1px solid rgba(107,74,53,.18)}
 </style>
+<link rel="stylesheet" href="../../css/jovial.css?v=202612170130">
 </head>
 <body>
 <div id="root"></div>
@@ -4581,7 +4582,7 @@ function Dashboard({ocultar, alternarOcultar, abrirAba, mudar, state, updateStat
       <div className="dn-ola">
         <div>
           <span className="dz-sobre">Painel · {hojeD.toLocaleDateString("pt-BR",{weekday:"long", day:"numeric", month:"long"})}</span>
-          <h1>{saudacaoSP}, {primeiroNome}!</h1>
+          <h1>{saudacaoSP}, <em>{primeiroNome}!</em></h1>
           <p>{pendentesN ? <>Você tem <b>{plural(pendentesN,"tarefa pendente","tarefas pendentes")}</b>{tarefasAtrasadas.length ? <> ({tarefasAtrasadas.length} atrasada{tarefasAtrasadas.length===1?"":"s"})</> : null}</> : <>Nenhuma tarefa pendente para hoje</>}
             {", "}<b>{entregasProx7 ? plural(entregasProx7,"entrega","entregas")+" nos próximos 7 dias" : "nenhuma entrega nos próximos 7 dias"}</b>
             {" e "}<b>{plural(ativos.length,"campanha em andamento","campanhas em andamento")}</b>.</p>
@@ -4677,7 +4678,7 @@ function Dashboard({ocultar, alternarOcultar, abrirAba, mudar, state, updateStat
         </section>
 
         <section className="db-bloco dz-tarefas" ref={rotinaRef}>
-          <div className="dn-bt"><div><h2>Minhas tarefas</h2><small className="dz-sub">{[tarefasAtrasadas.length && plural(tarefasAtrasadas.length,"atrasada","atrasadas"), tarefasHoje.filter(x=>!x.ok).length ? plural(tarefasHoje.filter(x=>!x.ok).length,"para hoje","para hoje") : "nada pendente para hoje"].filter(Boolean).join(" · ")}</small></div>
+          <div className="dn-bt"><div><h2>Minhas <em>tarefas</em></h2><small className="dz-sub">{[tarefasAtrasadas.length && plural(tarefasAtrasadas.length,"atrasada","atrasadas"), tarefasHoje.filter(x=>!x.ok).length ? plural(tarefasHoje.filter(x=>!x.ok).length,"para hoje","para hoje") : "nada pendente para hoje"].filter(Boolean).join(" · ")}</small></div>
             <span className="dn-bt-dir"><button className="dn-mais" onClick={()=>setNovaTarefa({data:hoje, hora:"", titulo:"", sub:"", prioridade:""})} aria-label="Nova tarefa" title="Nova tarefa"><DbIcone tipo="mais" tam={16}/></button></span></div>
           <div className="dz-tabs" role="tablist">
             {[["atr","Atrasadas",tarefasAtrasadas.length],["hoje","Hoje",tarefasHoje.filter(x=>!x.ok).length],["prox","Próximas",tarefasProx.length]].map(([k,t,n])=>
@@ -4714,7 +4715,7 @@ function Dashboard({ocultar, alternarOcultar, abrirAba, mudar, state, updateStat
 
       {/* 5. campanhas em andamento */}
       <section className={"db-bloco dn-campanhas dz-camp"+(fechadoB("campanhas")?" fechado":"")}>
-        <div className="dn-bt"><div><h2>Campanhas em andamento</h2><small className="dz-sub">{plural(campanhas.length,"campanha ativa","campanhas ativas")}{campanhas.length>4 ? " · as 4 com prazo mais perto" : ""}</small></div><span className="dn-bt-dir"><button className="db-link" onClick={()=>go("jobs")}>Ver todas<DbIcone tipo="seta" tam={15}/></button>{minB("campanhas")}</span></div>
+        <div className="dn-bt"><div><h2>Campanhas em <em>andamento</em></h2><small className="dz-sub">{plural(campanhas.length,"campanha ativa","campanhas ativas")}{campanhas.length>4 ? " · as 4 com prazo mais perto" : ""}</small></div><span className="dn-bt-dir"><button className="db-link" onClick={()=>go("jobs")}>Ver todas<DbIcone tipo="seta" tam={15}/></button>{minB("campanhas")}</span></div>
         {campanhas.length ? <div className="dz-cg">
           {[...campanhas].sort((a,b)=>((prazosDoJob(a)[0]||[a.prazoEntrega||"9999"])[0]||"9999").localeCompare((prazosDoJob(b)[0]||[b.prazoEntrega||"9999"])[0]||"9999")).slice(0,4).map(j=>{ const p = progressoJob(j), at = etapaDoJob(j, state.roteiros), prox = prazosDoJob(j)[0], marca = comAMarca(at);
             const abrir = ()=>abrirJob(j.id);
@@ -4736,7 +4737,7 @@ function Dashboard({ocultar, alternarOcultar, abrirAba, mudar, state, updateStat
         <section className={"db-bloco db-insp"+(fechadoB("insp")?" fechado":"")}>
           <div className="db-bloco-topo db-insp-topo">
             <div>
-              <h2>Inspiração de conteúdo</h2>
+              <h2>Inspiração de <em>conteúdo</em></h2>
               <p className="db-sub">Suas referências salvas e conteúdos em alta no Instagram e TikTok · <button className="db-link dz-bib" onClick={()=>abrirAba ? abrirAba("central") : go("roteiros")}>Abrir biblioteca completa</button></p>
             </div>
             <div className="db-insp-direita">
@@ -5197,7 +5198,7 @@ function Planner({state, updateState}){
     <div>
       <div className="page-head">
         <div>
-          <h1 className="page-title">Planner de conteúdo</h1>
+          <h1 className="page-title">Planner de <em>conteúdo</em></h1>
           <p className="page-sub">Organize seu calendário de publicações</p>
         </div>
         <button className="btn btn-primary" onClick={()=>setModal({defaultDate:todayStr})}><Icon name="add" size={17}/>Agendar</button>
@@ -7372,7 +7373,7 @@ function Jobs({state, updateState}){
       <div className="page-head jb-head">
         <div>
           <div className="jb-sobre">Marcas e jobs · {dataTopo}</div>
-          <h1 className="page-title">UGC's &amp; Publis</h1>
+          <h1 className="page-title">UGC's &amp; <em>Publis</em></h1>
           <p className="page-sub jb-frase">Você tem <b>{emProducao.length} {emProducao.length===1?"job":"jobs"} em produção</b>, <b>{entregas7j} {entregas7j===1?"entrega":"entregas"}</b> nos próximos 7 dias e <b>{aguardPag.length}</b> {aguardPag.length===1?"job finalizado esperando":"jobs finalizados esperando"} pagamento.</p>
         </div>
         <button className="btn btn-primary" onClick={()=>setModal(true)}><Icon name="add" size={17}/>Novo Job</button>
@@ -7580,7 +7581,7 @@ Se tiver algum feedback ou quiser fechar mais alguma coisa, me chama 💛`;
     <div>
       <div className="page-head">
         <div>
-          <h1 className="page-title" style={{display:"flex", alignItems:"center", gap:10}}><Icon name="call" size={30}/>Follow-ups</h1>
+          <h1 className="page-title" style={{display:"flex", alignItems:"center", gap:10}}><Icon name="call" size={30}/><em>Follow-ups</em></h1>
           <p className="page-sub">Mantenha o relacionamento com as marcas após cada entrega.</p>
         </div>
       </div>
@@ -8897,7 +8898,7 @@ function TrafegoPago({state, updateState}){
     <div>
       <div className="page-head">
         <div>
-          <h1 className="page-title">Tráfego Pago</h1>
+          <h1 className="page-title">Tráfego <em>Pago</em></h1>
           <p className="page-sub">Gerencie direitos de uso em ads e oportunidades de renovação</p>
         </div>
       </div>
@@ -9634,7 +9635,7 @@ function Financeiro({state, updateState, go, pessoal, semTopo}){
     <div>
       {!semTopo && <div className="page-head">
         <div>
-          <h1 className="page-title">{pessoal ? "Financeiro CPF" : "Financeiro CNPJ"}</h1>
+          <h1 className="page-title">Financeiro <em>{pessoal ? "CPF" : "CNPJ"}</em></h1>
           <p className="page-sub">{pessoal ? "Suas contas pessoais, separadas da empresa" : "Controle seus ganhos e pagamentos"}</p>
         </div>
         <button className="btn btn-primary" onClick={()=>setModal(true)}><Icon name="add" size={17}/>Novo Registro</button>
@@ -10809,7 +10810,7 @@ function Performance({state, updateState, embutido}){
       `}</style>
       <div className="page-head">
         {embutido ? <div/> : <div>
-          <h1 className="page-title">Performance</h1>
+          <h1 className="page-title"><em>Performance</em></h1>
           <p className="page-sub">Acompanhe sua evolução como criadora</p>
         </div>}
         <div style={{display:"flex", gap:10}}>
@@ -11187,7 +11188,7 @@ function Prospeccao({state, updateState}){
     <div>
       <div className="page-head">
         <div>
-          <h1 className="page-title">Prospecção</h1>
+          <h1 className="page-title"><em>Prospecção</em></h1>
           <p className="page-sub">Gerencie seus contatos com marcas</p>
         </div>
         {tab==="Prospecções" && <button className="btn btn-primary" onClick={()=>setModal(true)}><Icon name="add" size={17}/>Nova prospecção</button>}
@@ -13507,7 +13508,7 @@ function TikTokShop({state, updateState}){
     <div>
       <div className="page-head">
         <div>
-          <h1 className="page-title">TikTok Shop</h1>
+          <h1 className="page-title">TikTok <em>Shop</em></h1>
           <p className="page-sub">Painel premium de amostras, vídeos e performance</p>
         </div>
       </div>
@@ -13947,7 +13948,7 @@ function Configuracoes({state, updateState}){
   return (
     <div>
       <div className="page-head">
-        <div><h1 className="page-title">Configurações</h1><p className="page-sub">Gerencie sua conta</p></div>
+        <div><h1 className="page-title"><em>Configurações</em></h1><p className="page-sub">Gerencie sua conta</p></div>
       </div>
       <div className="card" style={{maxWidth:520, marginBottom:16}}>
         <h3 style={{marginTop:0}}>Seu perfil</h3>
