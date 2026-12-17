@@ -5,7 +5,7 @@
    Só a palavra-chave leva grifo. Menu marrom escuro, fundo creme, amarelo nos destaques.
    Para voltar ao visual anterior: tirar o <link> deste arquivo em admin/index.html e admin/gestao/index.html.
    ========================================================= */
-:root{--grifo:#f4ea8e;--areia:#dccfbf;--tinta:#33231a;--escuro:#3a271c;--tit:"Playfair Display","DM Serif Display",Georgia,serif;--db-serif:var(--tit)}
+:root{--grifo:#FCEEA8;--areia:#dccfbf;--tinta:#33231a;--escuro:#3a271c;--tit:"Playfair Display","DM Serif Display",Georgia,serif;--db-serif:var(--tit)}
 .db{--db-serif:var(--tit)}
 
 /* fundo claro com um toque de manteiga, sem o degradê marrom */
