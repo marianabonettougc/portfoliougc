@@ -16,10 +16,10 @@
   // O aplicativo só roda dentro do painel (cada página é uma aba). Aberto sozinho, volta para o painel.
   if (window.top === window.self) location.replace("../#dashboard");
 </script>
-<script src="../../js/banco.js?v=202612172000"></script>
-<script src="../../js/dialogos.js?v=202612172000"></script>
-<script src="../../js/metricool-ig.js?v=202612172000"></script>
-<script src="../../js/corretor.js?v=202612172000"></script>
+<script src="../../js/banco.js?v=202612172010"></script>
+<script src="../../js/dialogos.js?v=202612172010"></script>
+<script src="../../js/metricool-ig.js?v=202612172010"></script>
+<script src="../../js/corretor.js?v=202612172010"></script>
 <script>
   // Usa o mesmo banco e o mesmo login do painel (projeto Admin UGC)
   window.APP_CONFIG = { SUPABASE_URL: window.BANCO_URL, SUPABASE_ANON_KEY: window.BANCO_CHAVE };
@@ -2163,6 +2163,9 @@
 
 /* (dez/2026, pedido da Mari: aba UGC's & Publis mais limpa e visual) */
 #root:has(.jb-head) > .mb-ferramentas-secoes{display:none!important;}
+.page-head.jb-head{background:transparent!important;border:0!important;box-shadow:none!important;padding:0!important;margin:0 0 12px!important;min-height:0!important;}
+.page-head.jb-head .page-title{color:#4a3226!important;} .page-head.jb-head .jb-sobre{color:#8a7262!important;}
+.page-head.jb-head .btn-primary{background:#4a3226!important;color:#fff!important;border-color:#4a3226!important;}
 .jb-kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:0 0 16px;}
 .jb-kpi{display:flex;flex-direction:column;align-items:flex-start;gap:2px;background:#fffdf9;border:1px solid rgba(107,74,53,.14);border-radius:16px;padding:12px 14px;font:inherit;color:#3d2b20;cursor:pointer;text-align:left;}
 .jb-kpi b{font-family:"DM Serif Display",serif;font-size:28px;font-weight:400;line-height:1;color:#4a3226;}
@@ -2216,7 +2219,7 @@
 .apv-pal input{position:absolute;inset:0;opacity:0;width:100%;height:100%;cursor:pointer}
 .apv-pal i{display:block;width:26px;height:26px;border-radius:8px;border:1px solid rgba(107,74,53,.18)}
 </style>
-<link rel="stylesheet" href="../../css/jovial.css?v=202612172000">
+<link rel="stylesheet" href="../../css/jovial.css?v=202612172010">
 </head>
 <body>
 <div id="root"></div>
