@@ -401,7 +401,10 @@
     const botao = $(`.menu-item[data-aba="${noMenu}"]`);
     if (botao) abrirSecao(botao.closest(".menu-secao"), true);
     abrirGrupo(botao && botao.dataset.pai ? botao.dataset.pai : (botao && botao.classList.contains("tem-sub") ? nome : ""));
-    $("#titulo-aba").textContent = TITULOS[nome];
+    { // a última palavra vai em <em>: é a que leva o grifado (css/jovial.css)
+      const h = $("#titulo-aba"), p = String(TITULOS[nome] || "").split(" "), fim = document.createElement("em");
+      fim.textContent = p.pop(); h.dataset.nome = nome; h.replaceChildren(p.length ? p.join(" ") + " " : "", fim);
+    }
     const descEl = $("#desc-aba");
     if (descEl) { const d = nome === "planejar" ? "" : DESCRICOES[nome] || ""; descEl.textContent = d; descEl.hidden = !d; } // Conteúdos mostra a descrição de cada parte lá dentro
     document.title = TITULOS[nome] + " | Painel Mari Bonetto";
@@ -2095,7 +2098,7 @@
       }
     } finally { buscandoCapas = false; }
   }
-  const cabecalho = (titulo, sub, extra) => `<header class="cr-cabeca cr-cabeca-linha"><div><h2>${titulo}</h2><p>${sub}</p></div>${extra || ""}</header>`;
+  const cabecalho = (titulo, sub, extra) => `<header class="cr-cabeca cr-cabeca-linha"><div><h2>${/</.test(titulo) ? titulo : String(titulo).replace(/(\S+)$/, "<em>$1</em>")}</h2><p>${sub}</p></div>${extra || ""}</header>`;
   const referencias = () => dados.roteiros.filter((r) => r.transcricao || r.link);
 
   function desenharRoteiros() {

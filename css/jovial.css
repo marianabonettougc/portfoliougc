@@ -1,0 +1,70 @@
+/* =========================================================
+   VISUAL JOVIAL (17/12/2026, pedido da Mari: "cansando daquela estética, amei esse grifado")
+   Referência: tela "o calendário de 2027" do carrossel da @deborapimentap_ (só o estilo, nada copiado).
+   Título = serifada fina + palavra-chave (<em>) em itálico grosso com marca-texto na metade de baixo.
+   Só a palavra-chave leva grifo. Menu marrom escuro, fundo creme, amarelo nos destaques.
+   Para voltar ao visual anterior: tirar o <link> deste arquivo em admin/index.html e admin/gestao/index.html.
+   ========================================================= */
+:root{--grifo:#f4ea8e;--areia:#dccfbf;--tinta:#33231a;--escuro:#3a271c;--tit:"Playfair Display","DM Serif Display",Georgia,serif;--db-serif:var(--tit)}
+.db{--db-serif:var(--tit)}
+
+/* fundo claro com um toque de manteiga, sem o degradê marrom */
+html:not(.no-app),html:not(.no-app) body{background:#fbf5e6}
+
+/* títulos */
+.page-title,.dn-ola h1,.dz .dn-ola h1,.pc2-titulo,.cr-cabeca h2,.rs-cabeca h2,.rs-titulo,.pp-titulo,.fe-titulo,.pc-titulo,.mb-h,.pc2-h,.rr-h1,.ct-topo h2,.pc-cal-tit,.lab-bloco h3,.rs-cab h3,.cr-card h3,.pa-h,.pa-grande,.rm-bloco h3,.pc-h3,.cr-secao,.rf-topo h3,.av-bloco h4,.cr-lateral h4,.rot-board h4,.rot-inspirar h4,.ed-cam-tit,.ed-gaveta-tit,.apv-acessos-titulo strong,.db-postagens-topo h2,
+.dz .db-bloco h2,.dz .dn-bt h2,.dz .dz-ig-cab h2{font-family:var(--tit)!important;font-style:normal!important;color:var(--tinta)!important;letter-spacing:-.025em!important}
+.page-title,.dn-ola h1,.dz .dn-ola h1,.pc2-titulo,.cr-cabeca h2,.rs-cabeca h2,.rs-titulo,.pp-titulo,.fe-titulo,.pc-titulo,.mb-h,.rr-h1{font-weight:400!important;line-height:1.22!important}
+.pc2-h,.ct-topo h2,.pc-cal-tit,.lab-bloco h3,.rs-cab h3,.cr-card h3,.pa-h,.pa-grande,.rm-bloco h3,.pc-h3,.cr-secao,.rf-topo h3,.av-bloco h4,.cr-lateral h4,.rot-board h4,.rot-inspirar h4,.ed-cam-tit,.ed-gaveta-tit,.apv-acessos-titulo strong,.db-postagens-topo h2{font-weight:600!important}
+.pc2-h:has(em),.dz .db-bloco h2:has(em),.dz .dn-bt h2:has(em){font-weight:400!important}
+.dz .db-bloco h2,.dz .dn-bt h2,.dz .dz-ig-cab h2{display:block!important;font-size:22px!important;font-weight:600!important}
+.dz .dn-ola h1{font-size:36px}
+
+/* o grifado */
+.page-title em,.dn-ola h1 em,.pc2-titulo em,.pc2-h em,.cr-cabeca h2 em,.rs-cabeca h2 em,.rs-titulo em,.pp-titulo em,.fe-titulo em,.pc-titulo em,.mb-h em,.pa-topo .pc2-h em,
+.dz .db-bloco h2 em,.dz .dn-bt h2 em{font-style:italic!important;font-weight:800!important;color:var(--tinta)!important;
+  background:linear-gradient(transparent 56%,var(--grifo) 56%,var(--grifo) 94%,transparent 94%);padding:0 .12em;margin:0 -.04em;
+  -webkit-box-decoration-break:clone;box-decoration-break:clone}
+
+/* números e nomes de coluna na mesma letra dos títulos */
+.pc2-ind b,.pc2-prog b,.pc3-anel-box b,.rs-kpi strong,.rs-num-grande strong,.rs-pub strong,.rs-gauge strong,.lab-num b,.pc-numeros b,.fe-nota b,.apv-resumo strong,#aba-portfolio .pf-kpi strong,
+.pc5-cab b,.pa-jan-mes>b,.pa-mes-cab b,.pg-tipo b,.pc-sem-cab>b,.qp .qp-col .pc2-col-cab b,.cr-acordeao summary b,.cr-tres .cr-card h4,.pc-editor-compacto .pc-roteiro>summary strong,.pc-plano-foco,.ed-fx-cat,.ed-ref-h{font-family:var(--tit)!important;font-style:normal!important;font-weight:600!important;font-variant-numeric:lining-nums}
+
+/* menu marrom escuro, item aberto em creme */
+.menu{background:var(--escuro)!important;-webkit-backdrop-filter:none;backdrop-filter:none;border-color:transparent;color:#f3e9da}
+.menu .menu-marca{color:#fffdf4;font-family:var(--tit);font-weight:600}
+.menu .menu-email{color:#cbb8a5}
+.menu .menu-marca span{color:var(--grifo)}
+.menu .menu-grupo,.menu .menu-grupo .menu-seta{color:#cbb8a5}
+.menu .menu-item,.menu .btn,.menu a{color:#f3e9da}
+.menu .menu-item svg{color:var(--grifo)}
+.menu .menu-item:hover{background:rgba(255,253,244,.1)}
+.menu .menu-item.ativo{background:#fbf5e6;color:var(--tinta);font-weight:600}
+.menu .menu-item.ativo svg{color:var(--tinta)}
+.menu .btn{background:transparent;border-color:rgba(255,253,244,.3)}
+.sub-aba.ativa,.jobs-aba.ativa,.dz .dz-seg button.on{background:var(--grifo)!important;color:var(--tinta)!important;box-shadow:none}
+.barra-app button.ativo{color:var(--tinta)}
+.barra-app button.ativo svg{background:var(--grifo)}
+
+/* calendário: cabeçalho amarelo e dia escolhido escuro, como na referência */
+.dz .dz-mes2{background:#fffdf8;border:1px solid rgba(107,74,53,.14);overflow:hidden}
+.dz .dz-mes2-cab{background:var(--grifo);margin:-10px -12px 10px;padding:8px 14px}
+.dz .dz-mes2-cab b{font-family:var(--tit);font-size:17px;font-weight:600}
+.dz .dz-mes2-grade button.sel{background:var(--escuro)}
+
+/* ícones dos números: adesivos claros levemente tortos */
+.dz .dz-nums .dn-ico,.dz .dz-nums .dn-ico.k-2,.dz .dz-nums .dn-ico.k-3,.dz .dz-nums .dn-ico.k-4{background:var(--grifo);color:var(--tinta);transform:rotate(-5deg);box-shadow:0 4px 10px rgba(107,74,53,.14)}
+.dz .dz-nums .dn-ico.k-2,.dz .dz-nums .dn-ico.k-4{transform:rotate(5deg)}
+.dz .dz-nums .dn-ico.k-2{background:var(--areia)}.dz .dz-nums .dn-ico.k-4{background:var(--areia)}
+
+/* topo de UGC's & Publis: sai o bloco marrom */
+.page-head.jb-head{background:#fffdf9;border:1px solid rgba(107,74,53,.14);color:var(--tinta)}
+.page-head.jb-head .jb-sobre{color:#8a634b}
+.page-head.jb-head .jb-frase{color:#6e5646}.page-head.jb-head .jb-frase b{color:var(--tinta)}
+.page-head.jb-head .btn-primary{background:var(--tinta);color:#fffdf9;border-color:var(--tinta)}
+
+/* abas do aplicativo (Jobs, Financeiro...): o título do topo é o título da página */
+#titulo-aba em{font-style:inherit}
+html.app-gestao #titulo-aba:not([data-nome="financeiro"],[data-nome="tiktokshop"]){font-family:var(--tit);font-weight:400;font-size:28px;letter-spacing:-.025em;color:var(--tinta)}
+html.app-gestao #titulo-aba:not([data-nome="financeiro"],[data-nome="tiktokshop"]) em{font-style:italic;font-weight:800;background:linear-gradient(transparent 56%,var(--grifo) 56%,var(--grifo) 94%,transparent 94%);padding:0 .12em}
+@media (max-width:900px){html.app-gestao #titulo-aba:not([data-nome="financeiro"],[data-nome="tiktokshop"]){font-size:22px}}
