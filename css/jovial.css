@@ -68,3 +68,9 @@ html:not(.no-app),html:not(.no-app) body{background:#fbf5e6}
 html.app-gestao #titulo-aba:not([data-nome="financeiro"],[data-nome="tiktokshop"]){font-family:var(--tit);font-weight:400;font-size:28px;letter-spacing:-.025em;color:var(--tinta)}
 html.app-gestao #titulo-aba:not([data-nome="financeiro"],[data-nome="tiktokshop"]) em{font-style:italic;font-weight:800;background:linear-gradient(transparent 56%,var(--grifo) 56%,var(--grifo) 94%,transparent 94%);padding:0 .12em}
 @media (max-width:900px){html.app-gestao #titulo-aba:not([data-nome="financeiro"],[data-nome="tiktokshop"]){font-size:22px}}
+
+/* Letras maiores (17/12/2026, pedido da Mari: "as letras ficaram pequenas, aumente igual estava antes") */
+@media (min-width:901px){
+  .conteudo{zoom:1.1}
+  html.no-app body{zoom:1.1}
+}
