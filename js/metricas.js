@@ -110,10 +110,25 @@
       porDia: Object.fromEntries(A.map((x) => [x.data, N(x.r[2]) || 0])), lista,
     };
   }
+  // dez/2026: a tarefa diária grava só "metricool_instagram" (st.ig, sempre atual); o "metricool_redes"
+  // parou em 11/11. Por isso os Reels vêm do st.ig e o redes só completa (capa, comentários, retenção)
+  // o mesmo Reel pelo link. Reels que só existem no redes (antigos) continuam na lista.
+  const codigoReel = (l) => { const m = String(l || "").match(/\/(?:reel|p|tv)\/([^/?#]+)/); return m ? m[1] : String(l || ""); };
   function reelsIG() {
-    const ricos = st.redes && st.redes.instagram && Array.isArray(st.redes.instagram.reels) ? st.redes.instagram.reels : null;
-    if (ricos && ricos.length) return ricos.map((r) => ({ rede: "instagram", formato: "Reels", data: isoData(r[0]), legenda: r[1] || "", link: r[2] || "", img: r[3] || "", alcance: N(r[4]), views: N(r[5]), interacoes: N(r[6]), salvos: N(r[7]), compart: N(r[8]), coment: N(r[9]), curtidas: N(r[10]), tempo: N(r[11]), retencao: N(r[12]), pulos: N(r[13]) }));
-    return ((st.ig && st.ig.reels) || []).map((r) => ({ rede: "instagram", formato: "Reels", data: r.data, legenda: r.legenda, link: r.link, img: "", alcance: r.alcance, views: r.views, interacoes: r.interacoes, salvos: r.salvos, compart: r.compart }));
+    const ricos = st.redes && st.redes.instagram && Array.isArray(st.redes.instagram.reels) ? st.redes.instagram.reels : [];
+    const doRedes = ricos.map((r) => ({ rede: "instagram", formato: "Reels", data: isoData(r[0]), legenda: r[1] || "", link: r[2] || "", img: r[3] || "", alcance: N(r[4]), views: N(r[5]), interacoes: N(r[6]), salvos: N(r[7]), compart: N(r[8]), coment: N(r[9]), curtidas: N(r[10]), tempo: N(r[11]), retencao: N(r[12]), pulos: N(r[13]) }));
+    const porCodigo = Object.fromEntries(doRedes.map((r) => [codigoReel(r.link), r]));
+    const usados = new Set();
+    const atuais = ((st.ig && st.ig.reels) || []).map((r) => {
+      const k = codigoReel(r.link), rico = porCodigo[k];
+      if (rico) usados.add(k);
+      const novo = { rede: "instagram", formato: "Reels", data: r.data, legenda: r.legenda, link: r.link, img: "", alcance: r.alcance, views: r.views, interacoes: r.interacoes, salvos: r.salvos, compart: r.compart };
+      if (!rico) return novo;
+      const junto = Object.assign({}, rico);
+      Object.keys(novo).forEach((c) => { if (novo[c] != null && novo[c] !== "") junto[c] = novo[c]; });
+      return junto;
+    });
+    return atuais.concat(doRedes.filter((r) => !usados.has(codigoReel(r.link))));
   }
   function postsIG() {
     const p = st.redes && st.redes.instagram && Array.isArray(st.redes.instagram.posts) ? st.redes.instagram.posts : [];
@@ -456,7 +471,10 @@
     const J = janela(st.dias);
     const P = J.P;
     const yt = youtube(J);
-    const lido = (st.redes && st.redes.atualizadoEm) || (P && P.atualizadoEm);
+    // a leitura mais nova entre as duas chaves (o redes parou em 11/11; o Instagram é lido todo dia)
+    const lido = [st.redes && st.redes.atualizadoEm, (P && P.atualizadoEm) || (st.ig && st.ig.atualizadoEm)]
+      .filter((d) => d && !isNaN(new Date(d)))
+      .sort((a, b) => new Date(b) - new Date(a))[0] || null;
     const resumo = P || yt.tem
       ? `@maribonettougc teve ${curto((P && P.views || 0) + (yt.views || 0))} visualizações nos últimos ${st.dias} dias, somando Instagram e YouTube.`
       : "Os números chegam do Metricool uma vez por dia.";
