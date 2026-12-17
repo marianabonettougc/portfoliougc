@@ -287,7 +287,7 @@
   // ---------------------------------------------------------
   // MENU E ABAS
   // ---------------------------------------------------------
-  const TITULOS = { portfolio: "Portfólio", marcas: "Marcas", calendario: "Planner", campanhas: "UGC's & Publis", aprovacoes: "Aprovações", roteirosmarca: "Aprovações", areacliente: "Aprovações", roteiros: "Editor de roteiros", checklist: "Checklist portfólio", dashboard: "Dashboard",
+  const TITULOS = { md: "MD · Marketplaces", portfolio: "Portfólio", marcas: "Marcas", calendario: "Planner", campanhas: "UGC's & Publis", aprovacoes: "Aprovações", roteirosmarca: "Aprovações", areacliente: "Aprovações", roteiros: "Editor de roteiros", checklist: "Checklist portfólio", dashboard: "Dashboard",
     prospeccao: "Prospecção", followups: "Follow-ups", candidaturas: "Candidaturas", trafego: "Tráfego Pago", quadro: "Conteúdos", propostas: "Marcas: propostas do e-mail", central: "Referências", transcricao: "Transcrição de vídeos", analise: "Análise de transcrição", criar: "Criar roteiro",
     meusroteiros: "Referências", modelos: "Modelos", biblioteca: "Referências",
     financeiro: "Financeiro CNPJ: geral", financeirocpf: "Financeiro CPF", tiktokshop: "TikTok Shop", config: "Configurações", transcritos: "Referências: transcrever e analisar", laboratorio: "Referências: meus salvos", editorial: "Referências: perfis que eu acompanho", edicao: "Edição de vídeos", planejar: "Conteúdos", ferarquivos: "Edição: organizar gravações", fercapa: "Edição: checar capa", estudio: "Edição: criação de fotos", ferideias: "Conteúdos: organizar ideia ou print", notificacoes: "Configurações: notificações no celular", metricas: "Redes sociais", moodboard: "Mood board da campanha", "creative-intelligence": "Creative Intelligence" };
@@ -341,6 +341,7 @@
   }
   // Para que serve cada aba (nov/2026, pedido da Mari: "me sinto perdida"). Aparece embaixo do título e ao passar o mouse no menu.
   const DESCRICOES = {
+    md: "CRM da MD: o pipeline de divulgação das influencers na Shopee e no Mercado Livre, os checks de cada uma, a ficha de cada influencer e as campanhas que estão chegando.",
     dashboard: "Seu resumo do dia: campanhas em andamento, prazos da semana e o que já está pronto para postar.",
     quadro: "Editor de roteiros: escreva e ajuste o roteiro deste conteúdo. Ele volta para o Quadro de produção quando você terminar.",
     central: "Biblioteca: todos os vídeos e posts de referência que você guardou, para consultar e modelar nos seus roteiros.",
