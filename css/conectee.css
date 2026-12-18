@@ -1,0 +1,110 @@
+/* CONECTEE (aba #conectee, js/conectee.js): CRM da agência. Paleta e grifo do css/jovial.css. */
+.cnt,.cnt dialog{--card:#fffdf8;--soft:#f6eddf;--bg:#fbf5e6;--ink:#33231a;--mut:#6e5646;--line:rgba(107,74,53,.18);--btn:#5a3e2e;--btnink:#fffdf8;--yel:#FCEEA8;--bad:#a8321c}
+.cnt{color:var(--ink);font-size:15px}.cnt *{box-sizing:border-box;min-width:0}.cnt [hidden]{display:none!important}.cnt p,.cnt h2,.cnt h3{margin:0}
+.cnt .head{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:16px}
+.cnt .tabs{display:flex;gap:4px;padding:4px;border-radius:14px;background:#fffdf8;border:1px solid var(--line);overflow-x:auto;max-width:100%}
+.cnt .tabs button{border:0;background:none;white-space:nowrap;border-radius:10px}.cnt .tabs button.on{background:#efe4d3;font-weight:600}
+.cnt h2,.cnt h3,.cnt p{margin:0}
+.cnt h2{font-size:19px;font-weight:600}
+.cnt h3{font-size:16px;font-weight:600}
+.cnt small,.cnt .mut{font-size:13px;color:var(--mut)}
+.cnt a{color:inherit}
+.cnt button,.cnt input,.cnt select,.cnt textarea{font:inherit;color:inherit}
+.cnt input,.cnt select,.cnt textarea{width:100%;min-height:44px;font-size:16px;padding:8px 12px;border:1px solid var(--line);border-radius:12px;background:var(--soft)}
+.cnt button{min-height:44px;padding:8px 16px;border:1px solid var(--line);border-radius:12px;background:var(--card);font-weight:500;cursor:pointer}
+.cnt button.prim{background:var(--btn);color:var(--btnink);border-color:transparent}
+.cnt button:disabled{opacity:.5;cursor:default}
+.cnt :focus-visible{outline:3px solid var(--yel);outline-offset:2px}
+.cnt .c-card{background:var(--card);border-radius:18px;padding:18px}
+.cnt .row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.cnt .sp{flex:1}
+.cnt .c-chip{display:inline-block;font-size:13px;padding:2px 10px;border-radius:99px;background:var(--soft);border:1px solid var(--line)}
+.cnt .empty{padding:22px;text-align:center;color:var(--mut);border:2px dashed var(--line);border-radius:16px}
+.cnt .head{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-bottom:20px}
+.cnt #cnt-msg{background:var(--yel);color:#3a2317;padding:10px 16px;border-radius:12px;margin-bottom:16px}
+.cnt .kpi{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:16px}
+.cnt .kpi .c-card{padding:16px}
+.cnt .kpi strong{display:block;font-size:24px;line-height:1.25}
+.cnt .kpi .y{background:var(--yel);color:#3a2317}
+.cnt .kpi .y small{color:#5a3f20}
+.cnt .two{display:grid;grid-template-columns:1fr 1fr;gap:16px;align-items:start}
+.cnt .two h2{margin-bottom:12px}
+.cnt .li{display:flex;gap:12px;align-items:center;width:100%;text-align:left;border:0;border-top:1px solid var(--line);border-radius:0;background:none;padding:10px 0;font-weight:400}
+.cnt .li:first-child{border-top:0}
+.cnt .li>span:first-child{flex:1}
+.cnt .li small{display:block}
+.cnt .day{font-weight:600;white-space:nowrap}
+.cnt .bar{display:grid;grid-template-columns:minmax(0,1fr) 34%  24px;gap:10px;align-items:center;font-size:14px;padding:5px 0}
+.cnt .bar i{display:block;height:12px;border-radius:9px;background:var(--yel);min-width:3px}
+.cnt .bar b{text-align:right}
+@media(max-width:1000px){.cnt .kpi{grid-template-columns:1fr 1fr}
+.cnt .two{grid-template-columns:minmax(0,1fr)}
+}
+@media(max-width:420px){.cnt .kpi strong{font-size:19px}
+}
+.cnt .tools{display:flex;gap:10px;margin-bottom:16px}
+.cnt .tools input{flex:1;background:var(--card)}
+.cnt .tools select{width:auto;max-width:46%;background:var(--card)}
+.cnt .board{display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x proximity;padding-bottom:14px;align-items:flex-start}
+.cnt .col{flex:0 0 262px;scroll-snap-align:start;background:var(--soft);border:1px solid var(--line);border-radius:18px;padding:12px}
+.cnt .col.over{outline:3px solid var(--yel)}
+.cnt .col h3{display:flex;gap:8px;justify-content:space-between;font-size:14px;min-height:42px}
+.cnt .cc{background:var(--card);border-radius:14px;padding:12px;margin-top:10px;box-shadow:0 1px 4px #3a231722}
+.cnt .cc>button{all:unset;display:block;width:100%;cursor:pointer}
+.cnt .cc>button:focus-visible{outline:3px solid var(--yel)}
+.cnt .cc b,.cnt .cc small{display:block}
+.cnt .cc select{margin-top:10px;font-size:14px}
+.cnt table{width:100%;border-collapse:collapse}
+.cnt th{font-size:13px;color:var(--mut);text-align:left;font-weight:500}
+.cnt th,.cnt td{padding:10px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+.cnt td button{min-height:0;border:0;background:none;padding:0;text-align:left;font-weight:600;text-decoration:underline;text-decoration-color:var(--yel);text-decoration-thickness:3px}
+.cnt .n{white-space:nowrap}
+.cnt .f{display:block;font-size:13px;overflow-wrap:anywhere}
+.cnt #cnt-v-financeiro .c-card{margin-bottom:16px}
+@media(max-width:700px){.cnt .stack thead{display:none}
+.cnt .stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}
+.cnt .stack td{display:grid;grid-template-columns:8em minmax(0,1fr);border:0;padding:3px 0}
+.cnt .stack td::before{content:attr(data-l);font-size:13px;color:var(--mut)}
+}
+.cnt .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:14px}
+.cnt .inf{display:grid;gap:10px;align-content:start}
+.cnt .av{width:56px;height:56px;border-radius:50%;background:var(--yel);color:#3a2317;display:grid;place-items:center;font-weight:700;font-size:19px;object-fit:cover;flex:none}
+.cnt .inf .links a{font-size:14px;padding:4px 0;margin-right:6px}
+.cnt .inf button{flex:1;padding:8px 10px;font-size:14px}
+.cnt dialog{width:min(780px,100%);max-width:100%;height:100dvh;max-height:100dvh;margin:0 0 0 auto;border:0;padding:0;background:var(--bg);color:var(--ink)}
+.cnt dialog::backdrop{background:#1f140eaa}
+.cnt dialog form{display:flex;flex-direction:column;height:100%}
+.cnt .dh,.cnt .df{padding:14px 20px;background:var(--card);display:flex;gap:10px;align-items:center}
+.cnt .c-db{flex:1;overflow-y:auto;padding:18px 20px;display:grid;gap:14px;align-content:start}
+.cnt .fs{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:12px;margin-top:12px}
+.cnt .fs label{grid-column:span 2;font-size:13px;color:var(--mut)}
+.cnt .fs .w3{grid-column:span 3}
+.cnt .fs .w4{grid-column:span 4}
+.cnt .fs .w6{grid-column:1/-1}
+.cnt .fs label>*{color:var(--ink);margin-top:3px}
+.cnt .c-sub{border:1px solid var(--line);border-radius:14px;padding:12px;margin-top:12px}
+.cnt .c-sub .fs{margin-top:0}
+.cnt .chk{display:flex;gap:8px;align-items:center}
+.cnt .chk input{width:22px;min-height:22px;margin:0;accent-color:#4a2c1d}
+.cnt .at{font-size:14px;margin-top:10px}
+.cnt .at .row{margin-top:6px}
+.cnt .at button,.cnt .up{min-height:40px;padding:6px 12px;font-size:14px}
+.cnt .up{display:inline-flex;align-items:center;border:1px dashed var(--mut);border-radius:12px;cursor:pointer}
+.cnt .up input{position:absolute;opacity:0;width:1px;min-height:1px;height:1px;padding:0}
+.cnt .up:focus-within{outline:3px solid var(--yel)}
+.cnt .sum{background:var(--yel);color:#3a2317;border-radius:12px;padding:10px 14px;margin-top:12px;font-weight:500}
+.cnt .err{color:var(--bad);font-size:14px}
+@media(max-width:600px){.cnt .fs label,.cnt .fs .w3,.cnt .fs .w4{grid-column:span 3}
+.cnt .fs .w4,.cnt .fs .w6{grid-column:1/-1}
+.cnt .dh,.cnt .df,.cnt .c-db{padding-inline:14px}
+}
+.cnt #cnt-msg{background:#efe4d3;padding:10px 16px;border-radius:12px;margin-bottom:14px}
+.cnt h2{font-family:var(--tit);font-size:21px;font-weight:400;letter-spacing:-.02em}.cnt h2 em{font-style:italic;font-weight:800;background:linear-gradient(transparent 56%,var(--grifo) 56%,var(--grifo) 94%,transparent 94%);padding:0 .12em}
+.cnt .kpi strong{font-family:var(--tit);font-weight:600;font-variant-numeric:lining-nums}
+.cnt .kpi .y{background:#5a3e2e;color:#fffdf8}.cnt .kpi .y small{color:#efe4d3}
+.cnt .bar i{background:#a06f4d}.cnt .av,.cnt .sum{background:#efe4d3;color:#33231a}.cnt :focus-visible{outline-color:#a06f4d}
+.cnt button.f{min-height:0;border:0;background:none;padding:2px 0;text-align:left;text-decoration:underline;font-weight:400}
+.cnt .c-card{border:1px solid var(--line)}
+.cnt dialog{position:fixed;inset:0 0 0 auto;height:auto;max-height:none}
+@media(max-width:900px){.cnt dialog{inset:24px 0 0;width:100%;border-radius:22px 22px 0 0}.cnt .df{padding-bottom:calc(14px + env(safe-area-inset-bottom))}.cnt .tabs{width:100%}.cnt .tabs button{flex:1 0 auto;padding-inline:10px}}
+.cnt #cnt-v-financeiro .kpi .c-card{margin-bottom:0}
