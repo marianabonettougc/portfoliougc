@@ -3392,3 +3392,49 @@ table.ct-tabela{table-layout:fixed}
 .sz-canais{flex:0 0 98px;justify-content:flex-end}.sz-canais a:nth-child(n+4){display:none}
 @media (max-width:700px){.sz-canais{flex-basis:64px}.sz-st,.sz-lista li>.btn{flex-basis:104px;width:104px}}
 .pp-tag{box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;min-width:112px;height:28px;padding:0 12px;font-size:12px;font-weight:500;line-height:1}
+
+/* CONTEÚDOS MAIS LEVE (18/12/2026): topo compacto, semana em lista, quadro enxuto */
+#aba-planejar>.mb-ferramentas-secoes,#aba-planejar #pc-desc{display:none}
+#aba-planejar .pc2-cab{margin-bottom:8px;align-items:center}
+#aba-planejar .pc2-titulo{font-size:28px}
+#aba-planejar .pc-abas{margin-bottom:14px}
+.pqv-mais{position:relative}
+.pqv-mais>summary{list-style:none;cursor:pointer;font-size:12.5px;font-weight:600;padding:5px 13px;border-radius:999px;background:#f6eddf;color:#5a3e2e}
+.pqv-mais>summary::-webkit-details-marker{display:none}
+.pqv-mais>.pc-plano-acoes{position:absolute;right:0;top:calc(100% + 6px);z-index:20;display:flex;flex-direction:column;align-items:stretch;gap:6px;width:210px;padding:10px;background:#fffdf8;border:1px solid var(--linha);border-radius:14px;box-shadow:0 12px 30px rgba(61,43,32,.16)}
+.pqv-resumo{display:flex;align-items:center;gap:12px;margin:8px 0 10px;font-size:13px;color:var(--suave)}
+.pqv-resumo .pq-barra{flex:0 1 150px;display:block}
+.pqv{display:block}
+.pqv .pqv-dia{display:grid;grid-template-columns:54px minmax(0,1fr) auto;gap:12px;align-items:start;width:auto;margin:0;padding:10px 4px;background:transparent;border:0;border-top:1px solid #efe4d3;border-radius:0;box-shadow:none}
+.pqv .pqv-dia.vazia{align-items:center;padding:5px 4px}
+.pqv-data{text-align:center;padding:5px 0 6px;border-radius:12px;background:#f6eddf;color:#5a3e2e}
+.pqv-data small{display:block;font-size:11px}
+.pqv-data b{display:block;font-family:"Playfair Display",Georgia,serif;font-weight:600;font-size:21px;line-height:1.1;font-variant-numeric:lining-nums}
+.pqv-dia.vazia .pqv-data{background:transparent;padding:0;opacity:.65}
+.pqv-dia.vazia .pqv-data b{font-size:17px}
+.pqv-livre{margin:0;font-size:13px;color:var(--suave)}
+.pqv .pqv-item{display:flex;align-items:center;gap:12px;margin:0;padding:5px 0;background:transparent;border:0;border-radius:0;box-shadow:none}
+.pqv-item + .pqv-item{margin-top:6px}
+.pqv-txt{flex:1;min-width:0}
+.pqv .pqv-item button.pq-titulo{margin:0;font-family:"Playfair Display",Georgia,serif;font-weight:600;font-size:17px;line-height:1.3;font-variant-numeric:lining-nums}
+.pqv-pe{display:flex;align-items:center;gap:8px;margin-top:4px;font-size:12.5px;color:var(--suave)}
+.pqv-tipo{font-size:11.5px;font-weight:600;padding:2px 9px;border-radius:999px;background:#efe4d3;color:#5a3e2e}
+.pqv-lado{display:flex;align-items:center;gap:6px}
+.pqv-lado .pq-feito span{white-space:nowrap}
+.pqv .pqv-dia.hoje{margin-bottom:8px;padding:16px 14px;border:1px solid #e6d6bf;border-radius:18px;background:#f6eddf}
+.pqv .pqv-dia.hoje .pqv-data{background:#5a3e2e;color:#fffdf8;opacity:1;padding:7px 0 8px}
+.pqv .pqv-dia.hoje .pqv-item{flex-wrap:wrap}
+.pqv .pqv-dia.hoje .pqv-txt{flex:1 1 220px}
+.pqv .pqv-dia.hoje button.pq-titulo{font-size:22px}
+.pqv .pqv-dia.hoje .pqv-item:not(.feito) .pq-feito span{padding:8px 16px;font-size:13px;background:#5a3e2e;color:#fffdf8}
+.pqv .pqv-dia.alvo{background:#fbf3df}
+.pqv-dobra{margin-top:10px;border-top:1px solid #efe4d3;padding-top:10px}
+.pqv-dobra>summary{cursor:pointer;font-size:13px;color:var(--suave)}
+.pqv-sub{margin:18px 0 6px;font-size:13px;font-weight:600;color:#5a3e2e}
+.qp .qp-card .pc3-card-top{align-items:flex-start}
+.qp .qp-card .pc3-card-top b{flex:1;min-width:0;font-size:14px}
+.qpv-pe{display:flex;justify-content:space-between;gap:10px;font-size:12px;color:var(--suave)}
+.qpv-pe span:last-child{text-align:right}
+.qpv-mais{width:100%;padding:9px;border:0;border-radius:10px;background:#f6eddf;color:#5a3e2e;font:600 12.5px Poppins,sans-serif;cursor:pointer}
+.qpv-mais:hover{background:#efe4d3}
+@media(max-width:560px){.pqv .pqv-dia{grid-template-columns:46px minmax(0,1fr) auto;gap:10px}.pqv .pqv-item{flex-wrap:wrap}.pqv .pqv-txt{flex:1 1 100%}.pqv .pqv-dia.hoje button.pq-titulo{font-size:19px}}
