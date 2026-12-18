@@ -28,6 +28,7 @@
   const hojeISO = () => { const d = new Date(); d.setMinutes(d.getMinutes() - d.getTimezoneOffset()); return d.toISOString().slice(0, 10); };
   const menos = (s, k) => { const t = new Date(s + "T12:00:00"); t.setDate(t.getDate() - k); return t.toISOString().slice(0, 10); };
   const soma = (a) => a.reduce((x, y) => x + (y || 0), 0);
+  const somaOuNada = (a) => (a.some((v) => v != null) ? soma(a) : null);
   const mediana = (a) => { const v = a.filter((x) => x != null).sort((x, y) => x - y); return v.length ? v[Math.floor(v.length / 2)] : null; };
   const variacao = (a, b) => (a == null || b == null || !b ? null : Math.round(((a - b) / b) * 1000) / 10);
   const primeira = (t, n = 70) => { const l = String(t || "").split("\n").map((x) => x.trim()).find((x) => x && !/^#/.test(x)) || String(t || "").trim(); return l.length > n ? l.slice(0, n - 1) + "…" : l || "sem legenda"; };
@@ -91,7 +92,7 @@
       tem: L.length > 0, inscritos: comSub.length ? N(comSub[comSub.length - 1].r[0]) : null,
       views: viewsA, viewsVar: variacao(viewsA, viewsB), videos: A.length ? soma(A.map((x) => N(x.r[2]))) : null,
       ganhos: A.length ? soma(A.map((x) => N(x.r[3]))) : null, perdidos: A.length ? soma(A.map((x) => N(x.r[4]))) : null,
-      porDia: Object.fromEntries(A.map((x) => [x.data, N(x.r[1]) || 0])),
+      porDia: Object.fromEntries(A.map((x) => [x.data, N(x.r[1])])),
       lista: ((st.redes && st.redes.youtube && st.redes.youtube.videos) || []).map((v) => ({ rede: "youtube", data: isoData(v[0]), legenda: v[1] || "", link: v[2] || "", img: v[3] || "", views: N(v[4]), curtidas: N(v[5]), coment: N(v[6]), formato: "Vídeo" })),
     };
   }
@@ -101,13 +102,13 @@
     const A = faixa(J.de, J.ate), B = faixa(J.deAnt, J.ateAnt);
     const comSeg = L.filter((x) => N(x.r[0]));
     const s = (arr, i) => (arr.some((x) => N(x.r[i])) ? soma(arr.map((x) => N(x.r[i]))) : null);
-    const lista = ((st.redes && st.redes.tiktok && st.redes.tiktok.posts) || []).map((v) => ({ rede: "tiktok", data: isoData(v[0]), legenda: v[1] || "", link: v[2] || "", img: v[3] || "", views: N(v[4]), curtidas: N(v[5]), coment: N(v[6]), compart: N(v[7]), alcance: N(v[8]), formato: "Vídeo" }));
+    const lista = ((st.redes && st.redes.tiktok && st.redes.tiktok.posts) || []).map((v) => ({ rede: "tiktok", data: isoData(v[0]), legenda: v[1] || "", link: v[2] || "", img: v[3] || "", views: N(v[4]), curtidas: N(v[5]), coment: N(v[6]), compart: N(v[7]), alcance: N(v[8]), interacoes: [v[5], v[6], v[7]].some((x) => N(x) != null) ? (N(v[5]) || 0) + (N(v[6]) || 0) + (N(v[7]) || 0) : null, formato: "Vídeo" }));
     const temNumero = comSeg.length > 0 || A.some((x) => N(x.r[2])) || lista.length > 0;
     const inter = s(A, 4) != null || s(A, 5) != null || s(A, 6) != null ? (s(A, 4) || 0) + (s(A, 5) || 0) + (s(A, 6) || 0) : null;
     return {
       tem: temNumero, seguidores: comSeg.length ? N(comSeg[comSeg.length - 1].r[0]) : null, novos: s(A, 1),
       views: s(A, 2), viewsVar: variacao(s(A, 2), s(B, 2)), alcance: s(A, 3), interacoes: inter, videos: s(A, 7),
-      porDia: Object.fromEntries(A.map((x) => [x.data, N(x.r[2]) || 0])), lista,
+      porDia: Object.fromEntries(A.map((x) => [x.data, N(x.r[2])])), lista,
     };
   }
   // dez/2026: a tarefa diária grava só "metricool_instagram" (st.ig, sempre atual); o "metricool_redes"
@@ -167,17 +168,24 @@
     seta: `<svg class="traco" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg>`,
     atualizar: `<svg class="traco" viewBox="0 0 24 24"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 5v6h-6"/></svg>`,
   };
+  const LOGO = {
+    instagram: `<svg class="traco" viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="17" height="17" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.2" cy="6.8" r=".6" fill="currentColor"/></svg>`,
+    tiktok: `<svg class="traco" viewBox="0 0 24 24"><path d="M14 3.5v11.2a3.8 3.8 0 1 1-3.8-3.8"/><path d="M14 3.5c.4 2.6 2.2 4.4 5 4.6"/></svg>`,
+    youtube: `<svg class="traco" viewBox="0 0 24 24"><rect x="2.5" y="5.5" width="19" height="13" rx="4"/><path d="M10.3 9.3l4.6 2.7-4.6 2.7z"/></svg>`,
+  };
   function capa(p) {
     return `<span class="rs-capa">${p.img ? `<img src="${esc(p.img)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">` : ""}<i>${esc((REDES[p.rede] || "")[0] || "")}</i></span>`;
   }
 
   // gráfico de linhas (várias séries) com dica
+  // dez/2026 (visual jovial): linhas grossas e contínuas, área suave embaixo de cada uma e bolinha com o
+  // número no último dia com dado. Dia sem número (null) não vira zero: a linha para ali.
   function grafico(series, rotulos) {
     const tem = series.filter((s) => s.valores.some((v) => v));
     if (!tem.length || rotulos.length < 2) return `<p class="rs-vazio">Sem números neste período.</p>`;
     const larg = ($("#aba-metricas") || {}).clientWidth || 760;
-    const W = Math.max(300, Math.round(larg > 900 ? larg * 0.56 : larg - 60)), H = 200, pe = 42, pd = 10, pt = 12, pb = 24;
-    const max = Math.max(...tem.flatMap((s) => s.valores), 1);
+    const W = Math.max(300, Math.round(larg > 900 ? larg * 0.56 : larg - 60)), H = 210, pe = 42, pd = 44, pt = 18, pb = 24;
+    const max = Math.max(...tem.flatMap((s) => s.valores.filter((v) => v != null)), 1);
     const passo = Math.pow(10, Math.floor(Math.log10(max)));
     const topo = Math.ceil(max / passo) * passo;
     const x = (i) => pe + i * (W - pe - pd) / (rotulos.length - 1);
@@ -185,16 +193,29 @@
     const grades = [0, 0.5, 1].map((f) => `<line x1="${pe}" x2="${W - pd}" y1="${y(topo * f)}" y2="${y(topo * f)}" class="rs-grade"/><text x="${pe - 6}" y="${y(topo * f) + 4}" class="rs-eixo" text-anchor="end">${curto(topo * f)}</text>`).join("");
     const nRot = Math.min(W < 500 ? 4 : 6, rotulos.length);
     const rots = Array.from({ length: nRot }, (_, k) => Math.round(k * (rotulos.length - 1) / (nRot - 1))).map((i) => `<text x="${x(i)}" y="${H - 5}" class="rs-eixo" text-anchor="middle">${esc(rotulos[i])}</text>`).join("");
-    const linhas = tem.map((s, k) => {
-      const d = s.valores.map((v, i) => `${i ? "L" : "M"}${x(i).toFixed(1)},${y(v || 0).toFixed(1)}`).join("");
-      const area = k === 0 ? `<path d="${d}L${x(rotulos.length - 1)},${y(0)}L${x(0)},${y(0)}Z" fill="${s.cor}" opacity=".07"/>` : "";
-      return `${area}<path d="${d}" fill="none" stroke="${s.cor}" stroke-width="2" ${k ? 'stroke-dasharray="5 4"' : ""} stroke-linejoin="round"/>`;
-    }).join("");
+    const trechos = (vals) => { const out = []; let cur = []; vals.forEach((v, i) => { if (v == null) { if (cur.length) out.push(cur); cur = []; } else cur.push(i); }); if (cur.length) out.push(cur); return out; };
+    const uid = Math.random().toString(36).slice(2, 7);
+    const defs = tem.map((s, k) => `<linearGradient id="rsg-${uid}-${k}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${s.cor}" stop-opacity=".22"/><stop offset="1" stop-color="${s.cor}" stop-opacity="0"/></linearGradient>`).join("");
+    const pontas = [];
+    const linhas = tem.map((s, k) => trechos(s.valores).map((idx) => {
+      const d = idx.map((i, j) => `${j ? "L" : "M"}${x(i).toFixed(1)},${y(s.valores[i]).toFixed(1)}`).join("");
+      const area = idx.length > 1 ? `<path d="${d}L${x(idx[idx.length - 1]).toFixed(1)},${y(0)}L${x(idx[0]).toFixed(1)},${y(0)}Z" fill="url(#rsg-${uid}-${k})"/>` : "";
+      return `${area}<path d="${d}" fill="none" stroke="${s.cor}" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>`;
+    }).join("") + (() => {
+      let ult = -1; s.valores.forEach((v, i) => { if (v != null) ult = i; });
+      if (ult < 0) return "";
+      pontas.push({ k, cx: x(ult), cy: y(s.valores[ult]), v: s.valores[ult], cor: s.cor });
+      return "";
+    })()).join("");
+    // rótulos das pontas sem encavalar
+    pontas.sort((a, b) => a.cy - b.cy);
+    pontas.forEach((p, i) => { if (i && p.cy - pontas[i - 1].ty < 15) p.ty = pontas[i - 1].ty + 15; else p.ty = p.cy; });
+    const marcas = pontas.map((p) => `<circle cx="${p.cx.toFixed(1)}" cy="${p.cy.toFixed(1)}" r="5" fill="#fffdf8" stroke="${p.cor}" stroke-width="3"/><text x="${(p.cx + 9).toFixed(1)}" y="${(p.ty + 4).toFixed(1)}" class="rs-ponta" fill="${p.cor}">${curto(p.v)}</text>`).join("");
     const dados = { W, H, pe, pd, pt, pb, topo, rotulos, series: tem.map((s) => ({ nome: s.nome, cor: s.cor, valores: s.valores })) };
     return `<div class="rs-graf" data-g='${esc(JSON.stringify(dados))}'>
-      <svg viewBox="0 0 ${W} ${H}" style="aspect-ratio:${W}/${H}" role="img" aria-label="Visualizações">${grades}${linhas}${rots}
+      <svg viewBox="0 0 ${W} ${H}" style="aspect-ratio:${W}/${H}" role="img" aria-label="Visualizações"><defs>${defs}</defs>${grades}${linhas}${marcas}${rots}
         <line class="rs-cursor" x1="0" x2="0" y1="${pt}" y2="${H - pb}" visibility="hidden"/></svg><div class="rs-dica" hidden></div></div>
-      <p class="rs-legenda">${tem.map((s, k) => `<span><i style="background:${s.cor}${k ? ";opacity:.75" : ""}"></i>${esc(s.nome)}</span>`).join("")}</p>`;
+      <p class="rs-legenda">${tem.map((s) => `<span><i style="background:${s.cor}"></i>${esc(s.nome)}</span>`).join("")}</p>`;
   }
   function ligarGraficos(raiz) {
     raiz.querySelectorAll(".rs-graf").forEach((g) => {
@@ -206,7 +227,7 @@
         const i = Math.max(0, Math.min(n - 1, Math.round((px - D.pe) / ((D.W - D.pe - D.pd) / (n - 1)))));
         const cx = D.pe + i * (D.W - D.pe - D.pd) / (n - 1);
         cur.setAttribute("x1", cx); cur.setAttribute("x2", cx); cur.setAttribute("visibility", "visible");
-        dica.innerHTML = `<b>${esc(D.rotulos[i])}</b>${D.series.map((s) => `<span><i style="background:${s.cor}"></i>${num(s.valores[i] || 0)} ${esc(s.nome)}</span>`).join("")}`;
+        dica.innerHTML = `<b>${esc(D.rotulos[i])}</b>${D.series.map((s) => `<span><i style="background:${s.cor}"></i>${s.valores[i] == null ? "sem dado" : num(s.valores[i])} ${esc(s.nome)}</span>`).join("")}`;
         dica.hidden = false;
         dica.style.left = Math.min(Math.max(cx / D.W * r.width, 80), r.width - 80) + "px";
       };
@@ -241,10 +262,10 @@
       for (let i = 0; i < datas.length; i += 7) {
         const sem = datas.slice(i, i + 7);
         rotulos.push(`sem. ${diaBR(sem[0])}`);
-        sIG.push(soma(sem.map((d) => porDiaIG[d] || 0))); sYT.push(soma(sem.map((d) => yt.porDia[d] || 0))); sTK.push(soma(sem.map((d) => tk.porDia[d] || 0)));
+        sIG.push(somaOuNada(sem.map((d) => porDiaIG[d] ?? null))); sYT.push(somaOuNada(sem.map((d) => yt.porDia[d] ?? null))); sTK.push(somaOuNada(sem.map((d) => tk.porDia[d] ?? null)));
       }
     } else {
-      rotulos = datas.map(diaBR); sIG = datas.map((d) => porDiaIG[d] || 0); sYT = datas.map((d) => yt.porDia[d] || 0); sTK = datas.map((d) => tk.porDia[d] || 0);
+      rotulos = datas.map(diaBR); sIG = datas.map((d) => porDiaIG[d] ?? null); sYT = datas.map((d) => yt.porDia[d] ?? null); sTK = datas.map((d) => tk.porDia[d] ?? null);
     }
 
     // melhor dia (Metricool: melhor horário do Instagram, valor maior = melhor)
@@ -252,11 +273,13 @@
     let melhorDia = "";
     if (mh) {
       const medias = DIAS.map((_, i) => { const h = mh[String(i + 1)] || []; return h.length ? soma(h) / h.length : 0; });
-      const maxM = Math.max(...medias, 1), imax = medias.indexOf(Math.max(...medias));
+      const maxM = Math.max(...medias, 1), minM = Math.min(...medias), imax = medias.indexOf(Math.max(...medias));
+      const alt = (m) => (maxM - minM < 0.01 ? 60 : Math.round(22 + 78 * (m - minM) / (maxM - minM)));
+      const rel = (m) => Math.round(m / maxM * 100);
       const horas = mh[String(imax + 1)] || [];
       const hmax = horas.indexOf(Math.max(...horas));
-      melhorDia = `<div class="rs-barras">${medias.map((m, i) => `<div class="rs-barra${i === imax ? " top" : ""}" title="${DIAS[i]}"><b>${i === imax ? "melhor" : ""}</b><span style="height:${Math.max(8, Math.round(m / maxM * 100))}%"></span><small>${DIAS[i]}</small></div>`).join("")}</div>
-        <p class="rs-nota">${DIAS[imax]} rende mais${hmax >= 0 ? `, por volta das <b>${hmax}h</b>` : ""}. Conta do Metricool pela atividade do seu público no Instagram.</p>`;
+      melhorDia = `<div class="rs-barras">${medias.map((m, i) => `<div class="rs-barra${i === imax ? " top" : ""}" title="${DIAS[i]}: ${rel(m)}% do melhor dia"><b>${i === imax ? "melhor" : rel(m) + "%"}</b><span style="height:${alt(m)}%"></span><small>${DIAS[i]}</small></div>`).join("")}</div>
+        <p class="rs-nota">${DIAS[imax]} rende mais${hmax >= 0 ? `, por volta das <b>${hmax}h</b>` : ""}. A porcentagem compara cada dia com o melhor, pela atividade do seu público no Instagram (Metricool).</p>`;
     } else melhorDia = `<p class="rs-vazio">O melhor horário chega com a próxima leitura do Metricool.</p>`;
 
     // consistência: posts das últimas 4 semanas x meta do ritmo
@@ -267,12 +290,11 @@
     const feitos = postsIG28 + yt28, esperado = meta * 4;
     const pc = Math.min(100, Math.round(feitos / esperado * 100));
     const arco = (p) => { const a = Math.PI * (1 - p / 100), cx = 80, cy = 80, r = 62; return `M18,80 A62,62 0 0 1 ${(cx + r * Math.cos(a)).toFixed(1)},${(cy - r * Math.sin(a)).toFixed(1)}`; };
-    const tracos = Array.from({ length: 23 }, (_, i) => { const a = Math.PI * (1 - i / 22); return `<line x1="${(80 + 54 * Math.cos(a)).toFixed(1)}" y1="${(80 - 54 * Math.sin(a)).toFixed(1)}" x2="${(80 + 46 * Math.cos(a)).toFixed(1)}" y2="${(80 - 46 * Math.sin(a)).toFixed(1)}" class="${i / 22 * 100 <= pc ? "on" : ""}"/>`; }).join("");
 
     const plat = [
-      ["instagram", P ? P.seguidores : null, "seguidores no Instagram"],
-      ["tiktok", tk.seguidores, "seguidores no TikTok"],
-      ["youtube", yt.inscritos, "inscritos no YouTube"],
+      ["instagram", P ? P.seguidores : null, "seguidores", liquidoIG],
+      ["tiktok", tk.seguidores, "seguidores", tk.novos],
+      ["youtube", yt.inscritos, "inscritos", liquidoYT],
     ];
     const maior = plat.filter((p) => p[1]).sort((a, b) => b[1] - a[1])[0];
 
@@ -284,19 +306,19 @@
       ${kpi(3, `Posts, ${st.dias} dias`, num(postsTot), "", partes || "nenhum post no período", ICO.video)}
     </div>
     <div class="rs-g2">
-      <div class="rs-cartao"><div class="rs-cab"><h3>Visualizações por ${st.dias === 90 ? "semana" : "dia"}</h3><small>Instagram e YouTube${tk.tem ? " e TikTok" : ""}</small></div>
+      <div class="rs-cartao"><div class="rs-cab"><h3>Suas <em>views</em> por ${st.dias === 90 ? "semana" : "dia"}</h3><small>${tk.tem ? "Instagram, TikTok e YouTube" : "Instagram e YouTube"}</small></div>
         <div class="rs-num-grande"><strong>${curto(viewsTot)}</strong>${chipVar(varTot)}<small>nos últimos ${st.dias} dias</small></div>
         ${grafico([{ nome: "Instagram", cor: COR.instagram, valores: sIG }, { nome: "YouTube", cor: COR.youtube, valores: sYT }, { nome: "TikTok", cor: COR.tiktok, valores: sTK }], rotulos)}
       </div>
-      <div class="rs-cartao"><div class="rs-cab"><h3>Melhor dia para postar</h3><small>Instagram</small></div>${melhorDia}</div>
+      <div class="rs-cartao"><div class="rs-cab"><h3>Melhor dia pra <em>postar</em></h3><small>Instagram</small></div>${melhorDia}</div>
     </div>
     <div class="rs-g2">
-      <div class="rs-cartao"><div class="rs-cab"><h3>Público por plataforma</h3>${maior ? `<span class="rs-pilula">Maior: ${REDES[maior[0]]}</span>` : ""}</div>
-        <div class="rs-publico">${plat.map(([r, v, t]) => `<div class="rs-pub" style="--c:${COR[r]}"><strong>${v ? num(v) : "sem dado"}</strong><small>${t}</small></div>`).join("")}</div>
+      <div class="rs-cartao"><div class="rs-cab"><h3>Quem tá te <em>acompanhando</em></h3>${maior ? `<span class="rs-pilula">${ICO.fogo}${REDES[maior[0]]} puxando a fila</span>` : ""}</div>
+        <div class="rs-publico">${plat.map(([r, v, t, saldo]) => `<div class="rs-pub rs-pub-${r}"><span class="rs-pub-ico">${LOGO[r]}</span><small class="rs-pub-rede">${REDES[r]}</small><strong>${v ? num(v) : "sem dado"}</strong><small>${t}</small>${saldo != null ? `<span class="rs-chip ${saldo >= 0 ? "sobe" : "desce"}">${saldo >= 0 ? "+" : "−"}${num(Math.abs(saldo))} em ${st.dias} dias</span>` : ""}</div>`).join("")}</div>
         ${!tk.tem ? `<p class="rs-nota">O TikTok está conectado no Metricool, mas ainda não trouxe números. Vale abrir o Metricool e conferir a conexão do TikTok.</p>` : ""}
       </div>
-      <div class="rs-cartao"><div class="rs-cab"><h3>Consistência de postagem</h3><small>últimas 4 semanas</small></div>
-        <div class="rs-gauge"><svg viewBox="0 0 160 92" aria-hidden="true">${tracos}<path d="M18,80 A62,62 0 0 1 142,80" class="rs-g-fundo"/><path d="${arco(pc)}" class="rs-g-arco"/></svg>
+      <div class="rs-cartao"><div class="rs-cab"><h3>Sua <em>constância</em></h3><small>últimas 4 semanas</small></div>
+        <div class="rs-gauge"><svg viewBox="0 0 160 92" aria-hidden="true"><path d="M18,80 A62,62 0 0 1 142,80" class="rs-g-fundo"/><path d="${arco(pc)}" class="rs-g-arco"/></svg>
           <div><strong>${pc}%</strong><small>${feitos} de ${esperado} posts (meta de ${meta} por semana)</small></div></div>
       </div>
     </div>`;
@@ -373,16 +395,16 @@
     <div class="rs-pills" role="tablist">${Object.entries(REDES).map(([r, t]) => `<button type="button" data-rede="${r}" class="${st.rede === r ? "ativo" : ""}" aria-pressed="${st.rede === r}"><i style="background:${COR[r]}"></i>${t}</button>`).join("")}</div>
     <div class="rs-kpis rs-kpis3">${cards}</div>
     <div class="rs-g2 rs-g2-larga">
-      <div class="rs-cartao"><div class="rs-cab"><h3>Posts que mais rodaram</h3>
+      <div class="rs-cartao"><div class="rs-cab"><h3>Posts que mais <em>rodaram</em></h3>
         <div class="rs-ordem"><label for="rs-ordem">Ordenar</label><select id="rs-ordem"><option value="views"${k === "views" ? " selected" : ""}>Mais vistos</option><option value="eng"${k === "eng" ? " selected" : ""}>Mais engajamento</option><option value="data"${k === "data" ? " selected" : ""}>Mais novos</option></select></div></div>
         ${ord.length ? `<div class="rs-tabela-caixa"><table class="rs-tabela"><thead><tr><th>Conteúdo</th><th>Formato</th><th>Visualizações</th><th>Eng.</th></tr></thead><tbody>
           ${ord.slice(0, 10).map((p, i) => `<tr><td><a class="rs-post" href="${esc(p.link)}" target="_blank" rel="noopener">${capa(p)}<span><b>${esc(primeira(p.legenda, 64))}</b><small>#${i + 1} · ${diaBR(p.data)}</small></span></a></td><td><span class="rs-tag">${esc(p.formato)}</span></td><td>${num(p.views)}</td><td>${engPost(p) == null ? "–" : pct(engPost(p))}</td></tr>`).join("")}
         </tbody></table></div>` : `<p class="rs-vazio">Nenhum post ${REDES[rede]} nos últimos ${st.dias} dias${rede === "instagram" ? " (o Metricool lê seus posts desde que foi conectado, em 30/10)" : ""}.</p>`}
       </div>
       <div class="rs-lado">
-        <div class="rs-cartao"><div class="rs-cab"><h3>O que está funcionando</h3><span class="rs-cont">${L.bom.length}</span></div>
+        <div class="rs-cartao"><div class="rs-cab"><h3>O que tá <em>funcionando</em></h3><span class="rs-cont">${L.bom.length}</span></div>
           ${L.bom.length ? `<ul class="rs-leitura">${L.bom.map((x) => item("bom", ICO.ok, x)).join("")}</ul>` : `<p class="rs-vazio">Ainda sem número suficiente para dizer.</p>`}</div>
-        <div class="rs-cartao"><div class="rs-cab"><h3>O que não está funcionando</h3><span class="rs-cont">${L.ruim.length}</span></div>
+        <div class="rs-cartao"><div class="rs-cab"><h3>O que não tá <em>rolando</em></h3><span class="rs-cont">${L.ruim.length}</span></div>
           ${L.ruim.length ? `<ul class="rs-leitura">${L.ruim.map((x) => item("ruim", ICO.x, x)).join("")}</ul>` : `<p class="rs-vazio">Nada chamando atenção agora.</p>`}</div>
       </div>
     </div>`;
@@ -470,13 +492,13 @@
     const sec = $("#aba-metricas"); if (!sec) return;
     const J = janela(st.dias);
     const P = J.P;
-    const yt = youtube(J);
+    const yt = youtube(J), tk = tiktok(J);
     // a leitura mais nova entre as duas chaves (o redes parou em 11/11; o Instagram é lido todo dia)
     const lido = [st.redes && st.redes.atualizadoEm, (P && P.atualizadoEm) || (st.ig && st.ig.atualizadoEm)]
       .filter((d) => d && !isNaN(new Date(d)))
       .sort((a, b) => new Date(b) - new Date(a))[0] || null;
-    const resumo = P || yt.tem
-      ? `@maribonettougc teve ${curto((P && P.views || 0) + (yt.views || 0))} visualizações nos últimos ${st.dias} dias, somando Instagram e YouTube.`
+    const resumo = P || yt.tem || tk.tem
+      ? `@maribonettougc teve ${curto((P && P.views || 0) + (yt.views || 0) + (tk.views || 0))} visualizações nos últimos ${st.dias} dias, somando Instagram, TikTok e YouTube.`
       : "Os números chegam do Metricool uma vez por dia.";
     const ABAS = [["geral", "Visão geral", ICO.olho], ["plataformas", "Plataformas", ICO.camada], ["tendencias", "Tendências", ICO.fogo], ["calendario", "Calendário", ICO.cal]];
     let corpo = "";

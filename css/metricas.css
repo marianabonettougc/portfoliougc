@@ -249,3 +249,91 @@
  .rs-kpi-cab svg{width:16px;height:16px}
  .rs-cartao{border-radius:19px}
 }
+
+/* =========================================================
+   REDES SOCIAIS NA PEGADA JOVIAL (18/12/2026, pedido da Mari: "pegada jovial")
+   Mesma linha do css/jovial.css: tinta escura, amarelo #FCEEA8 (Pantone 938 C) como cor principal,
+   palavra-chave do título grifada, cartões com contraste e pílulas redondas.
+   ========================================================= */
+.rs{--rs-tinta:#33231a;--rs-escuro:#3a271c;--rs-amarelo:#FCEEA8;--rs-amarelo-f:#f0dc7c;--rs-creme:#fffdf8}
+
+/* títulos dos blocos: palavra-chave grifada */
+.rs .rs-cab h3:has(em){font-weight:400!important}
+.rs .rs-cab h3 em{font-style:italic;font-weight:800;color:var(--rs-tinta);
+  background:linear-gradient(transparent 56%,var(--rs-amarelo) 56%,var(--rs-amarelo) 94%,transparent 94%);padding:0 .12em;margin:0 -.04em}
+
+/* período, abas e redes em pílula */
+.rs .rs-periodo{background:var(--rs-creme);border:1px solid rgba(107,74,53,.16)}
+.rs .rs-periodo button.ativo{background:var(--rs-tinta);color:var(--rs-amarelo);font-weight:600}
+.rs .rs-abas button{height:38px;padding:0 17px;border-color:rgba(107,74,53,.16);background:var(--rs-creme)}
+.rs .rs-abas button.ativo{background:var(--rs-amarelo);border-color:var(--rs-amarelo-f);color:var(--rs-tinta);font-weight:600}
+.rs .rs-pills{background:var(--rs-creme);border:1px solid rgba(107,74,53,.16)}
+.rs .rs-pills button.ativo{background:var(--rs-amarelo);color:var(--rs-tinta);font-weight:600;box-shadow:none}
+
+/* números do topo: um escuro, um amarelo e os outros claros */
+.rs .rs-blob{display:none}
+.rs .rs-kpi{border-radius:22px;padding:17px 18px 15px;border:1px solid rgba(107,74,53,.14);background:var(--rs-creme);transition:transform .18s ease,box-shadow .18s ease}
+.rs .rs-kpi:hover{transform:translateY(-2px);box-shadow:0 10px 24px rgba(58,39,28,.1)}
+.rs .rs-kpi-cab{font-size:12px;font-weight:600;letter-spacing:.02em;color:var(--suave)}
+.rs .rs-kpi-cab svg{width:30px;height:30px;padding:6px;border-radius:10px;background:var(--rs-amarelo);color:var(--rs-tinta);transform:rotate(-6deg);box-shadow:0 4px 10px rgba(107,74,53,.12)}
+.rs .rs-kpi strong{font-size:38px;color:var(--rs-tinta);letter-spacing:-.02em}
+.rs .rs-kpi .rs-chip{background:var(--rs-amarelo);color:var(--rs-tinta)}
+.rs .rs-kpi .rs-chip.desce{background:#f6d9cf;color:#8a2f22}
+.rs .rs-k0{background:var(--rs-escuro);border-color:var(--rs-escuro)}
+.rs .rs-k0 .rs-kpi-cab,.rs .rs-k0 small{color:#e9dccb}
+.rs .rs-k0 strong{color:var(--rs-amarelo)}
+.rs .rs-k0 .rs-kpi-cab svg{transform:rotate(6deg)}
+.rs .rs-k1{background:var(--rs-amarelo);border-color:var(--rs-amarelo-f)}
+.rs .rs-k1 .rs-kpi-cab,.rs .rs-k1 small{color:#5b4334}
+.rs .rs-k1 .rs-kpi-cab svg{background:var(--rs-tinta);color:var(--rs-amarelo)}
+.rs .rs-k1 .rs-chip{background:var(--rs-tinta);color:var(--rs-amarelo)}
+.rs .rs-k3 .rs-kpi-cab svg{transform:rotate(5deg)}
+
+/* cartões e número grande */
+.rs .rs-cartao{border-radius:22px;background:var(--rs-creme);border-color:rgba(107,74,53,.14)}
+.rs .rs-num-grande strong{font-size:40px;color:var(--rs-tinta)}
+.rs .rs-num-grande .rs-chip,.rs .rs-pilula{background:var(--rs-amarelo);color:var(--rs-tinta)}
+.rs .rs-pilula{display:inline-flex;align-items:center;gap:5px;font-weight:600}
+.rs .rs-pilula svg{width:14px;height:14px}
+.rs .rs-cont{background:var(--rs-amarelo);color:var(--rs-tinta)}
+
+/* gráfico */
+.rs .rs-grade{stroke:rgba(107,74,53,.12);stroke-dasharray:3 4}
+.rs .rs-ponta{font-size:11.5px;font-weight:700;font-family:Poppins,sans-serif}
+.rs .rs-legenda i{width:14px;height:5px;border-radius:3px}
+.rs .rs-dica{border-radius:14px;border-color:rgba(107,74,53,.2)}
+
+/* melhor dia */
+.rs .rs-barra span{background:#efe4d3;transition:height .3s ease}
+.rs .rs-barra.top span{background:var(--rs-tinta);box-shadow:inset 0 -12px 0 var(--rs-amarelo)}
+.rs .rs-barra b{font-size:10.5px;color:var(--suave);font-weight:500}
+.rs .rs-barra.top b{background:var(--rs-amarelo);color:var(--rs-tinta);font-weight:700;padding:1px 7px;border-radius:999px}
+
+/* quem tá te acompanhando */
+.rs .rs-pub{position:relative;border:1px solid rgba(107,74,53,.14);border-radius:18px;padding:13px 13px 12px;background:#fff;display:flex;flex-direction:column;gap:2px;min-width:0}
+.rs .rs-pub-ico{width:34px;height:34px;border-radius:11px;display:grid;place-items:center;margin-bottom:6px;transform:rotate(-5deg)}
+.rs .rs-pub-ico svg{width:19px;height:19px}
+.rs .rs-pub-instagram .rs-pub-ico{background:var(--rs-amarelo);color:var(--rs-tinta)}
+.rs .rs-pub-tiktok .rs-pub-ico{background:var(--rs-tinta);color:var(--rs-amarelo);transform:rotate(5deg)}
+.rs .rs-pub-youtube .rs-pub-ico{background:#f2d7c8;color:#8a4a2e}
+.rs .rs-pub-rede{font-size:11px!important;font-weight:600;letter-spacing:.06em;text-transform:uppercase}
+.rs .rs-pub strong{font-size:30px;color:var(--rs-tinta)}
+.rs .rs-pub .rs-chip{margin-top:6px;background:var(--rs-amarelo);color:var(--rs-tinta)}
+.rs .rs-pub .rs-chip.desce{background:#f6d9cf;color:#8a2f22}
+
+/* sua constância: arco grosso amarelo e preto */
+.rs .rs-g-fundo{stroke:var(--rs-amarelo);stroke-width:15}
+.rs .rs-g-arco{stroke:var(--rs-tinta);stroke-width:15}
+.rs .rs-gauge strong{font-size:40px;color:var(--rs-tinta);margin-top:-30px}
+
+/* leitura e posts */
+.rs .rs-leitura li.bom > span{background:var(--rs-amarelo);color:var(--rs-tinta)}
+.rs .rs-tag{background:#f3ead8;color:var(--rs-tinta)}
+.rs .rs-capa{border-radius:11px}
+
+@media(max-width:640px){
+  .rs .rs-kpi strong{font-size:30px}
+  .rs .rs-pub strong{font-size:22px}
+  .rs .rs-publico{gap:8px}
+}
+.rs .rs-pub .rs-chip{white-space:normal;line-height:1.3}
