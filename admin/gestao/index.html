@@ -16,10 +16,10 @@
   // O aplicativo só roda dentro do painel (cada página é uma aba). Aberto sozinho, volta para o painel.
   if (window.top === window.self) location.replace("../#dashboard");
 </script>
-<script src="../../js/banco.js?v=202612172350"></script>
-<script src="../../js/dialogos.js?v=202612172350"></script>
-<script src="../../js/metricool-ig.js?v=202612172350"></script>
-<script src="../../js/corretor.js?v=202612172350"></script>
+<script src="../../js/banco.js?v=202612180010"></script>
+<script src="../../js/dialogos.js?v=202612180010"></script>
+<script src="../../js/metricool-ig.js?v=202612180010"></script>
+<script src="../../js/corretor.js?v=202612180010"></script>
 <script>
   // Usa o mesmo banco e o mesmo login do painel (projeto Admin UGC)
   window.APP_CONFIG = { SUPABASE_URL: window.BANCO_URL, SUPABASE_ANON_KEY: window.BANCO_CHAVE };
@@ -1113,6 +1113,38 @@
   @media(max-width:900px){ .kanban{grid-template-columns:1fr;} }
   .kanban-col{ background:var(--sand); border-radius:var(--radius-lg); padding:12px; min-height:160px; }
   .kanban-col h4{ font-size:14px; margin:2px 6px 10px; text-transform:uppercase; letter-spacing:.04em; color:var(--graphite-soft); }
+  /* cartões da grade de UGC's & Publis (17/12/2026) */
+  .grid-3:has(> .jc){ align-items:stretch; }
+  .kanban-card.jc{ display:flex; flex-direction:column; gap:14px; padding:16px; margin:0; height:100%; box-sizing:border-box; }
+  .jc-topo{ display:flex; gap:12px; align-items:flex-start; }
+  .jc-topo .db-logo{ width:40px; height:40px; }
+  .jc-nome{ flex:1; min-width:0; display:flex; flex-direction:column; gap:3px; }
+  .jc-selos{ display:flex; align-items:center; gap:6px; margin-bottom:2px; }
+  .jc-nome strong{ font-size:15px; line-height:1.3; color:var(--graphite); display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; }
+  .jc-tag{ font-size:12px; color:var(--butter); font-weight:500; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .jc-sub{ font-size:13px; color:var(--graphite-soft); }
+  .jc-mais-caixa{ position:relative; flex-shrink:0; }
+  .jc-mais{ border:0; background:none; width:30px; height:30px; border-radius:8px; display:flex; align-items:center; justify-content:center; color:var(--graphite-soft); cursor:pointer; }
+  .jc-mais:hover{ background:var(--sand); color:var(--graphite); }
+  .job-menu .jc-excluir{ color:#9a3b2e; }
+  .jc-datas{ display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:8px; padding:10px 0; border-top:1px solid var(--line); border-bottom:1px solid var(--line); }
+  .jc-data{ display:flex; flex-direction:column; gap:2px; min-width:0; }
+  .jc-data small{ font-size:9.5px; text-transform:uppercase; letter-spacing:.06em; font-weight:600; color:#a08e80; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .jc-data b{ font-weight:500; font-size:13px; color:var(--graphite); white-space:nowrap; }
+  .jc-data.vazia b{ color:#c9b9aa; }
+  .jc-data.passou b{ color:#a08e80; font-weight:400; }
+  .jc-data.proxima b{ font-weight:700; color:var(--graphite); }
+  .jc-data.proxima small{ color:var(--wine); }
+  .jc-data.atraso b, .jc-data.atraso small{ color:var(--butter); font-weight:700; }
+  .jc-hoje{ align-self:flex-start; font-style:normal; font-size:10.5px; font-weight:600; background:#FCEEA8; color:var(--graphite); border-radius:99px; padding:1px 8px; margin-top:2px; }
+  .jc-pe{ margin-top:auto; display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap; }
+  .jc-valor{ display:flex; align-items:baseline; gap:8px; }
+  .jc-valor strong{ font-size:17px; color:var(--graphite); }
+  .jc-status{ font-size:12px; font-weight:600; color:#8a6a1f; background:#FCEEA8; border-radius:99px; padding:2px 9px; }
+  .jc-status.pago{ color:#fff; background:var(--moss); }
+  .jc-acoes{ display:flex; gap:6px; }
+  .jc-pagar{ background:var(--moss); color:#fff; border-color:var(--moss); }
+  @media(max-width:640px){ .jc-datas{ grid-template-columns:repeat(2,minmax(0,1fr)); row-gap:10px; } }
   .kanban-card{ background:var(--card-bg); border-radius:12px; padding:12px; margin-bottom:8px; box-shadow:var(--shadow); }
   /* Quadro de roteiros compacto (nov/2026, print da Mari) */
   .rq-quadro{ display:flex; gap:12px; overflow-x:auto; padding-bottom:10px; align-items:flex-start; }
@@ -1216,6 +1248,7 @@
   .row-item{ padding:12px 14px; font-size:13.5px; }
   .row-item strong{ font-size:14px; }
   .kanban-card{ padding:12px; font-size:14px; }
+  .kanban-card.jc{ padding:16px; }
   .kanban-card .btn{ font-size:13.5px; padding:6px 12px; }
   .badge{ font-size:11px; padding:3px 9px; }
   .field label{ font-size:13.5px; font-weight:500; }
@@ -2247,7 +2280,7 @@
 .apv-pal input{position:absolute;inset:0;opacity:0;width:100%;height:100%;cursor:pointer}
 .apv-pal i{display:block;width:26px;height:26px;border-radius:8px;border:1px solid rgba(107,74,53,.18)}
 </style>
-<link rel="stylesheet" href="../../css/jovial.css?v=202612172350">
+<link rel="stylesheet" href="../../css/jovial.css?v=202612180010">
 </head>
 <body>
 <div id="root"></div>
@@ -7365,43 +7398,74 @@ function OrgCard({j, onEdit, onDelete, onMarkPaid, onDuplicate, onDragStart}){
     </div>
   );
 }
-function JobCard({j, onEdit, onDelete, onMarkPaid, onDuplicate, draggable, onDragStart}){
+// cartão da grade de UGC's & Publis (17/12/2026, pedido da Mari: alinhar as datas, selo Hoje na própria data,
+// ações sempre no pé, logo da marca, valor junto do status, Marcar pago só depois da entrega, duplicar/excluir no •••)
+function JobCard({j, onEdit, onDelete, onMarkPaid, onDuplicate, draggable, onDragStart, logos}){
+  const [menu,setMenu] = useState(false);
   const hoje = todayISO();
-  const isHoje = j.prazoEntrega===hoje;
   const totalV = qtdItens(j.entregaveis?.videos), totalF = qtdItens(j.entregaveis?.fotos), totalS = qtdItens(j.entregaveis?.stories);
   const pago = j.pagamento && j.pagamento.status==="Pago";
+  const permuta = j.tipoJob==="Permuta";
+  const finalizado = ehFinalizado(j.status);
+  const entregue = finalizado || ehPosAprovacao(j.status) || j.status===FIN_AGUARDANDO;
+  // título: a hashtag da campanha sai do nome e vai para a linha de baixo, menor
+  const nomeBruto = String(j.marca||"");
+  const tags = (nomeBruto.match(/#[\wÀ-ÿ]+/g)||[]);
+  const titulo = nomeBruto.replace(/#[\wÀ-ÿ]+/g,"").replace(/\s*[•|·]\s*/g," · ").replace(/(\s·\s*)+$/,"").replace(/^\s*·\s*/,"").replace(/\s{2,}/g," ").trim();
+  const contagem = [totalV>0 && `${totalV} ${totalV>1?"vídeos":"vídeo"}`, totalF>0 && `${totalF} ${totalF>1?"fotos":"foto"}`, totalS>0 && `${totalS} stories`].filter(Boolean).join(" + ");
+  const sub = [resumoEntregas(j) || contagem || "Conteúdo", j.nicho].filter(Boolean).join(" · ");
+  // as 4 datas, sempre nas mesmas colunas
+  const pg = j.pagamento || {};
+  const fech = dataFechamentoJob(j);
+  const entrega = entregasDoJob(j).slice(-1)[0] || j.prazoEntrega || "";
+  const publicacao = j.categoria==="Publi" ? postagemDoJob(j) : "";
+  const pagamento = pago ? (pg.dataPagamento || j.dataPagamento || pg.dataPrevista || "") : (j.dataPagamento || pg.dataPrevista || "");
+  const proxima = [entrega && !entregue && entrega, publicacao && !finalizado && publicacao, pagamento && !pago && !permuta && pagamento].filter(d=>d && d>=hoje).sort()[0] || "";
+  const br = (iso) => iso ? iso.slice(8,10)+"/"+iso.slice(5,7)+"/"+iso.slice(0,4) : "";
+  function data(rotulo, iso, feito){
+    let cls = "jc-data";
+    if(!iso) cls += " vazia";
+    else if(iso===proxima) cls += " proxima";
+    else if(feito || iso<hoje) cls += (iso<hoje && !feito ? " atraso" : " passou");
+    return <span className={cls}><small>{rotulo}</small><b>{iso ? br(iso) : "—"}</b>{iso===hoje && !feito && <i className="jc-hoje">hoje</i>}</span>;
+  }
   return (
-    <div className="kanban-card" draggable={draggable} onDragStart={draggable ? (e)=>onDragStart(e, j.id) : undefined}>
-      <div style={{display:"flex", alignItems:"center", gap:6, marginBottom:4}}>
-        {j.categoria && <Badge tone={FINALIDADE_TONE[j.categoria]||"gray"}>{j.categoria}</Badge>}
-        {j.recorrente && <span title="Job recorrente" style={{display:"inline-flex"}}><Icon name="repeat" size={15} style={{color:"var(--wine)"}}/></span>}
+    <div className="kanban-card jc" draggable={draggable} onDragStart={draggable ? (e)=>onDragStart(e, j.id) : undefined}>
+      <div className="jc-topo">
+        <DbLogo marca={j.marca} logos={logos||{}}/>
+        <div className="jc-nome">
+          <div className="jc-selos">
+            {j.categoria && <Badge tone={FINALIDADE_TONE[j.categoria]||"gray"}>{j.categoria}</Badge>}
+            {j.recorrente && <span title="Job recorrente" style={{display:"inline-flex"}}><Icon name="repeat" size={15} style={{color:"var(--wine)"}}/></span>}
+          </div>
+          <strong title={nomeBruto}>{titulo || nomeBruto}</strong>
+          {tags.length>0 && <span className="jc-tag">{tags.join(" ")}</span>}
+          <span className="jc-sub">{sub}</span>
+        </div>
+        <div className="jc-mais-caixa">
+          <button type="button" className="jc-mais" title="Mais opções" aria-label="Mais opções" onClick={()=>setMenu(m=>!m)}><Icon name="more_horiz" size={18}/></button>
+          {menu && <div className="job-menu" onMouseLeave={()=>setMenu(false)}>
+            {!permuta && <button type="button" onClick={()=>{ setMenu(false); onMarkPaid(j.id); }}><Icon name={pago?"cancel":"check_circle"} size={15}/>{pago?"Desmarcar pago":"Marcar pago"}</button>}
+            {onDuplicate && <button type="button" onClick={()=>{ setMenu(false); onDuplicate(j); }}><Icon name="content_copy" size={15}/>Duplicar</button>}
+            <button type="button" className="jc-excluir" onClick={()=>{ setMenu(false); onDelete(j.id); }}><Icon name="delete" size={15}/>Excluir</button>
+          </div>}
+        </div>
       </div>
-      <div style={{display:"flex", alignItems:"center", gap:6}}>
-        <strong style={{fontSize:14}}>{j.marca}</strong>
+      <div className="jc-datas">
+        {data("Fechamento", fech, true)}
+        {data("Entrega final", entrega, entregue)}
+        {data("Publicação", publicacao, finalizado)}
+        {data(pago ? "Pago em" : "Pagamento", permuta ? "" : pagamento, pago)}
       </div>
-      <div style={{fontSize:13, color:"var(--graphite-soft)", margin:"4px 0"}}>{[resumoEntregas(j) || "Conteúdo", j.nicho].filter(Boolean).join(" · ")}</div>
-      {(totalV>0 || totalF>0 || totalS>0 || isHoje) && <div style={{display:"flex", gap:10, fontSize:12.5, color:"var(--graphite-soft)", marginBottom:6}}>
-        {totalV>0 && <span title="Reels" style={{display:"flex", alignItems:"center", gap:3}}><Icon name="videocam" size={13}/>{totalV}</span>}
-        {totalF>0 && <span title="Fotos" style={{display:"flex", alignItems:"center", gap:3}}><Icon name="photo_camera" size={13}/>{totalF}</span>}
-        {totalS>0 && <span title="Stories" style={{display:"flex", alignItems:"center", gap:3}}><Icon name="auto_stories" size={13}/>{totalS}</span>}
-        {isHoje && <Badge tone="yellow">Hoje</Badge>}
-      </div>}
-      <DatasJob j={j} compacto/>
-      <div style={{display:"flex", justifyContent:"space-between", alignItems:"center", marginBottom:8}}>
-        <strong style={{fontSize:15}}>{j.tipoJob==="Permuta" ? "Permuta" : fmtMoneyCur(j.valor, j.moeda)}</strong>
-        {j.tipoJob!=="Permuta" && <Badge tone={pago?"green":"yellow"}>{pago?"Pago":"A receber"}</Badge>}
-      </div>
-      <div style={{display:"flex", gap:6, flexWrap:"wrap"}}>
-        {j.tipoJob!=="Permuta" && (
-          pago ? (
-            <button className="btn btn-ghost btn-sm" onClick={()=>onMarkPaid(j.id)}><Icon name="cancel" size={14}/>Desmarcar pago</button>
-          ) : (
-            <button className="btn btn-primary btn-sm" style={{background:"var(--moss)", color:"#fff"}} onClick={()=>onMarkPaid(j.id)}><Icon name="check_circle" size={14}/>Marcar pago</button>
-          )
-        )}
-        <button className="btn btn-ghost btn-sm" onClick={()=>onEdit(j)}><Icon name="edit" size={14}/>Editar</button>
-        {onDuplicate && <button className="icon-btn" style={{width:30,height:30}} onClick={()=>onDuplicate(j)}><Icon name="content_copy" size={14}/></button>}
-        <button className="icon-btn" style={{width:30,height:30}} onClick={()=>onDelete(j.id)}><Icon name="delete" size={14}/></button>
+      <div className="jc-pe">
+        <div className="jc-valor">
+          <strong>{permuta ? "Permuta" : fmtMoneyCur(j.valor, j.moeda)}</strong>
+          {!permuta && <span className={"jc-status"+(pago?" pago":"")}>{pago?"pago":"a receber"}</span>}
+        </div>
+        <div className="jc-acoes">
+          {!permuta && !pago && entregue && <button className="btn btn-sm jc-pagar" onClick={()=>onMarkPaid(j.id)}><Icon name="check_circle" size={14}/>Marcar pago</button>}
+          <button className="btn btn-ghost btn-sm" onClick={()=>onEdit(j)}><Icon name="edit" size={14}/>Editar</button>
+        </div>
       </div>
     </div>
   );
@@ -7768,7 +7832,7 @@ function Jobs({state, updateState}){
         <JobsTabela list={list} colunasStatus={colunasStatus} onEdit={setEditing} setStatus={setStatus} markPaid={markPaid} duplicate={duplicate} remove={remove} logos={logos}/>
       ) : (
         <div className="grid grid-3">
-          {list.map(j=><JobCard key={j.id} j={j} onEdit={setEditing} onDelete={remove} onMarkPaid={markPaid} onDuplicate={duplicate} draggable={false}/>)}
+          {list.map(j=><JobCard key={j.id} j={j} logos={logos} onEdit={setEditing} onDelete={remove} onMarkPaid={markPaid} onDuplicate={duplicate} draggable={false}/>)}
         </div>
       )}
 
