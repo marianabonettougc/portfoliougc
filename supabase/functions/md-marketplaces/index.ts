@@ -288,7 +288,7 @@ STORY: 3 telas, uma fala de 15 a 35 palavras em cada. Assertivo: tela 1 a dor nu
 REELS: 5 cenas, 90 a 120 palavras faladas no total, história com começo, meio e fim.
 CHAMADA: é STORY convidando para o grupo de ofertas (promoção, produto com bug no preço, cupom exclusivo), com gravação de tela ou print do grupo: "eu tenho esse em casa, paguei [seu valor], olha o valor no grupo".
 NÍVEL ESPERADO (não copie): "Eu abro essa gaveta umas dez vezes por dia e nas dez eu me irrito. Tampa sem pote, pote sem tampa, e eu ali de pé com o feijão esfriando."
-Cada item começa de um jeito diferente. Nunca comece com "Gente", "Olha isso", "Testei", "Chega de", "Adeus", "Cansada". A dor precisa ser mesmo resolvida por aquele produto. Não fale "link na bio" nem cite Instagram.
+Cada item começa de um jeito diferente. Nunca comece com "Gente", "Olha isso", "Testei", "Chega de", "Adeus", "Cansada". Um pedido só no fim: nada de curtir, seguir ou comentar junto. Não diga "descobri". O texto na tela tem até 5 palavras e nunca repete a fala. Em "recurso", descreva o recurso sem citar número de referência. A dor precisa ser mesmo resolvida por aquele produto. Não fale "link na bio" nem cite Instagram.
 PRODUTOS: baratos, de uso diário, com cara de viral, nas categorias ${foco(inf, de)}. Nome simples do produto, sem marca. Já usados, não repita: ${jaUsou || "nenhum"}.
 DATAS PRÓXIMAS: ${(evs || []).map((e: any) => `${e.nome} ${dataBR(e.inicio)}`).join(", ") || "nenhuma"}.
 REFERÊNCIAS (posts reais; escolha a que combina com a ideia e diga qual RECURSO aproveitar, só pelo que está escrito aqui):
@@ -315,7 +315,7 @@ Responda só JSON: {"itens":[{"n":1,"titulo":"até 55 letras, a situação","est
     const cta = ehReels(v.tipo) ? CTA_B : CTA_A;
     const ult = cenas[cenas.length - 1];
     if (!String(ult.fala).toLowerCase().includes(cta.toLowerCase())) ult.fala = txt(ult.fala, 560).replace(/clique (aqui embaixo e garanta o seu|na sacolinha aqui)[.!]?/gi, "").trim().replace(/([^.!?])$/, "$1.") + " " + cta + ".";
-    const fraco = falas.split(/\s+/).length < (ehReels(v.tipo) ? 60 : 32) || /^["“]?(gente|olha isso|testei|chega de|adeus|cansad)/i.test(txt(cenas[0].fala)) || /não é só |aí eu descobri|foi aí que|você sabia|link na bio|sem complicação|\b(crianças?|bebês?)\b/i.test(falas);
+    const fraco = falas.split(/\s+/).length < (ehReels(v.tipo) ? 60 : 32) || /^["“]?(gente|olha isso|testei|chega de|adeus|cansad)/i.test(txt(cenas[0].fala)) || /\bdescobri\b|me segue|deixa (um |o )?like|curte|não é só |aí eu descobri|foi aí que|você sabia|link na bio|sem complicação|\b(crianças?|bebês?)\b/i.test(falas);
     return { ...v, fraco, titulo: txt(x.titulo, 120) || txt(x.produto, 120), descricao: montarTexto(x, cenas, v, refs[Number(x.ref) - 1]) };
   }).filter(Boolean) as (Vaga & { titulo: string; descricao: string; fraco: boolean })[];
 }
@@ -325,9 +325,9 @@ function montarTexto(x: any, cenas: any[], v: Vaga, ref: any) {
     `FORMATO: ${reels ? "REELS (30 a 45 segundos)" : `STORY (${cenas.length} telas de até 20 segundos)`}`,
     `PAPEL NA SEMANA: ${v.fase || e.nome + ", " + e.obj}`, `ESTRATÉGIA: ${txt(x.estrategia, 300)}`, "",
     `PRODUTO: ${txt(x.produto, 200)}`, `DOR QUE RESOLVE: ${txt(x.dor, 300)}`, `PARA QUEM É: ${txt(x.para_quem, 300)}`, `BENEFÍCIO: ${txt(x.beneficio, 300)}`, "",
-    ...cenas.flatMap((c, i) => [`${parte} ${i + 1}: ${txt(c.mostra, 300)}`, `FALA: "${txt(c.fala, 600).replace(/^["“]|["”]$/g, "")}"`, ...(txt(c.tela) ? [`TEXTO NA TELA: ${txt(c.tela, 120)}`] : []), ""]),
+    ...cenas.flatMap((c, i) => [`${parte} ${i + 1}: ${txt(c.mostra, 300)}`, `FALA: "${txt(c.fala, 600).replace(/^["“]|["”]$/g, "")}"`, ...(txt(c.tela) ? [`TEXTO NA TELA: ${txt(c.tela, 70)}`] : []), ""]),
     ...(reels ? [] : [`INTERAÇÃO: ${txt(x.interacao, 300) || e.inter}`, ""]),
-    ...(ref ? [`REFERÊNCIA DE CONTEÚDO: ${ref.link}`, `O QUE APROVEITAR: ${txt(x.recurso, 300)}`, ""] : []),
+    ...(ref ? [`REFERÊNCIA DE CONTEÚDO: ${ref.link}`, `O QUE APROVEITAR: ${txt(x.recurso, 300).replace(/\s*(da|na|de|do post da)?\s*refer[eê]ncia \d+/gi, "")}`, ""] : []),
     "ANTES DE POSTAR",
     ...(reels ? ["• Marca d'água com o seu @ no vídeo inteiro.", "• Guarde o vídeo para o Shopee Vídeos e o TikTok Shop."] : ["• Coloque a figurinha do link na última tela."]),
     "• Escolha o produto entre os mais vendidos com comissão extra no seu painel de afiliada e gere o seu link.",
