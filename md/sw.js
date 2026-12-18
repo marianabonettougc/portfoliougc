@@ -15,7 +15,7 @@ self.addEventListener("fetch", (e) => {
   const r = e.request;
   if (r.method !== "GET") return;
   const u = new URL(r.url);
-  const meu = u.origin === self.location.origin && (u.pathname.startsWith("/md/") || /^\/(css|js)\/(md|md-app|md-crm|banco|dialogos)\.(css|js)$/.test(u.pathname));
+  const meu = u.origin === self.location.origin && (u.pathname.startsWith("/md/") || /^\/(css|js)\/(md|md-app|md-crm|md-roteiro|banco|dialogos)\.(css|js)$/.test(u.pathname));
   const fonte = u.hostname === "fonts.googleapis.com" || u.hostname === "fonts.gstatic.com" || (u.hostname === "cdn.jsdelivr.net" && u.pathname.includes("supabase-js"));
   if (!meu && !fonte) return;
   const chave = r.mode === "navigate" ? new Request(self.location.origin + "/md/") : r;
