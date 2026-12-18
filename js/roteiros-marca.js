@@ -150,11 +150,15 @@
 
   // situação de um roteiro: pelo envio dele (ou o último do job)
   function situacao(r) {
-    const env = st.envios.find((e) => e.id === r.envio_id);
+    // a versão mais nova do job vale, mesmo enviada por outro caminho; com dois roteiros no mesmo job, cada um fica com o seu envio
+    const doJob = r.envio_id && r.job_id ? st.envios.filter((e) => e.job_id === r.job_id) : [];
+    const so = st.lista.filter((x) => x.job_id === r.job_id && x.envio_id).length < 2;
+    const env = (so && doJob.length && doJob.reduce((a, e) => (e.versao > a.versao ? e : a))) || st.envios.find((e) => e.id === r.envio_id);
+    const antes = so && env && env.situacao !== "aprovado" ? doJob.filter((e) => e.situacao === "aprovado").pop() : null;
     const evs = env ? st.eventos.filter((x) => x.envio_id === env.id) : [];
     const abriu = evs.filter((x) => x.tipo === "abriu").sort((a, b) => a.criado_em < b.criado_em ? 1 : -1);
     return {
-      env, sit: env ? env.situacao : "rascunho", partes: partesDoEnvio(env, evs),
+      env, antes: antes ? antes.versao : 0, sit: env ? env.situacao : "rascunho", partes: partesDoEnvio(env, evs),
       abriu: abriu.length, ultAbriu: abriu[0] ? abriu[0].criado_em : null,
       com: evs.filter((x) => x.tipo === "comentario" || x.tipo === "resposta").length,
       sug: evs.filter((x) => x.tipo === "sugestao").length,
@@ -179,7 +183,7 @@
       const com = ss.reduce((a, s) => a + s.com, 0), sug = ss.reduce((a, s) => a + s.sug, 0);
       const cor = (m.paleta && m.paleta.principal) || "var(--bege)";
       const logo = m.logo ? `background-image:url('${m.logo}');background-color:#fff` : `background-color:${cor}`;
-      let h = `<tr class="rm-marca" data-marca="${esc(k)}"><td><span class="rm-dot" style="${logo}"></span><b>${esc(m.marca)}</b></td><td>${rs.length}</td><td>${pil}</td>
+      let h = `<tr class="rm-marca" data-marca="${esc(k)}"><td><span class="rm-dot" style="${logo}"></span><b>${esc(m.marca)}</b></td><td>${rs.length}</td><td>${rs.length === 1 && ss[0].antes ? `<span class="rm-pil ok">v${ss[0].antes} aprovada</span> <span class="rm-pil${ss[0].sit === "enviado" ? "" : " aj"}">v${ss[0].env.versao} ${ss[0].sit === "enviado" ? "em revisão" : "com ajustes"}</span>` : pil}</td>
         <td>${ab ? `👀 ${ab}x · ${dataHora(ult)}` : `<span style="color:var(--suave)">Ainda não abriu</span>`}</td>
         <td>${com ? `<span class="rm-pend">💬 ${com} comentário${com > 1 ? "s" : ""}</span>` : ""}${sug ? `<span class="rm-pend">✏️ ${sug} sugest${sug > 1 ? "ões" : "ão"}</span>` : ""}${!com && !sug ? "–" : ""}</td>
         <td><div class="rm-acoes"><button class="btn rm-excluir" data-exmarca="${esc(k)}" title="Excluir esta marca da lista">Excluir marca</button></div></td></tr>`;
@@ -632,8 +636,15 @@
     const { data: link } = await banco().from("aprovacao_links").select("job_id, extra, portal_marca_id").eq("job_id", r.job_id).maybeSingle();
     if (!link || !link.portal_marca_id) throw new Error("Este job ainda não tem Área do cliente. Crie o acesso da marca em Aprovações e volte aqui.");
     const conteudo = textoRoteiro(r);
-    const { data: ult } = await banco().from("aprovacao_envios").select("versao").eq("job_id", r.job_id).eq("tipo", "roteiro").order("versao", { ascending: false }).limit(1);
-    const versao = ((ult && ult[0] && ult[0].versao) || 0) + 1;
+    const { data: ult, error: erroUlt } = await banco().from("aprovacao_envios").select("id, versao, situacao").eq("job_id", r.job_id).eq("tipo", "roteiro").order("versao", { ascending: false }).limit(1);
+    if (erroUlt) throw new Error("Não consegui conferir a última versão: " + erroUlt.message);
+    const ant = ult && ult[0], versao = ((ant && ant.versao) || 0) + 1;
+    // confirma sempre; avisa quando a marca já aprovou (tudo ou parte) ou quando a última versão saiu por outro caminho (Doc)
+    let aprovou = !!ant && ant.situacao === "aprovado", msg = `Mandar a versão ${versao} do roteiro para a área da marca ${r.marca}?`;
+    if (ant && !aprovou) { const { data: ap, error: erroAp } = await banco().from("aprovacao_eventos").select("id").eq("envio_id", ant.id).eq("tipo", "aprovado").limit(1); if (erroAp) throw new Error(erroAp.message); if (ap && ap.length) { aprovou = true; msg = `A marca já aprovou uma parte da versão ${ant.versao}. Se você mandar a versão ${versao}, ela vai precisar aprovar tudo de novo.`; } }
+    else if (aprovou) msg = `A marca já aprovou a versão ${ant.versao}. Se você mandar a versão ${versao}, ela vai precisar aprovar de novo.`;
+    if (ant && r.envio_id !== ant.id) msg += ` Atenção: a versão ${ant.versao} não saiu deste editor, então o texto daqui pode ser mais antigo que o dela.`;
+    if (!window.painelDialogo || !(await window.painelDialogo.confirmar(msg, { ok: aprovou ? "Mandar mesmo assim" : "Mandar para a marca", perigo: aprovou }))) return;
     const { data: env, error } = await banco().from("aprovacao_envios").insert({ job_id: r.job_id, tipo: "roteiro", versao, titulo: r.campos.titulo || "Roteiro " + r.marca, conteudo, situacao: "enviado", enviado_em: new Date().toISOString() }).select("id").single();
     if (error) throw new Error("Não consegui mandar: " + error.message);
     r.envio_id = env.id;
