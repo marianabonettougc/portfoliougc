@@ -14,7 +14,7 @@
 (function () {
   "use strict";
   const PLAT = { shopee: "Shopee", mercadolivre: "Mercado Livre", ambas: "Shopee + ML", geral: "Todas" };
-  const FORMATOS = ["Chamada de grupo", "Link do dia", "Reels", "Stories", "Feed", "Carrossel", "TikTok", "Live", "Vídeo da loja", "Outro"];
+  const FORMATOS = ["Story · chamada de grupo", "Story · link do dia", "Reels", "Stories", "Feed", "Carrossel", "TikTok", "Live", "Vídeo da loja", "Outro"];
   const MESES = ["janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho", "agosto", "setembro", "outubro", "novembro", "dezembro"];
   const DSEM = ["domingo", "segunda", "terça", "quarta", "quinta", "sexta", "sábado"];
   const DCURTO = ["seg", "ter", "qua", "qui", "sex", "sáb", "dom"];
@@ -89,7 +89,7 @@
     // ---------- carregar ----------
     async function carregar() {
       const d = await api("dados");
-      st.eu = d.eu; st.influencers = d.influencers; st.eventos = d.eventos; st.acoes = d.acoes.filter((a) => a.aprovacao !== "rascunho"); st.rasc = d.acoes.filter((a) => a.aprovacao === "rascunho"); st.hoje = d.hoje || hojeLocal();
+      st.eu = d.eu; st.influencers = d.influencers; st.eventos = d.eventos; st.acoes = d.acoes.filter((a) => a.aprovacao !== "rascunho"); st.rasc = d.acoes.filter((a) => a.aprovacao === "rascunho"); st.regras = d.regras || ""; st.hoje = d.hoje || hojeLocal();
       if (!st.mes) st.mes = st.hoje.slice(0, 7);
       if (st.fInf && !st.influencers.some((i) => i.id === st.fInf)) st.fInf = "";
     }
@@ -244,12 +244,19 @@
         <section class="mdc-bloco mdc-ap-topo"><div><h3>${ras.length ? `${ras.length} ${ras.length > 1 ? "roteiros esperando" : "roteiro esperando"} o seu <em>ok</em>` : ok.length ? "Semana <em>aprovada</em>" : "Semana sem <em>roteiros</em>"}</h3>
           <p>Elas só veem no aplicativo o que você aprovar.${ok.length ? ` Já enviados: ${ok.length}.` : ""}</p></div>
           <div class="mdc-ev-btns"><button class="mdc-btn" data-gerar>${IC.ia}Gerar sugestões da semana</button>${ras.length ? `<button class="mdc-btn escuro" data-todos>${IC.check}Aprovar e enviar ${ras.length > 1 ? "os " + ras.length : ""}</button>` : ""}</div></section>
+        <section class="mdc-bloco mdc-ap-plano"><h3>Estratégia da <em>semana</em></h3><ol>${dias.map((d, k) => { const x = papelDo(d, k); return `<li${x[2] ? ' class="dupla"' : ""}><small>${DCURTO[k]} ${dataCurta(d)}</small><b>${esc(x[0])}</b><span>${esc(x[1])}</span></li>`; }).join("")}</ol>
+          <details class="mdc-ap-regras"><summary>Minhas regras de roteiro</summary><p>A IA segue estas regras em todo roteiro das meninas. Mude quando quiser.</p><textarea class="mdc-in" rows="10">${esc(st.regras)}</textarea><button class="mdc-btn pq escuro" data-regras>Salvar regras</button></details></section>
         ${dias.map((d) => {
           const l = [...ras, ...ok].filter((a) => a.data === d).sort((x, y) => ["chamada", "reels", "link"].indexOf(x.tipo) - ["chamada", "reels", "link"].indexOf(y.tipo));
           return l.length ? `<h4 class="mdc-ap-dia">${esc(diaLongo(d))}</h4><div class="mdc-ap-grade">${l.map(cartaoAprovar).join("")}</div>` : "";
         }).join("")}`;
       el.querySelectorAll("[data-finf]").forEach((b) => b.onclick = () => { st.fInf = b.dataset.finf; gravar("mdc-finf", st.fInf); pAprovar(el); });
       el.querySelectorAll("[data-sem]").forEach((b) => b.onclick = () => { st.semana = somaDias(ini, Number(b.dataset.sem)); pAprovar(el); });
+      el.querySelector("[data-regras]").onclick = async (ev) => {
+        const b = ev.currentTarget; b.disabled = true;
+        try { st.regras = (await api("regras_salvar", { texto: el.querySelector(".mdc-ap-regras textarea").value })).regras; toast("Regras salvas. Valem para os próximos roteiros."); } catch (e) { toast(e.message); }
+        b.disabled = false;
+      };
       const achar = (b) => st.rasc.concat(st.acoes).find((a) => a.id === b.closest("[data-ap]").dataset.ap);
       const enviar = async (ids, b) => {
         b.disabled = true;
@@ -270,24 +277,34 @@
       el.querySelector("[data-gerar]").onclick = async (ev) => {
         const b = ev.currentTarget, alvo = st.fInf ? [inf(st.fInf)] : st.influencers; b.disabled = true; let n = 0;
         try {
-          for (const i of alvo) for (let t = 0; ; t++) {
+          for (const i of alvo) for (let t = 0, v = 0; v < 12; ) {
             b.textContent = `Escrevendo para ${i.nome.split(" ")[0]}…`;
-            try { n += (await api("semana_gerar", { inicio: ini, influencer_id: i.id })).criadas; break; }
-            catch (e) { if (e.status !== 429 || t > 3) throw e; b.textContent = "Esperando o limite da IA…"; await new Promise((z) => setTimeout(z, 31000)); }
+            try { const g = await api("semana_gerar", { inicio: ini, influencer_id: i.id, aceitar: v > 5 }); n += g.criadas; v++; t = 0; if (!g.faltam) break; }
+            catch (e) { if (e.status !== 429 || ++t > 5) throw e; b.textContent = "Esperando o limite da IA…"; await new Promise((z) => setTimeout(z, 25000)); }
           }
           toast(n ? n + " sugestões prontas para ler." : "Essa semana já está completa.");
         } catch (e) { toast(e.message); }
         await carregar(); if (st.parte === "aprovar") desenhar();
       };
     }
+    const comLinks = (t) => t.replace(/https?:\/\/[^\s<]+/g, (u) => `<a href="${u}" target="_blank" rel="noopener">${u}</a>`);
+    const PAPEL = [["Dor", "Ela se reconhece no problema"], ["Grupo", "Chamada para o grupo"], ["Prova", "Print real de seguidora"], ["Alcance", "Reels para gente nova"], ["Desejo", "Resultado e venda"], ["Rotina", "Produto no uso real"], ["Escuta", "Caixinha de perguntas"]];
+    const ehDupla = (d) => d.slice(5, 7) === d.slice(8, 10);
+    function papelDo(d, k) {
+      const num = (x) => Number(x.slice(8)) + "." + Number(x.slice(5, 7));
+      if (ehDupla(somaDias(d, 1))) return ["Antecipação", `${num(somaDias(d, 1))} é amanhã`, 1];
+      if (ehDupla(d)) return ["É o dia", `${num(d)}: correr e garantir`, 1];
+      if (ehDupla(somaDias(d, -1))) return ["Ressaca", `Quem perdeu o ${num(somaDias(d, -1))}`, 1];
+      return PAPEL[k];
+    }
     function cartaoAprovar(a) {
       const i = inf(a.influencer_id), ras = a.aprovacao === "rascunho";
       const campo = (n) => ((a.descricao || "").match(new RegExp("^" + n + ": (.+)$", "m")) || [])[1] || "";
       const dor = campo("DOR QUE RESOLVE");
       return `<article class="mdc-ap${ras ? "" : " ok"}" data-ap="${a.id}" style="--cor:${esc(i.cor)}">
-        <div class="mdc-ap-cab">${avatar(i)}<b>${esc(i.nome.split(" ")[0])}</b><span class="mdc-tag${a.tipo === "chamada" ? " prev" : ""}">${esc(NOME_TIPO[a.tipo] || a.formato || "Divulgação")}</span>${ras ? "" : `<span class="mdc-tag ok">enviado</span>`}</div>
+        <div class="mdc-ap-cab">${avatar(i)}<b>${esc(i.nome.split(" ")[0])}</b><span class="mdc-fmt${a.tipo === "reels" ? " reels" : ""}">${a.tipo === "reels" ? "REELS" : "STORY"}</span><span class="mdc-tag${a.tipo === "chamada" ? " prev" : ""}"${a.tipo === "reels" ? " hidden" : ""}>${esc(NOME_TIPO[a.tipo] || a.formato || "Divulgação")}</span>${ras ? "" : `<span class="mdc-tag ok">enviado</span>`}</div>
         <h5>${esc(a.titulo)}</h5>${dor ? `<p>${esc(dor)}</p>` : ""}
-        <details${st.apAberto === a.id ? " open" : ""}><summary>Ler o roteiro</summary><div class="mdc-ap-rot">${esc(a.descricao || "Sem roteiro.").replace(/^([A-ZÀ-Ú][A-ZÀ-Ú0-9 ]{3,}:?)/gm, "<b>$1</b>")}</div></details>
+        <details${st.apAberto === a.id ? " open" : ""}><summary>Ler o roteiro</summary><div class="mdc-ap-rot">${comLinks(esc(a.descricao || "Sem roteiro.").replace(/^([A-ZÀ-Ú][A-ZÀ-Ú0-9 ]{3,}:?)/gm, "<b>$1</b>"))}</div></details>
         <div class="mdc-ev-btns">${ras ? `<button class="mdc-btn pq escuro" data-ok>Aprovar e enviar</button><button class="mdc-btn pq" data-ed>Editar</button><button class="mdc-btn pq" data-ref>Refazer</button>` : `<button class="mdc-btn pq" data-zap>Copiar para o WhatsApp</button>`}</div></article>`;
     }
 
@@ -570,7 +587,7 @@
         <div class="mdc-gav-quem">${avatar(i)}<span><b>${esc(i.nome)}</b><small>${esc(diaLongo(a.data))}${a.horario ? " · " + esc(a.horario) : ""}</small></span></div>
         <dl class="mdc-campos"><div><dt>Plataforma</dt><dd>${plat(a.plataforma)}</dd></div><div><dt>Formato</dt><dd>${esc(a.formato || "-")}</dd></div>
           <div><dt>Campanha</dt><dd>${ev ? esc(ev.nome) : "-"}</dd></div><div><dt>Quando</dt><dd>${esc(faltaTxt(diasAte(a.data)))}</dd></div></dl>
-        ${a.descricao ? `<div class="mdc-gav-sec"><small class="mdc-rot">Orientações</small><p>${esc(a.descricao)}</p></div>` : ""}
+        ${a.descricao ? `<div class="mdc-gav-sec"><small class="mdc-rot">Orientações</small><p>${comLinks(esc(a.descricao))}</p></div>` : ""}
         ${a.link ? `<a class="mdc-btn" href="${esc(a.link)}" target="_blank" rel="noopener">${IC.link}Abrir o produto</a>` : ""}
         <div class="mdc-gav-sec"><small class="mdc-rot">Atividade</small><ol class="mdc-timeline">
           ${a.feito ? `<li class="ok"><span class="mdc-tl-ponto"></span><div><b>Check${a.feito_por ? " de " + esc(a.feito_por) : ""}</b><small>${a.feito_em ? quando(a.feito_em) : ""}${a.link_postado ? ` · <a href="${esc(a.link_postado)}" target="_blank" rel="noopener">ver post</a>` : ""}</small>${a.comentario ? `<p>“${esc(a.comentario)}”</p>` : ""}</div></li>` : a.comentario ? `<li><span class="mdc-tl-ponto"></span><div><b>Comentário</b><p>“${esc(a.comentario)}”</p></div></li>` : ""}
