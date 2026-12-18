@@ -3391,3 +3391,4 @@ table.ct-tabela{table-layout:fixed}
 .sz-lista li{min-height:62px;box-sizing:border-box}
 .sz-canais{flex:0 0 98px;justify-content:flex-end}.sz-canais a:nth-child(n+4){display:none}
 @media (max-width:700px){.sz-canais{flex-basis:64px}.sz-st,.sz-lista li>.btn{flex-basis:104px;width:104px}}
+.pp-tag{box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;min-width:112px;height:28px;padding:0 12px;font-size:12px;font-weight:500;line-height:1}

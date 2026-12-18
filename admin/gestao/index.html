@@ -2296,6 +2296,9 @@
 .apv-pal label{position:relative;cursor:pointer}
 .apv-pal input{position:absolute;inset:0;opacity:0;width:100%;height:100%;cursor:pointer}
 .apv-pal i{display:block;width:26px;height:26px;border-radius:8px;border:1px solid rgba(107,74,53,.18)}
+  /* etiquetas das abas de Marcas no mesmo padrão de Minhas marcas e Sazonal (18/12/2026) */
+  .badge.badge-padrao{ box-sizing:border-box; flex:0 0 124px; width:124px; height:28px; padding:0 8px; justify-content:center; font-size:12px; font-weight:500; line-height:1; letter-spacing:0; text-transform:none; white-space:nowrap; }
+  @media(max-width:700px){ .badge.badge-padrao{ flex-basis:104px; width:104px; } }
 </style>
 <link rel="stylesheet" href="../../css/jovial.css?v=202612180145">
 </head>
@@ -2448,8 +2451,8 @@ function EmptyState({icon, title, sub, cta, onClick}){
   );
 }
 
-function Badge({children, tone, style}){
-  return <span className={"badge badge-" + (tone||"gray")} style={style}>{children}</span>;
+function Badge({children, tone, style, padrao}){
+  return <span className={"badge badge-" + (tone||"gray") + (padrao?" badge-padrao":"")} style={style}>{children}</span>;
 }
 
 async function copyToClipboard(text){
@@ -7977,7 +7980,7 @@ Se tiver algum feedback ou quiser fechar mais alguma coisa, me chama 💛`;
                   {tab==="Pendentes" && <> · Follow-up {dias<0 ? "vence em "+Math.abs(dias)+" dia(s)" : dias===0 ? "para hoje" : "há "+dias+" dia(s)"}</>}
                 </div>
               </div>
-              <Badge tone={tab==="Pendentes" ? (dias>7?"wine":"yellow") : "green"}>{tab==="Pendentes" ? (dias>7?"Atenção":"Pendente"):"Feito"}</Badge>
+              <Badge padrao tone={tab==="Pendentes" ? (dias>7?"wine":"yellow") : "green"}>{tab==="Pendentes" ? (dias>7?"Atenção":"Pendente"):"Feito"}</Badge>
             </div>
             {tab==="Pendentes" && (
               <div style={{display:"flex", gap:8, flexWrap:"wrap"}}>
@@ -9399,7 +9402,7 @@ function TrafegoPago({state, updateState}){
                 {j.trafegoPago.perdido && j.trafegoPago.perdidoEm && <div style={{fontSize:13.5, color:"var(--graphite-soft)", marginTop:2}}>Marcado como não renovado em {new Date(j.trafegoPago.perdidoEm+"T00:00:00").toLocaleDateString('pt-BR')}</div>}
                 <div style={{fontSize:14.5, marginTop:4}}><strong>{fmtMoneyCur(j.trafegoPago.valorAdicional, j.moeda)}</strong> · {(j.trafegoPago.plataformas||[]).join(", ") || "sem plataformas"}</div>
               </div>
-              <Badge tone={st==="Vencidos"?"wine":st==="Vencendo"?"yellow":st==="Perdidos"?"gray":"green"}>{st==="Perdidos"?"Não renovado":st}</Badge>
+              <Badge padrao tone={st==="Vencidos"?"wine":st==="Vencendo"?"yellow":st==="Perdidos"?"gray":"green"}>{st==="Perdidos"?"Não renovado":st==="Ativos"?"Ativo":st==="Vencidos"?"Vencido":st}</Badge>
             </div>
             <div style={{display:"flex", gap:8, flexWrap:"wrap"}}>
               {(st==="Vencendo" || st==="Vencidos") && !j.trafegoPago.perdido && (
@@ -11672,7 +11675,7 @@ function Prospeccao({state, updateState}){
             <div className="row-item" key={item.id}>
               <span className="stat-icon" style={{background:"var(--sand)", flexShrink:0}}><Icon name={CONTATO_ICON[item.contato]||"forum"} size={16}/></span>
               <div style={{flex:1}}><strong>{item.marca}</strong><div style={{fontSize:13.5, color:"var(--graphite-soft)"}}>{item.contato}</div></div>
-              <Badge tone={item.status==="Fechado"?"green":item.status==="Respondeu"?"blue":"yellow"}>{item.status}</Badge>
+              <Badge padrao tone={item.status==="Fechado"?"green":item.status==="Respondeu"?"blue":"yellow"}>{item.status}</Badge>
               <div style={{display:"flex", gap:6}}><button className="icon-btn" onClick={()=>setEditing(item)}><Icon name="edit" size={18}/></button><button className="icon-btn" onClick={()=>remove(item.id)}><Icon name="delete" size={18}/></button></div>
             </div>
           ))}
@@ -11702,7 +11705,7 @@ function Candidaturas({state, updateState}){
     renderRow={(item, onEdit, onDelete)=>(
       <div className="row-item" key={item.id}>
         <div style={{flex:1}}><strong>{item.marca}</strong><div style={{fontSize:13.5, color:"var(--graphite-soft)"}}>{item.plataforma} · {item.produto}</div></div>
-        <Badge tone={item.status==="Aprovada"?"green":item.status==="Recusada"?"wine":"yellow"}>{item.status}</Badge>
+        <Badge padrao tone={!item.status?"gray":item.status==="Aprovada"?"green":item.status==="Recusada"?"wine":"yellow"}>{item.status||"Sem status"}</Badge>
         <div style={{display:"flex", gap:6}}><button className="icon-btn" onClick={onEdit}><Icon name="edit" size={18}/></button><button className="icon-btn" onClick={onDelete}><Icon name="delete" size={18}/></button></div>
       </div>
     )}
