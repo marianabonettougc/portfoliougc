@@ -105,6 +105,8 @@
   .main{ flex:1; min-width:0; }
   .so-uma .sidebar, .so-uma .topbar, .so-uma .scrim{ display:none !important; }
   .so-uma .content{ max-width:none; }
+  .so-uma .tit-rep{ display:none !important; } /* abas de Marcas: o título já aparece no topo do painel */
+  .so-uma .page-head:has(> .tit-rep){ justify-content:flex-end; }
   .so-uma .rot-cab{ display:none; } /* dentro do painel o título vem de Conteúdos > Meus roteiros */
   /* ===== DASHBOARD (board novo) =====
      Igual ao modelo da Mari, só com as cores do portfólio:
@@ -7949,7 +7951,7 @@ Se tiver algum feedback ou quiser fechar mais alguma coisa, me chama 💛`;
 
   return (
     <div>
-      <div className="page-head">
+      <div className="page-head tit-rep">
         <div>
           <h1 className="page-title" style={{display:"flex", alignItems:"center", gap:10}}><Icon name="call" size={30}/><em>Follow-ups</em></h1>
           <p className="page-sub">Mantenha o relacionamento com as marcas após cada entrega.</p>
@@ -9359,7 +9361,7 @@ function TrafegoPago({state, updateState}){
 
   return (
     <div>
-      <div className="page-head">
+      <div className="page-head tit-rep">
         <div>
           <h1 className="page-title">Tráfego <em>Pago</em></h1>
           <p className="page-sub">Gerencie direitos de uso em ads e oportunidades de renovação</p>
@@ -11532,7 +11534,7 @@ function GenericList({title, sub, items, setItems, fields, icon, emptyTitle, emp
   return (
     <div>
       <div className="page-head">
-        <div>
+        <div className="tit-rep">
           <h1 className="page-title">{title}</h1>
           <p className="page-sub">{sub}</p>
         </div>
@@ -11650,7 +11652,7 @@ function Prospeccao({state, updateState}){
   return (
     <div>
       <div className="page-head">
-        <div>
+        <div className="tit-rep">
           <h1 className="page-title"><em>Prospecção</em></h1>
           <p className="page-sub">Gerencie seus contatos com marcas</p>
         </div>
