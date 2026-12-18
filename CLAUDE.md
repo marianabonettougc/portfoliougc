@@ -703,3 +703,9 @@ Pedido da Mari: três áreas no menu Conteúdo (Conteúdos, Meus roteiros, Refer
 
 ## Gravação sem aprovação da marca (18/12/2026, pedido da Mari)
 - Aprovações > Gravação (js/gravacao.js) mostra também o roteiro mais novo de Roteiros para marcas (roteiros_marca) de cada job sem aprovação de roteiro: prazosEscopo.semAprovRoteiro, algum vídeo com semAprovRoteiro, ou job fechado pela MIS (plataformasFechamento/origemPlataformaPrincipal). Jobs com todas as entregas concluídas ficam de fora; job que já tem envio aprovado continua pelo caminho antigo. Nada é gravado como "aprovado" (a marca não aprovou); o cartão diz "Sem aprovação da marca". Checks em configuracoes "gravacao_rm:<id do roteiros_marca>".
+
+## Cabeçalho único (18/12/2026, pedido da Mari: "uma bagunça, cheio de informação")
+- O título de cada tela fica só no topo do painel (#titulo-aba, serifado com grifo); títulos repetidos dentro das abas ficam escondidos por css/jovial.css. A explicação (DESCRICOES) fica atrás do botão "i" (#btn-info).
+- Saiu a barra "Minimizar/Expandir seções"; cada bloco tem só a setinha, sem texto.
+- UGC's & Publis: "Entregas em 7 dias" e "Em produção" usam a mesma conta do Dashboard. Se mudar prazosDoJob, mudar prazosAbertos junto.
+- A tabela moodboards foi criada no projeto novo do Supabase (faltou na migração de 29/11).

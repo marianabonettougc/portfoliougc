@@ -290,7 +290,7 @@
   const TITULOS = { md: "MD · Marketplaces", portfolio: "Portfólio", marcas: "Marcas", sazonal: "Marcas: datas sazonais", calendario: "Planner", campanhas: "UGC's & Publis", aprovacoes: "Aprovações", roteirosmarca: "Aprovações", gravacao: "Aprovações", areacliente: "Aprovações", roteiros: "Editor de roteiros", checklist: "Checklist portfólio", dashboard: "Dashboard",
     prospeccao: "Prospecção", followups: "Follow-ups", candidaturas: "Candidaturas", trafego: "Tráfego Pago", quadro: "Conteúdos", propostas: "Marcas: propostas do e-mail", central: "Referências", transcricao: "Transcrição de vídeos", analise: "Análise de transcrição", criar: "Criar roteiro",
     meusroteiros: "Referências", modelos: "Modelos", biblioteca: "Referências",
-    financeiro: "Financeiro CNPJ: geral", financeirocpf: "Financeiro CPF", tiktokshop: "TikTok Shop", config: "Configurações", transcritos: "Referências: transcrever e analisar", laboratorio: "Referências: meus salvos", editorial: "Referências: perfis que eu acompanho", edicao: "Edição de vídeos", planejar: "Conteúdos", ferarquivos: "Edição: organizar gravações", fercapa: "Edição: checar capa", estudio: "Edição: criação de fotos", ferideias: "Conteúdos: organizar ideia ou print", notificacoes: "Configurações: notificações no celular", metricas: "Redes sociais", moodboard: "Mood board da campanha", "creative-intelligence": "Creative Intelligence" };
+    financeiro: "Financeiro CNPJ", financeirocpf: "Financeiro CPF", tiktokshop: "TikTok Shop", config: "Configurações", transcritos: "Referências: transcrever e analisar", laboratorio: "Referências: meus salvos", editorial: "Referências: perfis que eu acompanho", edicao: "Edição de vídeos", planejar: "Conteúdos", ferarquivos: "Edição: organizar gravações", fercapa: "Edição: checar capa", estudio: "Edição: criação de fotos", ferideias: "Conteúdos: organizar ideia ou print", notificacoes: "Configurações: notificações no celular", metricas: "Redes sociais", moodboard: "Mood board da campanha", "creative-intelligence": "Creative Intelligence" };
   // Abas do painel que são páginas do aplicativo Gestão UGC (aba do painel: página do aplicativo)
   const PAGINAS_APP = { dashboard: "dashboard", calendario: "planner", campanhas: "jobs", aprovacoes: "aprovacoes", areacliente: "areacliente", prospeccao: "prospeccao", followups: "followups",
     candidaturas: "candidaturas", trafego: "trafego", quadro: "roteiros", financeiro: "financeiro", 
@@ -409,7 +409,8 @@
       fim.textContent = p.pop(); h.dataset.nome = nome; h.replaceChildren(p.length ? p.join(" ") + " " : "", fim);
     }
     const descEl = $("#desc-aba");
-    if (descEl) { const d = nome === "planejar" ? "" : DESCRICOES[nome] || ""; descEl.textContent = d; descEl.hidden = !d; } // Conteúdos mostra a descrição de cada parte lá dentro
+    if (descEl) { const d = nome === "planejar" ? "" : DESCRICOES[nome] || ""; descEl.textContent = d; descEl.hidden = true; const bi = $("#btn-info"); if (bi) { bi.hidden = !d; bi.setAttribute("aria-expanded", "false"); bi.onclick = () => { descEl.hidden = !descEl.hidden; bi.setAttribute("aria-expanded", String(!descEl.hidden)); medirMoldura(); }; } } // 18/12/2026: a explicação fica atrás do "i" do título
+    // Conteúdos mostra a descrição de cada parte lá dentro
     document.title = TITULOS[nome] + " | Painel Mari Bonetto";
     if (location.hash !== "#" + nome) history.replaceState(null, "", "#" + nome);
     $("#painel").classList.remove("menu-aberto");
