@@ -696,3 +696,4 @@ Pedido da Mari: três áreas no menu Conteúdo (Conteúdos, Meus roteiros, Refer
 - Cron "md-semana" (sextas, uma influencer por chamada, semana_cron) monta a semana seguinte e avisa a Mari. md_influencers.estilo = "Sobre ela" (janela da influencer), vai para a IA.
 - Referências (biblioteca_perfis): taliramos, lar_dacamila, priscilamelloblog. A função publicada importa o arquivo do repositório preso a um commit (igual à portal-cliente).
 - Conteúdos, um papel por aba (18/12/2026, pedido da Mari: "tudo parecido"): Fazer agora (só hoje e esta semana, sem "Vem depois" e sem o quadro do mês) | Produção (etapas) | Calendário (datas; cartões claros com faixa do pilar e "dezembro: X de N publicados") | Ideias. Não repetir a mesma lista em duas abas.
+- "Onde fechou" ganhou Agência (origemFechamento "agencia"; origemContato = nome, ex. Lara): também não tem follow-up. Job "direto" com Lara ou agência no texto vira agência sozinho (Brinox e COZA).
