@@ -348,7 +348,7 @@
     transcritos: "Cole o link de um vídeo para tirar a transcrição e analisar as cenas, a voz e por que ele funciona.",
     laboratorio: "Seus Salvos do Instagram (pastas \u201cProduzir vídeos assim\u201d e \u201cGravar em…\u201d) já analisados, prontos para virar ideia de conteúdo.",
     editorial: "Perfis de referência que você acompanha: mostra os posts que foram acima do normal e explica por que o gancho funcionou.",
-    metricas: "Os números do seu Instagram e TikTok (pelo Metricool): crescimento, alcance, melhores dias e horários e o que está indo bem ou mal.",
+    metricas: "Os números do seu Instagram, TikTok e YouTube (pelo Metricool): crescimento, alcance, melhores dias e horários e o que está indo bem ou mal.",
     campanhas: "Todas as suas campanhas de UGC e publi, do briefing à entrega. Tudo o que você cadastra aqui entra sozinho no Financeiro.",
     marcas: "Sua agenda de marcas: contatos e leads de cada marca, num lugar só.",
     propostas: "Propostas de marcas que chegaram no seu e-mail, para você responder e transformar em campanha.",
