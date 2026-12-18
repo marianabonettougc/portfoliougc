@@ -709,3 +709,4 @@ Pedido da Mari: três áreas no menu Conteúdo (Conteúdos, Meus roteiros, Refer
 - Saiu a barra "Minimizar/Expandir seções"; cada bloco tem só a setinha, sem texto.
 - UGC's & Publis: "Entregas em 7 dias" e "Em produção" usam a mesma conta do Dashboard. Se mudar prazosDoJob, mudar prazosAbertos junto.
 - A tabela moodboards foi criada no projeto novo do Supabase (faltou na migração de 29/11).
+- Dashboard, Campanhas em andamento: "Depois da aprovação" abre e fecha na setinha; começa fechada, só com o resumo (posAberto, "posaprov-aberto" em localStorage dnFechados).
