@@ -682,4 +682,4 @@ Pedido da Mari: três áreas no menu Conteúdo (Conteúdos, Meus roteiros, Refer
 
 ## MD Marketplaces, ajustes de visual (18/12/2026, pedido da Mari)
 - No painel (semTitulo) abas e "Nova divulgação" ficam na mesma linha, sem descrição nem Minimizar/Expandir. Visão geral: Para hoje + Campanhas à esquerda, Ranking + Próximos 7 dias à direita. Sem dado mostra "–" (nunca 0%). Filtro de loja em pílulas (data-fplat), vale também na Visão geral. Ajustes no fim do css/md.css.
-- Etiquetas da aba Marcas num padrão só: 28px de altura, letra 12px e largura fixa por lista (fim de css/painel.css); etiqueta nova segue essa medida.
+- Etiquetas da aba Marcas num padrão só: 28px de altura, letra 12px e largura fixa por lista (fim de css/painel.css); etiqueta nova segue essa medida. No aplicativo (Prospecção, Follow-ups, Candidaturas, Tráfego pago): <Badge padrao>.
