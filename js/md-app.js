@@ -328,7 +328,7 @@
         <h2>${esc(a.titulo)}</h2>
         <div class="mda-campos"><div><small>Quando</small><span>${esc(quando)}</span></div><div><small>Plataforma</small><span>${esc(PLAT[a.plataforma] || "")}</span></div>
           <div><small>Formato</small><span>${esc(a.formato || "-")}</span></div><div><small>Campanha</small><span>${esc(ev ? ev.nome : "-")}</span></div></div>
-        ${a.descricao ? `<div class="mda-bloco-txt"><small>O que fazer</small><p>${esc(a.descricao).replace(/https?:\/\/[^\s<]+/g, (u) => `<a href="${u}" target="_blank" rel="noopener" style="word-break:break-all">${u}</a>`)}</p></div>` : ""}
+        ${window.MDRoteiro?.html(a.descricao) || (a.descricao ? `<div class="mda-bloco-txt"><small>O que fazer</small><p>${esc(a.descricao).replace(/https?:\/\/[^\s<]+/g, (u) => `<a href="${u}" target="_blank" rel="noopener" style="word-break:break-all">${u}</a>`)}</p></div>` : "")}
         ${a.link ? `<div class="mda-bloco-txt"><small>Link do produto ou da loja</small><div class="mda-link"><a class="mda-btn" href="${esc(a.link)}" target="_blank" rel="noopener">${IC.abrir}Abrir</a><button class="mda-btn" data-copia-link>${IC.copiar}Copiar link</button></div></div>` : ""}
         ${a.feito ? `<div class="mda-bloco-txt"><small>Seu check</small><p>${a.feito_em ? "Marcado " + esc(rotuloDia(iso(new Date(a.feito_em))).toLowerCase()) + " às " + new Date(a.feito_em).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" }) : "Marcado como feito"}</p></div>` : ""}
         ${a.link_postado ? `<div class="mda-bloco-txt"><small>Link do post</small><p><a href="${esc(a.link_postado)}" target="_blank" rel="noopener" style="color:var(--terra);word-break:break-all">${esc(a.link_postado)}</a></p></div>` : ""}

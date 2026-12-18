@@ -304,7 +304,7 @@
       return `<article class="mdc-ap${ras ? "" : " ok"}" data-ap="${a.id}" style="--cor:${esc(i.cor)}">
         <div class="mdc-ap-cab">${avatar(i)}<b>${esc(i.nome.split(" ")[0])}</b><span class="mdc-fmt${a.tipo === "reels" ? " reels" : ""}">${a.tipo === "reels" ? "REELS" : "STORY"}</span><span class="mdc-tag${a.tipo === "chamada" ? " prev" : ""}"${a.tipo === "reels" ? " hidden" : ""}>${esc(NOME_TIPO[a.tipo] || a.formato || "Divulgação")}</span>${ras ? "" : `<span class="mdc-tag ok">enviado</span>`}</div>
         <h5>${esc(a.titulo)}</h5>${dor ? `<p>${esc(dor)}</p>` : ""}
-        <details${st.apAberto === a.id ? " open" : ""}><summary>Ler o roteiro</summary><div class="mdc-ap-rot">${comLinks(esc(a.descricao || "Sem roteiro.").replace(/^([A-ZÀ-Ú][A-ZÀ-Ú0-9 ]{3,}:?)/gm, "<b>$1</b>"))}</div></details>
+        <details${st.apAberto === a.id ? " open" : ""}><summary>Ler o roteiro</summary>${window.MDRoteiro?.html(a.descricao) || `<div class="mdc-ap-rot">${comLinks(esc(a.descricao || "Sem roteiro."))}</div>`}</details>
         <div class="mdc-ev-btns">${ras ? `<button class="mdc-btn pq escuro" data-ok>Aprovar e enviar</button><button class="mdc-btn pq" data-ed>Editar</button><button class="mdc-btn pq" data-ref>Refazer</button>` : `<button class="mdc-btn pq" data-zap>Copiar para o WhatsApp</button>`}</div></article>`;
     }
 
@@ -587,7 +587,7 @@
         <div class="mdc-gav-quem">${avatar(i)}<span><b>${esc(i.nome)}</b><small>${esc(diaLongo(a.data))}${a.horario ? " · " + esc(a.horario) : ""}</small></span></div>
         <dl class="mdc-campos"><div><dt>Plataforma</dt><dd>${plat(a.plataforma)}</dd></div><div><dt>Formato</dt><dd>${esc(a.formato || "-")}</dd></div>
           <div><dt>Campanha</dt><dd>${ev ? esc(ev.nome) : "-"}</dd></div><div><dt>Quando</dt><dd>${esc(faltaTxt(diasAte(a.data)))}</dd></div></dl>
-        ${a.descricao ? `<div class="mdc-gav-sec"><small class="mdc-rot">Orientações</small><p>${comLinks(esc(a.descricao))}</p></div>` : ""}
+        ${window.MDRoteiro?.html(a.descricao) || (a.descricao ? `<div class="mdc-gav-sec"><small class="mdc-rot">Orientações</small><p>${comLinks(esc(a.descricao))}</p></div>` : "")}
         ${a.link ? `<a class="mdc-btn" href="${esc(a.link)}" target="_blank" rel="noopener">${IC.link}Abrir o produto</a>` : ""}
         <div class="mdc-gav-sec"><small class="mdc-rot">Atividade</small><ol class="mdc-timeline">
           ${a.feito ? `<li class="ok"><span class="mdc-tl-ponto"></span><div><b>Check${a.feito_por ? " de " + esc(a.feito_por) : ""}</b><small>${a.feito_em ? quando(a.feito_em) : ""}${a.link_postado ? ` · <a href="${esc(a.link_postado)}" target="_blank" rel="noopener">ver post</a>` : ""}</small>${a.comentario ? `<p>“${esc(a.comentario)}”</p>` : ""}</div></li>` : a.comentario ? `<li><span class="mdc-tl-ponto"></span><div><b>Comentário</b><p>“${esc(a.comentario)}”</p></div></li>` : ""}
