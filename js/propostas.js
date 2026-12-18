@@ -85,11 +85,18 @@
     s.title = n === 1 ? "1 conversa de proposta não lida" : `${n} conversas de proposta não lidas`;
   }
 
+  // 18/12/2026: horário novo, 14h. A leitura parou porque o Gmail saiu do Claude e a tarefa agendada não existe mais;
+  // o botão "Ler agora" entra no aviso quando a ligação com o Gmail voltar.
+  const leituraParada = () => { const s = st.sync; return !s || !!s.erro || !s.em || Date.now() - new Date(s.em).getTime() > 24 * 36e5; };
   function linhaSync() {
     const s = st.sync;
-    if (s && s.erro) return `<span class="pp-sync erro">A última leitura falhou: ${esc(s.erro)}. Reconecte o Gmail no Claude.</span>`;
-    if (s && s.em) return `<span class="pp-sync">Última leitura do e-mail: ${dataCurta(s.em)} · lê sozinho todo dia às 7h40</span>`;
-    return `<span class="pp-sync">O e-mail ainda não foi lido · lê sozinho todo dia às 7h40</span>`;
+    return `<span class="pp-sync">${s && s.em ? `Última leitura do e-mail: ${dataCurta(s.em)}` : "O e-mail ainda não foi lido"}${leituraParada() ? " · leitura parada" : " · lê sozinho todo dia às 14h"}</span>`;
+  }
+  function avisoSync() {
+    if (!leituraParada()) return "";
+    const s = st.sync;
+    const txt = s && s.erro ? `A última leitura falhou: ${esc(s.erro)}.` : s && s.em ? `O e-mail está sem leitura desde ${dataCurta(s.em)}.` : "O e-mail ainda não foi lido.";
+    return `<div class="pp-aviso" role="status"><p><b>${txt}</b> O Gmail precisa ser ligado de novo para a leitura das 14h voltar.</p></div>`;
   }
   const iniciais = (n) => String(n || "?").trim().split(/\s+/).slice(0, 2).map((p) => p[0]).join("").toUpperCase();
 
@@ -140,7 +147,7 @@
     const naos = st.emails.filter((e) => e.status === "nao_proposta").filter((e) => casaBusca({ lista: [e] }));
     const naoLidas = conversas(ehProposta).filter((c) => c.naoLida).length;
     const linhaMini = (e, acao, texto) => `<li data-email="${e.id}"><span class="pp-mini-de">${esc(e.de_nome || e.de_email || "")}</span><span class="pp-mini-ass">${esc(e.assunto || "")}</span><span class="pp-mini-data">${dataCurta(e.recebido_em)}</span><button class="pp-link" data-mini="${acao}">${texto}</button></li>`;
-    sec.innerHTML = `
+    sec.innerHTML = `${avisoSync()}
       <div class="pp-visoes" role="tablist" aria-label="Pastas de e-mails">
         <button type="button" class="btn btn-mini ${st.visao === "ativas" ? "btn-principal" : ""}" data-visao="ativas">Propostas</button>
         <button type="button" class="btn btn-mini ${st.visao === "arquivadas" ? "btn-principal" : ""}" data-visao="arquivadas">Arquivados (${arquivados.length})</button>
