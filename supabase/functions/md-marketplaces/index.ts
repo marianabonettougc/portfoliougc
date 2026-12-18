@@ -224,6 +224,13 @@ const HORA_TIPO = { chamada: "12:00", link: "10:00", reels: "19:00" };
 const CTA_A = "Clique aqui embaixo e garanta o seu";
 const CTA_B = "Clique na sacolinha aqui";
 
+const CATEGORIAS = ["cozinha e preparo", "limpeza e lavanderia", "organização da casa", "beleza e cabelo", "moda e acessórios", "cama, banho e decoração", "tecnologia do dia a dia", "viagem, carro e praia"];
+// cada uma recebe 2 categorias por semana, que giram: não repete produto entre elas
+function foco(inf: any, dia: string) {
+  const sem = Math.floor(Date.parse(dia + "T12:00:00Z") / (7 * 86400e3)), k = ((Number(inf.ordem) || 1) - 1 + sem) * 2;
+  return CATEGORIAS[k % 8] + " e " + CATEGORIAS[(k + 1) % 8];
+}
+
 async function roteirosIA(adm: any, inf: any, vagas: Vaga[], extra = "") {
   const chave = Deno.env.get("GROQ_API_KEY") || "";
   if (!chave) throw new Error("Falta a chave do Groq no Supabase.");
@@ -237,19 +244,22 @@ async function roteirosIA(adm: any, inf: any, vagas: Vaga[], extra = "") {
 ${inf.estilo ? "Sobre ela: " + txt(inf.estilo, 900) : "Não sabemos detalhes da vida dela: não invente família, casa, profissão nem histórico."}
 LÓGICA QUE VENDE (perfis de referência): começa pela cena real da rotina com uma DOR que muita gente tem, mostra o produto resolvendo na mão, fala para quem ele é e fecha com o pedido do link. Um produto por vídeo. Fala de amiga no áudio: frases curtas, reação, "gente, olha isso", prova na tela (antes e depois, aplicação, print).
 CHAMADA DE GRUPO: convidar para o grupo de ofertas, onde saem promoções, produtos com preço com bug e cupom exclusivo. Diferencial: gravação de tela ou print do grupo, "eu tenho esse em casa, paguei [seu valor], olha por quanto saiu no grupo".
-LINK DO DIA: Stories curto (até 20 segundos por tela, 2 ou 3 telas) com 1 produto.
-REELS: 25 a 40 segundos, storytelling com dor, descoberta, demonstração, para quem é.
+LINK DO DIA: Stories com 1 produto em 2 telas. Tela 1 = a dor numa situação real; tela 2 = o produto em uso, para quem é e o pedido do link. Cada fala com 22 a 40 palavras.
+REELS: mini história de 30 a 45 segundos, 80 a 120 palavras faladas no total: cena 1 um flagra da rotina (gancho específico, com detalhe que dá para ver), cena 2 por que isso irrita e o que a pessoa já tentou, cena 3 o produto entrando, mostrando COMO funciona, cena 4 a prova na tela (antes e depois) e para quem é, cena 5 o fecho com o pedido do link.
+EXEMPLO DO NÍVEL (não copie): "Eu abro essa gaveta umas dez vezes por dia e nas dez eu me irrito. Tampa sem pote, pote sem tampa, e eu ali de pé com o feijão esfriando."
+GANCHOS: cada item começa de um jeito diferente (confissão, pergunta, flagra, aposta, reclamação, comparação). Proibido começar com "Gente, olha isso", "Testei", "Chega de", "Adeus", "Cansada de". Nada de elogio vazio ("super prático", "incrível", "perfeito"): diga o que o produto faz.
+CATEGORIAS DESTA SEMANA PARA ELA: ${foco(inf, de)}.
 PRODUTOS: sugira tipos de produto baratos, de uso diário e com cara de viral (casa, cozinha, organização, limpeza, beleza, moda, tecnologia), de preferência algo que ela já tenha em casa. Um produto diferente por dia, sem repetir estes títulos: ${(usados || []).map((u: any) => u.titulo).join(" | ").slice(0, 1500) || "nenhum"}.
 REGRAS: nunca invente preço, desconto, cupom, comissão, prazo de entrega, número ou resultado (use [colchetes] para ela preencher). Nunca coloque criança ou bebê em cena. Nunca fale "link na bio", "arrasta para cima" nem cite Instagram, porque o vídeo vai também para Shopee Vídeos e TikTok Shop. Não use travessão, "não é X, é Y", "descobri o segredo", "você sabia", "sem complicação". A última fala é sempre "${CTA_A}" ou "${CTA_B}".
 DATAS PRÓXIMAS: ${(evs || []).map((e: any) => `${e.nome} ${dataBR(e.inicio)}${e.confirmado ? "" : " (previsão)"}`).join(", ") || "nenhuma"}.
 ${extra}
 Escreva um item para CADA linha, na ordem:
 ${vagas.map((v, i) => `${i + 1}. ${SEM[new Date(v.data + "T12:00:00Z").getUTCDay()]} ${dataBR(v.data)} · ${v.tipo.toUpperCase()}${v.fase ? " · " + v.fase : ""}`).join("\n")}
-Responda só JSON: {"itens":[{"n":1,"titulo":"até 60 letras, com o produto","produto":"o que buscar no marketplace","dor":"1 frase","para_quem":"1 frase","beneficio":"1 frase","cenas":[{"mostra":"o que aparece","fala":"fala literal","tela":"texto curto na tela ou vazio"}]}]}
+Responda só JSON: {"itens":[{"n":1,"titulo":"até 55 letras, a situação ou a dor, sem a palavra Reels","produto":"o que buscar no marketplace","dor":"1 frase","para_quem":"1 frase","beneficio":"1 frase","cenas":[{"mostra":"o que aparece","fala":"fala literal","tela":"texto curto na tela ou vazio"}]}]}
 LINK tem 2 cenas, CHAMADA 3 ou 4, REELS 5.`;
   const r = await fetch("https://api.groq.com/openai/v1/chat/completions", {
     method: "POST", headers: { Authorization: `Bearer ${chave}`, "Content-Type": "application/json" },
-    body: JSON.stringify({ model: "openai/gpt-oss-120b", temperature: 0.8, max_tokens: vagas.length > 2 ? 5200 : 2200, reasoning_effort: "low", response_format: { type: "json_object" }, messages: [{ role: "user", content: prompt }] }),
+    body: JSON.stringify({ model: "openai/gpt-oss-120b", temperature: 0.8, max_tokens: vagas.length > 2 ? 5000 : 2800, reasoning_effort: "low", response_format: { type: "json_object" }, messages: [{ role: "user", content: prompt }] }),
   });
   if (r.status === 429) throw Object.assign(new Error("A IA está no limite deste minuto."), { status: 429 });
   if (!r.ok) { console.error(await r.text()); throw new Error("A IA não respondeu agora. Tente de novo."); }
@@ -268,37 +278,47 @@ LINK tem 2 cenas, CHAMADA 3 ou 4, REELS 5.`;
 function montarTexto(x: any, cenas: any[], tipo: string) {
   return [
     `PRODUTO: ${txt(x.produto, 200)}`, `DOR QUE RESOLVE: ${txt(x.dor, 300)}`, `PARA QUEM É: ${txt(x.para_quem, 300)}`, `BENEFÍCIO: ${txt(x.beneficio, 300)}`, "",
-    ...cenas.flatMap((c, i) => [`CENA ${i + 1}: ${txt(c.mostra, 300)}`, `FALA: "${txt(c.fala, 600).replace(/^["“]|["”]$/g, "")}"`, ...(c.tela ? [`NA TELA: ${txt(c.tela, 120)}`] : []), ""]),
+    ...cenas.flatMap((c, i) => [`CENA ${i + 1}: ${txt(c.mostra, 300)}`, `FALA: "${txt(c.fala, 600).replace(/^["“]|["”]$/g, "")}"`, ...(txt(c.tela) ? [`NA TELA: ${txt(c.tela, 120)}`] : []), ""]),
     "ANTES DE POSTAR",
     "• Marca d'água com o seu @ no meio do vídeo, do começo ao fim.",
     "• Escolha o produto entre os mais vendidos com comissão extra no seu painel de afiliada e gere o seu link.",
     tipo === "chamada" ? "• Para Shopee Vídeos e TikTok Shop, corte a parte que fala do grupo e deixe só o produto." : "• Guarde o vídeo limpo (só com o seu @) para usar também no Shopee Vídeos e no TikTok Shop.",
   ].join("\n");
 }
-async function gerarSemana(adm: any, inf: any, seg: string) {
+async function gerarSemana(adm: any, inf: any, seg: string, refazer = false) {
   const hoje = hojeBR();
-  const { data: tem } = await adm.from("md_acoes").select("data, tipo").eq("influencer_id", inf.id).not("tipo", "is", null).gte("data", seg).lte("data", maisDias(seg, 6));
+  const { data: tem } = await adm.from("md_acoes").select("id, data, tipo, aprovacao, criado_em, atualizado_em").eq("influencer_id", inf.id).not("tipo", "is", null).gte("data", seg).lte("data", maisDias(seg, 6));
+  // refazer: troca só link e Reels em rascunho que ninguém editou
+  const troca = new Map<string, string>((refazer ? tem || [] : []).filter((a: any) => a.aprovacao === "rascunho" && a.tipo !== "chamada" && Math.abs(Date.parse(a.atualizado_em) - Date.parse(a.criado_em)) < 60e3).map((a: any) => [a.tipo + a.data, a.id]));
   const ja = new Set((tem || []).map((a: any) => a.tipo + a.data));
-  const vagas = vagasDaSemana(seg, inf.reels_vespera !== false).filter((v) => v.data >= hoje && !ja.has(v.tipo + v.data));
+  const vagas = vagasDaSemana(seg, inf.reels_vespera !== false).filter((v) => v.data >= hoje && (troca.has(v.tipo + v.data) || !ja.has(v.tipo + v.data)));
   if (!vagas.length) return 0;
-  const { data: evs } = await adm.from("md_eventos").select("id, inicio, plataforma").eq("plataforma", "shopee").gte("inicio", seg).lte("inicio", maisDias(seg, 8));
-  const prontos = await roteirosIA(adm, inf, vagas);
-  if (!prontos.length) throw new Error("A IA não devolveu os roteiros. Tente de novo.");
-  const linhas = prontos.map((p) => ({
-    influencer_id: inf.id, plataforma: "shopee", data: p.data, horario: HORA_TIPO[p.tipo], formato: FORMATO_TIPO[p.tipo], tipo: p.tipo, titulo: p.titulo, descricao: p.descricao, aprovacao: "rascunho",
-    evento_id: p.fase ? (evs || []).find((e: any) => Math.abs(diasEntre(e.inicio, p.data)) <= 1)?.id || null : null,
-  }));
-  const { error } = await adm.from("md_acoes").insert(linhas);
-  if (error) throw new Error(error.message);
-  return linhas.length;
+  const { data: evs } = await adm.from("md_eventos").select("id, inicio").eq("plataforma", "shopee").gte("inicio", seg).lte("inicio", maisDias(seg, 8));
+  let n = 0;
+  // primeiro Reels e chamadas, depois os links: pedidos menores saem com mais capricho, e o que já saiu fica gravado
+  for (const parte of [vagas.filter((v) => v.tipo !== "link"), vagas.filter((v) => v.tipo === "link")]) {
+    if (!parte.length) continue;
+    for (const p of await roteirosIA(adm, inf, parte)) {
+      const id = troca.get(p.tipo + p.data);
+      const { error } = id
+        ? await adm.from("md_acoes").update({ titulo: p.titulo, descricao: p.descricao, atualizado_em: new Date().toISOString() }).eq("id", id).eq("aprovacao", "rascunho")
+        : await adm.from("md_acoes").insert({
+          influencer_id: inf.id, plataforma: "shopee", data: p.data, horario: HORA_TIPO[p.tipo], formato: FORMATO_TIPO[p.tipo], tipo: p.tipo, titulo: p.titulo, descricao: p.descricao, aprovacao: "rascunho",
+          evento_id: p.fase ? (evs || []).find((e: any) => Math.abs(diasEntre(e.inicio, p.data)) <= 1)?.id || null : null,
+        });
+      if (error) throw new Error(error.message);
+      n++;
+    }
+  }
+  return n;
 }
 async function semanaCron(adm: any, inicio: string | null) {
   const seg = segundaDe(inicio || hojeBR(7));
   const { data: infs } = await adm.from("md_influencers").select("*").eq("ativo", true).order("ordem");
   for (const inf of infs || []) {
-    const { count } = await adm.from("md_acoes").select("id", { count: "exact", head: true }).eq("influencer_id", inf.id).eq("tipo", "link").gte("data", seg).lte("data", maisDias(seg, 6));
-    if (count) continue;
-    return { influencer: inf.nome, criadas: await gerarSemana(adm, inf, seg) };
+    const criadas = await gerarSemana(adm, inf, seg);
+    if (!criadas) continue;
+    return { influencer: inf.nome, criadas };
   }
   const { error } = await adm.from("md_avisos").insert({ chave: "semana:" + seg });
   if (!error) await avisarMari(adm, "Roteiros das meninas esperando o seu ok", `Semana de ${dataBR(seg)}: abra MD > Marketplaces > Aprovar.`, "semana");
@@ -396,7 +416,7 @@ Deno.serve(async (req) => {
         const ini = dataOk(corpo.inicio);
         const { data: inf } = await adm.from("md_influencers").select("*").eq("id", corpo.influencer_id).maybeSingle();
         if (!ini || !inf) return resposta({ error: "Escolha a semana e a influencer." }, 400);
-        return resposta({ ok: true, criadas: await gerarSemana(adm, inf, segundaDe(ini)) });
+        return resposta({ ok: true, criadas: await gerarSemana(adm, inf, segundaDe(ini), corpo.refazer === true) });
       }
       case "roteiro_refazer": {
         if (q.papel !== "dona") return resposta({ error: "Só a Mari refaz." }, 403);
