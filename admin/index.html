@@ -7,7 +7,7 @@
 <meta http-equiv="Cache-Control" content="no-cache">
 <script>
 // Atualiza sozinho: se existir uma versão mais nova do painel publicada, recarrega a página nova
-window.VERSAO_PAINEL = "202612181930";
+window.VERSAO_PAINEL = "202612181955";
 fetch("../js/versao.json?t=" + Date.now(), { cache: "no-store" }).then((r) => r.json()).then((j) => {
   if (j.versao && j.versao !== window.VERSAO_PAINEL) {
     const u = new URL(location.href);
@@ -27,18 +27,19 @@ fetch("../js/versao.json?t=" + Date.now(), { cache: "no-store" }).then((r) => r.
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=Playfair+Display:ital,wght@0,400;0,600;1,800&family=Poppins:wght@400;500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="../css/painel.css?v=202612181930">
-<link rel="stylesheet" href="../css/metricas.css?v=202612181930">
-<link rel="stylesheet" href="../css/creative-intelligence.css?v=202612181930">
-<link rel="stylesheet" href="../css/md.css?v=202612181930">
-<link rel="stylesheet" href="../css/jovial.css?v=202612181930">
+<link rel="stylesheet" href="../css/painel.css?v=202612181955">
+<link rel="stylesheet" href="../css/metricas.css?v=202612181955">
+<link rel="stylesheet" href="../css/creative-intelligence.css?v=202612181955">
+<link rel="stylesheet" href="../css/md.css?v=202612181955">
+<link rel="stylesheet" href="../css/jovial.css?v=202612181955">
+<link rel="stylesheet" href="../css/conectee.css?v=202612181955">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="../js/banco.js?v=202612181930"></script>
-<script src="../js/logo-marca.js?v=202612181930"></script>
-<script src="../js/dialogos.js?v=202612181930"></script>
-<script src="../js/google-ponte.js?v=202612181930"></script>
-<script src="../js/guardar-video.js?v=202612181930"></script>
-<script src="../js/analise-video.js?v=202612181930"></script>
+<script src="../js/banco.js?v=202612181955"></script>
+<script src="../js/logo-marca.js?v=202612181955"></script>
+<script src="../js/dialogos.js?v=202612181955"></script>
+<script src="../js/google-ponte.js?v=202612181955"></script>
+<script src="../js/guardar-video.js?v=202612181955"></script>
+<script src="../js/analise-video.js?v=202612181955"></script>
 <script>
 // PRIMEIRA COISA: conferir a sessão. Sem sessão, vai para o login.
 // A página só aparece depois dessa conferência (antes ela fica escondida).
@@ -107,6 +108,13 @@ window.sessaoPronta = (async function () {
       <svg class="traco" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 8h14l-1 12.5H6z"/><path d="M9 10V6.5a3 3 0 0 1 6 0V10"/><path d="M9.5 15l2 2 3.5-4"/></svg>Marketplaces</button>
       </div>
     </div>
+    <div class="menu-secao" data-secao="conectee">
+      <button class="menu-grupo" type="button" aria-expanded="true">Conectee<svg class="menu-seta" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
+      <div class="menu-secao-itens">
+    <button class="menu-item" data-aba="conectee" type="button">
+      <svg class="traco" viewBox="0 0 24 24" aria-hidden="true"><circle cx="8.5" cy="8.5" r="3.5"/><path d="M2.5 20c0-4 2.5-6 6-6s6 2 6 6"/><path d="M15.5 5.2a3.5 3.5 0 0 1 0 6.6M17.5 14.5c2.6.7 4 2.6 4 5.5"/></svg>Agência</button>
+      </div>
+    </div>
     <div class="menu-secao" data-secao="dinheiro">
       <button class="menu-grupo" type="button" aria-expanded="true">Financeiro<svg class="menu-seta" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
       <div class="menu-secao-itens">
@@ -171,6 +179,7 @@ window.sessaoPronta = (async function () {
     <section class="aba" id="aba-ferideias" hidden></section>
     <section class="aba" id="aba-propostas" hidden></section>
     <section class="aba" id="aba-md" hidden></section>
+    <section class="aba" id="aba-conectee" hidden></section>
     <section class="aba" id="aba-roteirosmarca" hidden></section>
     <section class="aba" id="aba-gravacao" hidden></section>
     <section class="aba" id="aba-metricas" hidden></section>
@@ -199,29 +208,30 @@ window.sessaoPronta = (async function () {
 </dialog>
 <div class="toast" id="toast" role="status"></div>
 
-<script src="../js/lembretes.js?v=202612181930"></script>
-<script src="../js/biblioteca.js?v=202612181930"></script>
-<script src="../js/referencias.js?v=202612181930"></script>
-<script src="../js/admin.js?v=202612181930"></script>
-<script src="../js/roteiros-supadata.js?v=202612181930"></script>
-<script src="../js/laboratorio.js?v=202612181930"></script>
-<script src="../js/editorial.js?v=202612181930"></script>
-<script src="../js/edicao.js?v=202612181930"></script>
-<script src="../js/estudio-criativo.js?v=202612181930"></script>
-<script src="../js/painel-conteudo.js?v=202612181930"></script>
-<script src="../js/ferramentas.js?v=202612181930"></script>
-<script src="../js/md-roteiro.js?v=202612181930"></script>
-<script src="../js/md-crm.js?v=202612181930"></script>
-<script src="../js/md-painel.js?v=202612181930"></script>
-<script src="../js/propostas.js?v=202612181930"></script>
-<script src="../js/roteiros-marca.js?v=202612181930"></script>
-<script src="../js/gravacao.js?v=202612181930"></script>
-<script src="../js/corretor.js?v=202612181930"></script>
-<script src="../js/metricool-ig.js?v=202612181930"></script>
-<script src="../js/metricas.js?v=202612181930"></script>
-<script src="../js/moodboard.js?v=202612181930"></script>
-<script src="../js/creative-intelligence.js?v=202612181930"></script>
-<script src="../js/ci-ad-library.js?v=202612181930"></script>
-<script src="../js/painel-organizacao.js?v=202612181930"></script>
+<script src="../js/lembretes.js?v=202612181955"></script>
+<script src="../js/biblioteca.js?v=202612181955"></script>
+<script src="../js/referencias.js?v=202612181955"></script>
+<script src="../js/admin.js?v=202612181955"></script>
+<script src="../js/roteiros-supadata.js?v=202612181955"></script>
+<script src="../js/laboratorio.js?v=202612181955"></script>
+<script src="../js/editorial.js?v=202612181955"></script>
+<script src="../js/edicao.js?v=202612181955"></script>
+<script src="../js/estudio-criativo.js?v=202612181955"></script>
+<script src="../js/painel-conteudo.js?v=202612181955"></script>
+<script src="../js/ferramentas.js?v=202612181955"></script>
+<script src="../js/md-roteiro.js?v=202612181955"></script>
+<script src="../js/md-crm.js?v=202612181955"></script>
+<script src="../js/md-painel.js?v=202612181955"></script>
+<script src="../js/conectee.js?v=202612181955"></script>
+<script src="../js/propostas.js?v=202612181955"></script>
+<script src="../js/roteiros-marca.js?v=202612181955"></script>
+<script src="../js/gravacao.js?v=202612181955"></script>
+<script src="../js/corretor.js?v=202612181955"></script>
+<script src="../js/metricool-ig.js?v=202612181955"></script>
+<script src="../js/metricas.js?v=202612181955"></script>
+<script src="../js/moodboard.js?v=202612181955"></script>
+<script src="../js/creative-intelligence.js?v=202612181955"></script>
+<script src="../js/ci-ad-library.js?v=202612181955"></script>
+<script src="../js/painel-organizacao.js?v=202612181955"></script>
 </body>
 </html>
