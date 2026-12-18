@@ -688,3 +688,10 @@ Pedido da Mari: três áreas no menu Conteúdo (Conteúdos, Meus roteiros, Refer
 - REGRA DA MARI (18/12/2026): SEMPRE gastar poucos tokens, na extensão do Chrome e no Claude Code: ler só o trecho necessário, juntar comandos, poucos prints, conferir uma vez e responder curto. Nunca economizar na conferência de que nada se perdeu.
 - Follow-ups (18/12/2026, pedido da Mari): só para job fechado "Direto com a marca" ou "Prospecção" (jobTemFollowup no admin/gestao). Ação de plataforma, inclusive Seu Influencer, não cria, não aparece e não conta (aba e Dashboard). Os registros antigos ficam guardados no app_state.
 - Prospecção, Follow-ups, Candidaturas e Tráfego pago não repetem o título dentro do painel (classe .tit-rep).
+
+
+## MD Marketplaces: cronograma semanal com o ok da Mari (18/12/2026, pedido da Mari)
+- Aba Aprovar (pAprovar em js/md-crm.js, só a dona): as sugestões nascem em md_acoes com aprovacao "rascunho" e tipo chamada | link | reels; agência e influencers NÃO veem rascunho (filtro na função). "Aprovar e enviar" (ação aprovar) põe no app delas e manda push; tem Editar, Refazer com pedido e Copiar para o WhatsApp.
+- Regras (vagasDaSemana em md-marketplaces): link de produto todo dia; chamada de grupo 1x por semana (terça); Reels 1x (quinta). Data dupla (dd = mm): chamada na véspera, no dia e no dia seguinte; Reels na véspera só para quem tem md_influencers.reels_vespera (Mari Mazzeli, Day, Gra; Quezia não). Última fala sempre "Clique aqui embaixo e garanta o seu" ou "Clique na sacolinha aqui"; marca d'água com o @ em todo vídeo; nada de "link na bio" (o vídeo vai para Shopee Vídeos e TikTok Shop); nunca criança em cena; nunca inventar preço, cupom ou comissão.
+- Cron "md-semana" (sextas, uma influencer por chamada, semana_cron) monta a semana seguinte e avisa a Mari. md_influencers.estilo = "Sobre ela" (janela da influencer), vai para a IA.
+- Referências (biblioteca_perfis): taliramos, lar_dacamila, priscilamelloblog. A função publicada importa o arquivo do repositório preso a um commit (igual à portal-cliente).

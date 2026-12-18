@@ -104,11 +104,13 @@ async function avisarMari(adm: any, titulo: string, detalhe: string, id: string)
 async function dados(adm: any, q: Quem) {
   const de = hojeBR(-120), ate = hojeBR(420);
   const [{ data: influencers }, { data: eventos }] = await Promise.all([
-    adm.from("md_influencers").select("id, nome, instagram, cor, ordem, ativo").order("ordem"),
+    adm.from("md_influencers").select("id, nome, instagram, cor, ordem, ativo, estilo, reels_vespera").order("ordem"),
     adm.from("md_eventos").select("*").gte("inicio", hojeBR(-60)).lte("inicio", ate).order("inicio"),
   ]);
   let qa = adm.from("md_acoes").select("*").gte("data", de).lte("data", ate).order("data").order("horario", { nullsFirst: true });
   if (q.papel === "influencer") qa = qa.eq("influencer_id", q.influencer_id);
+  // sugestão ainda sem o ok da Mari só aparece para ela
+  if (q.papel !== "dona") qa = qa.eq("aprovacao", "aprovado");
   const { data: acoes } = await qa;
   const infs = q.papel === "influencer" ? (influencers || []).filter((i: any) => i.id === q.influencer_id) : (influencers || []).filter((i: any) => i.ativo);
   return { influencers: infs, eventos: eventos || [], acoes: acoes || [], hoje: hojeBR() };
@@ -159,7 +161,7 @@ async function disparar(adm: any) {
     enviados.push(chave);
   }
   // 2) ações de hoje e de amanhã, por influencer
-  const { data: acoes } = await adm.from("md_acoes").select("*").eq("feito", false).in("data", [hoje, hojeBR(1)]);
+  const { data: acoes } = await adm.from("md_acoes").select("*").eq("feito", false).eq("aprovacao", "aprovado").in("data", [hoje, hojeBR(1)]);
   const porInf: Record<string, any[]> = {};
   for (const a of acoes || []) (porInf[a.influencer_id] ||= []).push(a);
   for (const [inf, lista] of Object.entries(porInf)) {
@@ -175,7 +177,7 @@ async function disparar(adm: any) {
     }
   }
   // 3) resumo de atrasadas para a equipe (uma vez por dia)
-  const { data: atrasadas } = await adm.from("md_acoes").select("id, influencer_id").eq("feito", false).lt("data", hoje).gte("data", hojeBR(-30));
+  const { data: atrasadas } = await adm.from("md_acoes").select("id, influencer_id").eq("feito", false).eq("aprovacao", "aprovado").lt("data", hoje).gte("data", hojeBR(-30));
   if ((atrasadas || []).length && !(await jaFoi(`atrasadas:${hoje}`))) {
     const { data: infs } = await adm.from("md_influencers").select("id, nome");
     const nomes = new Map((infs || []).map((i: any) => [i.id, i.nome]));
@@ -188,6 +190,119 @@ async function disparar(adm: any) {
   // limpeza dos registros antigos de aviso
   await adm.from("md_avisos").delete().lt("enviado_em", new Date(Date.now() - 400 * 86400e3).toISOString());
   return enviados;
+}
+
+// ---------- cronograma semanal (regras da Mari, 18/12/2026) ----------
+// link de produto todo dia; chamada de grupo 1x (terça); Reels 1x (quinta).
+// Data dupla (1.1, 2.2...): chamada na véspera, no dia e no dia seguinte; Reels na véspera
+// só para quem tem md_influencers.reels_vespera (Mari, Day e Gra). Tudo nasce como rascunho.
+const maisDias = (d: string, n: number) => new Date(Date.parse(d + "T12:00:00Z") + n * 86400e3).toISOString().slice(0, 10);
+const segundaDe = (d: string) => maisDias(d, -((new Date(d + "T12:00:00Z").getUTCDay() + 6) % 7));
+const ehDupla = (d: string) => d.slice(5, 7) === d.slice(8, 10);
+const numDupla = (d: string) => Number(d.slice(8, 10)) + "." + Number(d.slice(5, 7));
+function faseDe(d: string) {
+  if (ehDupla(maisDias(d, 1))) return "ANTECIPAÇÃO do " + numDupla(maisDias(d, 1)) + " (é amanhã: montar carrinho, guardar cupom)";
+  if (ehDupla(d)) return "É O DIA do " + numDupla(d) + " (correr e garantir hoje)";
+  if (ehDupla(maisDias(d, -1))) return "RESSACA do " + numDupla(maisDias(d, -1)) + " (o que ainda dá para aproveitar de quem perdeu ontem)";
+  return "";
+}
+type Vaga = { data: string; tipo: "chamada" | "link" | "reels"; fase: string };
+function vagasDaSemana(seg: string, vespera: boolean): Vaga[] {
+  const dias = [0, 1, 2, 3, 4, 5, 6].map((n) => maisDias(seg, n));
+  const dupla = dias.filter((d) => faseDe(d));
+  const vesp = dias.find((d) => ehDupla(maisDias(d, 1)));
+  const chamadas = dupla.length ? dupla : [dias[1]];
+  const reels = vespera && vesp ? vesp : dias[3];
+  return dias.flatMap((d) => [
+    { data: d, tipo: "link" as const, fase: faseDe(d) },
+    ...(chamadas.includes(d) ? [{ data: d, tipo: "chamada" as const, fase: faseDe(d) }] : []),
+    ...(d === reels ? [{ data: d, tipo: "reels" as const, fase: faseDe(d) }] : []),
+  ]);
+}
+const FORMATO_TIPO = { chamada: "Chamada de grupo", link: "Link do dia", reels: "Reels" };
+const HORA_TIPO = { chamada: "12:00", link: "10:00", reels: "19:00" };
+const CTA_A = "Clique aqui embaixo e garanta o seu";
+const CTA_B = "Clique na sacolinha aqui";
+
+async function roteirosIA(adm: any, inf: any, vagas: Vaga[], extra = "") {
+  const chave = Deno.env.get("GROQ_API_KEY") || "";
+  if (!chave) throw new Error("Falta a chave do Groq no Supabase.");
+  const de = vagas[0].data, ate = vagas[vagas.length - 1].data;
+  const [{ data: evs }, { data: usados }] = await Promise.all([
+    adm.from("md_eventos").select("nome, inicio, confirmado").gte("inicio", de).lte("inicio", maisDias(ate, 10)).order("inicio").limit(4),
+    adm.from("md_acoes").select("titulo").not("tipo", "is", null).gte("data", maisDias(de, -21)).lte("data", maisDias(ate, 7)).order("criado_em", { ascending: false }).limit(45),
+  ]);
+  const SEM = ["domingo", "segunda", "terça", "quarta", "quinta", "sexta", "sábado"];
+  const prompt = `Você escreve roteiros de afiliada (Shopee, Mercado Livre, TikTok Shop) para a influencer ${inf.nome}, orientada pela assessora Mari.
+${inf.estilo ? "Sobre ela: " + txt(inf.estilo, 900) : "Não sabemos detalhes da vida dela: não invente família, casa, profissão nem histórico."}
+LÓGICA QUE VENDE (perfis de referência): começa pela cena real da rotina com uma DOR que muita gente tem, mostra o produto resolvendo na mão, fala para quem ele é e fecha com o pedido do link. Um produto por vídeo. Fala de amiga no áudio: frases curtas, reação, "gente, olha isso", prova na tela (antes e depois, aplicação, print).
+CHAMADA DE GRUPO: convidar para o grupo de ofertas, onde saem promoções, produtos com preço com bug e cupom exclusivo. Diferencial: gravação de tela ou print do grupo, "eu tenho esse em casa, paguei [seu valor], olha por quanto saiu no grupo".
+LINK DO DIA: Stories curto (até 20 segundos por tela, 2 ou 3 telas) com 1 produto.
+REELS: 25 a 40 segundos, storytelling com dor, descoberta, demonstração, para quem é.
+PRODUTOS: sugira tipos de produto baratos, de uso diário e com cara de viral (casa, cozinha, organização, limpeza, beleza, moda, tecnologia), de preferência algo que ela já tenha em casa. Um produto diferente por dia, sem repetir estes títulos: ${(usados || []).map((u: any) => u.titulo).join(" | ").slice(0, 1500) || "nenhum"}.
+REGRAS: nunca invente preço, desconto, cupom, comissão, prazo de entrega, número ou resultado (use [colchetes] para ela preencher). Nunca coloque criança ou bebê em cena. Nunca fale "link na bio", "arrasta para cima" nem cite Instagram, porque o vídeo vai também para Shopee Vídeos e TikTok Shop. Não use travessão, "não é X, é Y", "descobri o segredo", "você sabia", "sem complicação". A última fala é sempre "${CTA_A}" ou "${CTA_B}".
+DATAS PRÓXIMAS: ${(evs || []).map((e: any) => `${e.nome} ${dataBR(e.inicio)}${e.confirmado ? "" : " (previsão)"}`).join(", ") || "nenhuma"}.
+${extra}
+Escreva um item para CADA linha, na ordem:
+${vagas.map((v, i) => `${i + 1}. ${SEM[new Date(v.data + "T12:00:00Z").getUTCDay()]} ${dataBR(v.data)} · ${v.tipo.toUpperCase()}${v.fase ? " · " + v.fase : ""}`).join("\n")}
+Responda só JSON: {"itens":[{"n":1,"titulo":"até 60 letras, com o produto","produto":"o que buscar no marketplace","dor":"1 frase","para_quem":"1 frase","beneficio":"1 frase","cenas":[{"mostra":"o que aparece","fala":"fala literal","tela":"texto curto na tela ou vazio"}]}]}
+LINK tem 2 cenas, CHAMADA 3 ou 4, REELS 5.`;
+  const r = await fetch("https://api.groq.com/openai/v1/chat/completions", {
+    method: "POST", headers: { Authorization: `Bearer ${chave}`, "Content-Type": "application/json" },
+    body: JSON.stringify({ model: "openai/gpt-oss-120b", temperature: 0.8, max_tokens: vagas.length > 2 ? 5200 : 2200, reasoning_effort: "low", response_format: { type: "json_object" }, messages: [{ role: "user", content: prompt }] }),
+  });
+  if (r.status === 429) throw Object.assign(new Error("A IA está no limite deste minuto."), { status: 429 });
+  if (!r.ok) { console.error(await r.text()); throw new Error("A IA não respondeu agora. Tente de novo."); }
+  let out: any = {};
+  try { out = JSON.parse((await r.json()).choices?.[0]?.message?.content || "{}"); } catch { throw new Error("A IA devolveu pela metade. Tente de novo."); }
+  const itens = Array.isArray(out.itens) ? out.itens : [];
+  return vagas.map((v, i) => {
+    const x = itens.find((y: any) => Number(y?.n) === i + 1);
+    const cenas = (Array.isArray(x?.cenas) ? x.cenas : []).filter((c: any) => c?.fala).slice(0, 6);
+    if (!x || !cenas.length) return null;
+    const ult = cenas[cenas.length - 1];
+    if (![CTA_A, CTA_B].some((c) => String(ult.fala).toLowerCase().includes(c.toLowerCase()))) ult.fala = String(ult.fala).replace(/\s*$/, " ") + (i % 2 ? CTA_B : CTA_A) + ".";
+    return { ...v, titulo: txt(x.titulo, 120) || txt(x.produto, 120), descricao: montarTexto(x, cenas, v.tipo) };
+  }).filter(Boolean) as (Vaga & { titulo: string; descricao: string })[];
+}
+function montarTexto(x: any, cenas: any[], tipo: string) {
+  return [
+    `PRODUTO: ${txt(x.produto, 200)}`, `DOR QUE RESOLVE: ${txt(x.dor, 300)}`, `PARA QUEM É: ${txt(x.para_quem, 300)}`, `BENEFÍCIO: ${txt(x.beneficio, 300)}`, "",
+    ...cenas.flatMap((c, i) => [`CENA ${i + 1}: ${txt(c.mostra, 300)}`, `FALA: "${txt(c.fala, 600).replace(/^["“]|["”]$/g, "")}"`, ...(c.tela ? [`NA TELA: ${txt(c.tela, 120)}`] : []), ""]),
+    "ANTES DE POSTAR",
+    "• Marca d'água com o seu @ no meio do vídeo, do começo ao fim.",
+    "• Escolha o produto entre os mais vendidos com comissão extra no seu painel de afiliada e gere o seu link.",
+    tipo === "chamada" ? "• Para Shopee Vídeos e TikTok Shop, corte a parte que fala do grupo e deixe só o produto." : "• Guarde o vídeo limpo (só com o seu @) para usar também no Shopee Vídeos e no TikTok Shop.",
+  ].join("\n");
+}
+async function gerarSemana(adm: any, inf: any, seg: string) {
+  const hoje = hojeBR();
+  const { data: tem } = await adm.from("md_acoes").select("data, tipo").eq("influencer_id", inf.id).not("tipo", "is", null).gte("data", seg).lte("data", maisDias(seg, 6));
+  const ja = new Set((tem || []).map((a: any) => a.tipo + a.data));
+  const vagas = vagasDaSemana(seg, inf.reels_vespera !== false).filter((v) => v.data >= hoje && !ja.has(v.tipo + v.data));
+  if (!vagas.length) return 0;
+  const { data: evs } = await adm.from("md_eventos").select("id, inicio, plataforma").eq("plataforma", "shopee").gte("inicio", seg).lte("inicio", maisDias(seg, 8));
+  const prontos = await roteirosIA(adm, inf, vagas);
+  if (!prontos.length) throw new Error("A IA não devolveu os roteiros. Tente de novo.");
+  const linhas = prontos.map((p) => ({
+    influencer_id: inf.id, plataforma: "shopee", data: p.data, horario: HORA_TIPO[p.tipo], formato: FORMATO_TIPO[p.tipo], tipo: p.tipo, titulo: p.titulo, descricao: p.descricao, aprovacao: "rascunho",
+    evento_id: p.fase ? (evs || []).find((e: any) => Math.abs(diasEntre(e.inicio, p.data)) <= 1)?.id || null : null,
+  }));
+  const { error } = await adm.from("md_acoes").upsert(linhas, { onConflict: "influencer_id,data,tipo", ignoreDuplicates: true });
+  if (error) throw new Error(error.message);
+  return linhas.length;
+}
+async function semanaCron(adm: any, inicio: string | null) {
+  const seg = segundaDe(inicio || hojeBR(7));
+  const { data: infs } = await adm.from("md_influencers").select("*").eq("ativo", true).order("ordem");
+  for (const inf of infs || []) {
+    const { count } = await adm.from("md_acoes").select("id", { count: "exact", head: true }).eq("influencer_id", inf.id).eq("tipo", "link").gte("data", seg).lte("data", maisDias(seg, 6));
+    if (count) continue;
+    return { influencer: inf.nome, criadas: await gerarSemana(adm, inf, seg) };
+  }
+  const { error } = await adm.from("md_avisos").insert({ chave: "semana:" + seg });
+  if (!error) await avisarMari(adm, "Roteiros das meninas esperando o seu ok", `Semana de ${dataBR(seg)}: abra MD > Marketplaces > Aprovar.`, "semana");
+  return { pronto: true };
 }
 
 function limparAcao(c: any) {
@@ -218,6 +333,12 @@ Deno.serve(async (req) => {
       const { data: seg } = await adm.from("segredos_servidor").select("valor").eq("chave", "cron_painel").maybeSingle();
       if (!seg?.valor || req.headers.get("x-cron") !== seg.valor) return resposta({ error: "Não autorizado" }, 401);
       return resposta({ enviados: await disparar(adm) });
+    }
+    // sexta de manhã: cada chamada monta a semana seguinte de UMA influencer (limite grátis da IA)
+    if (corpo.acao === "semana_cron") {
+      const { data: seg } = await adm.from("segredos_servidor").select("valor").eq("chave", "cron_painel").maybeSingle();
+      if (!seg?.valor || req.headers.get("x-cron") !== seg.valor) return resposta({ error: "Não autorizado" }, 401);
+      return resposta(await semanaCron(adm, dataOk(corpo.inicio)));
     }
     if (corpo.acao === "push_chave") return resposta({ chave: (await chaves(adm))?.publica || null });
 
@@ -252,6 +373,7 @@ Deno.serve(async (req) => {
       case "acao_marcar": {
         const { data: a } = await adm.from("md_acoes").select("*").eq("id", corpo.id).maybeSingle();
         if (!a) return resposta({ error: "Divulgação não encontrada." }, 404);
+        if (q.papel !== "dona" && a.aprovacao !== "aprovado") return resposta({ error: "Divulgação não encontrada." }, 404);
         if (q.papel === "influencer" && a.influencer_id !== q.influencer_id) return resposta({ error: "Essa divulgação não é sua." }, 403);
         const feito = Boolean(corpo.feito);
         const upd: Record<string, unknown> = { feito, feito_em: feito ? new Date().toISOString() : null, feito_por: feito ? q.nome : null, atualizado_em: new Date().toISOString() };
@@ -266,6 +388,41 @@ Deno.serve(async (req) => {
           await avisarMari(adm, titulo, det, a.id);
         }
         return resposta({ ok: true, acao: novo });
+      }
+
+      // ---------- cronograma semanal com o ok da Mari ----------
+      case "semana_gerar": {
+        if (q.papel !== "dona") return resposta({ error: "Só a Mari gera a semana." }, 403);
+        const ini = dataOk(corpo.inicio);
+        const { data: inf } = await adm.from("md_influencers").select("*").eq("id", corpo.influencer_id).maybeSingle();
+        if (!ini || !inf) return resposta({ error: "Escolha a semana e a influencer." }, 400);
+        return resposta({ ok: true, criadas: await gerarSemana(adm, inf, segundaDe(ini)) });
+      }
+      case "roteiro_refazer": {
+        if (q.papel !== "dona") return resposta({ error: "Só a Mari refaz." }, 403);
+        const { data: a } = await adm.from("md_acoes").select("*").eq("id", corpo.id).eq("aprovacao", "rascunho").maybeSingle();
+        if (!a) return resposta({ error: "Essa sugestão já foi enviada ou excluída." }, 404);
+        const { data: inf } = await adm.from("md_influencers").select("*").eq("id", a.influencer_id).maybeSingle();
+        const tipo = a.tipo || "reels";
+        const [novo] = await roteirosIA(adm, inf, [{ data: a.data, tipo, fase: faseDe(a.data) }], `Esta é a versão atual:\n${a.titulo}\n${txt(a.descricao, 2000)}\nReescreva atendendo ao pedido da Mari: ${txt(corpo.pedido, 500) || "faça outra ideia, com outro produto e outro gancho"}`);
+        if (!novo) throw new Error("A IA não devolveu um roteiro. Tente de novo.");
+        const { data, error } = await adm.from("md_acoes").update({ titulo: novo.titulo, descricao: novo.descricao, atualizado_em: new Date().toISOString() }).eq("id", a.id).eq("aprovacao", "rascunho").select().single();
+        if (error) throw new Error(error.message);
+        return resposta({ ok: true, acao: data });
+      }
+      case "aprovar": {
+        if (q.papel !== "dona") return resposta({ error: "Só a Mari aprova." }, 403);
+        const ids = (Array.isArray(corpo.ids) ? corpo.ids : []).slice(0, 120);
+        const agora = new Date().toISOString();
+        const { data, error } = await adm.from("md_acoes").update({ aprovacao: "aprovado", aprovado_em: agora, atualizado_em: agora }).in("id", ids).eq("aprovacao", "rascunho").select();
+        if (error) throw new Error(error.message);
+        const por: Record<string, any[]> = {};
+        for (const a of data || []) (por[a.influencer_id] ||= []).push(a);
+        let celulares = 0;
+        for (const [id, l] of Object.entries(por)) {
+          celulares += await enviarPush(adm, { influencer_id: id }, l.length > 1 ? `${l.length} roteiros novos no seu cronograma` : "Roteiro novo no seu cronograma", l.slice(0, 3).map((a) => `${dataBR(a.data)} ${a.titulo}`).join(" · "), APP + "#cronograma", "ok-" + id);
+        }
+        return resposta({ ok: true, acoes: data || [], celulares });
       }
 
       case "evento_salvar": {
@@ -301,7 +458,7 @@ Deno.serve(async (req) => {
       case "influencer_salvar": {
         soEquipe();
         const c = corpo.item || {};
-        const o = { nome: txt(c.nome, 80), instagram: txt(c.instagram, 80) || null, cor: /^#[0-9a-f]{6}$/i.test(c.cor || "") ? c.cor : "#a87058", ativo: c.ativo !== false, ordem: Number(c.ordem) || 0 };
+        const o = { nome: txt(c.nome, 80), instagram: txt(c.instagram, 80) || null, cor: /^#[0-9a-f]{6}$/i.test(c.cor || "") ? c.cor : "#a87058", ativo: c.ativo !== false, ordem: Number(c.ordem) || 0, ...("estilo" in c ? { estilo: txt(c.estilo, 1200) || null } : {}) };
         if (!o.nome) return resposta({ error: "Escreva o nome." }, 400);
         const r = c.id ? await adm.from("md_influencers").update(o).eq("id", c.id).select().single() : await adm.from("md_influencers").insert(o).select().single();
         if (r.error) throw new Error(r.error.message);

@@ -394,3 +394,21 @@ body.mdc-app{margin:0;background:var(--mdc-fundo);-webkit-font-smoothing:antiali
 @media (min-width:1251px){.mdc-infs{grid-template-columns:repeat(4,minmax(0,1fr))}}
 @media (max-width:640px){.mdc.sem-tit>.mdc-cab{width:100%;margin:0}.mdc-plats{padding-left:0;border-left:0}}
 .mdc-kpi small{padding-right:34px}
+
+/* ---------- Aprovar: roteiros da semana com o ok da Mari ---------- */
+.mdc-bola.ok{background:var(--mdc-grifo);color:#5a3e2e}
+.mdc-ap-sem{display:flex;align-items:center;gap:8px;margin-left:auto;font-size:13px;white-space:nowrap}
+.mdc-ap-topo{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap}
+.mdc-ap-topo p{margin:4px 0 0;font-size:13px;color:var(--mdc-suave)}
+.mdc-ap-dia{margin:22px 0 10px;font-family:var(--mdc-tit);font-weight:600;font-size:18px;color:var(--mdc-tinta)}
+.mdc-ap-dia::first-letter{text-transform:uppercase}
+.mdc-ap-grade{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:12px;align-items:start}
+.mdc-ap{background:var(--mdc-papel);border:1px solid var(--mdc-linha);border-top:3px solid var(--cor);border-radius:18px;padding:14px;display:flex;flex-direction:column;gap:8px;box-shadow:var(--mdc-sombra)}
+.mdc-ap.ok{opacity:.8}
+.mdc-ap-cab{display:flex;align-items:center;gap:8px;font-size:13px}.mdc-ap-cab b{margin-right:auto;font-weight:600}
+.mdc-ap h5{margin:0;font:600 15px/1.35 "Poppins",sans-serif;color:var(--mdc-tinta)}
+.mdc-ap p{margin:0;font-size:13px;color:var(--mdc-suave)}
+.mdc-ap summary{cursor:pointer;font-size:13px;font-weight:500;text-decoration:underline;text-underline-offset:3px}
+.mdc-ap-rot{white-space:pre-wrap;font-size:13.5px;line-height:1.55;margin-top:8px;padding:12px;background:var(--mdc-bege);border-radius:12px}
+.mdc-ap-rot b{font-size:11.5px;letter-spacing:.04em}
+@media (max-width:640px){.mdc-ap-sem{margin:0}}
