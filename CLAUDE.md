@@ -711,3 +711,4 @@ Pedido da Mari: três áreas no menu Conteúdo (Conteúdos, Meus roteiros, Refer
 - A tabela moodboards foi criada no projeto novo do Supabase (faltou na migração de 29/11).
 - Dashboard, Campanhas em andamento: "Depois da aprovação" abre e fecha na setinha; começa fechada, só com o resumo (posAberto, "posaprov-aberto" em localStorage dnFechados).
 - REGRA DA MARI (18/12/2026): a aba de visitas (#portfolio) nunca sai do painel. No menu é "Visitas do site", logo abaixo do Dashboard (a seção Meu site saiu); visitas, vídeos assistidos e tempo no site sempre à mão.
+- Mood board voltou ao menu Marcas e jobs (18/12/2026, pedido da Mari); é opcional, só para marca que pede.
