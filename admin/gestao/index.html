@@ -1487,6 +1487,10 @@
   .dz-cc-qtd{font-size:11.5px;color:var(--db-suave);white-space:nowrap;font-variant-numeric:tabular-nums}
   .dz-pos{margin-top:16px;padding-top:14px;border-top:1px solid var(--db-linha)}
   .dz-pos h3{margin:0 0 10px;font:600 11px Poppins,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:var(--db-suave)}
+  .dz-pos-cab{display:flex;align-items:center;gap:10px;width:100%;padding:0;border:0;background:transparent;text-align:left;cursor:pointer;font-family:Poppins,sans-serif}
+  .dz-pos .dz-pos-cab h3{margin:0;flex:none}.dz-pos-cab .dn-min{margin-left:auto}.dz-pos-cab+.dz-pos-cols{margin-top:10px}
+  .dz-pos-res{font-size:12.5px;color:var(--db-suave);min-width:0}.dz-pos-res .atr{font-weight:500;color:var(--db-vermelho)}
+  @media (max-width:700px){.dz-pos-cab{flex-wrap:wrap}.dz-pos-res{order:3;width:100%}}
   .dz-pos-cols{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
   .dz-pos-col{display:flex;flex-direction:column;gap:6px;min-width:0;padding:10px;border:1px solid var(--db-linha);border-radius:12px;background:var(--db-papel)}
   .dz-pos-tit{display:flex;align-items:center;gap:6px;font-size:12.5px;font-weight:500;color:var(--db-texto)}
@@ -4554,6 +4558,9 @@ function Dashboard({ocultar, alternarOcultar, abrirAba, mudar, state, updateStat
     if(el.scrollTop + el.clientHeight >= el.scrollHeight - 4){ el.scrollTo({top:0, behavior:"smooth"}); return; }
     const lis = [...el.children]; const prox = lis.find(li => li.offsetTop - el.offsetTop > el.scrollTop + 4);
     el.scrollTo({top: prox ? prox.offsetTop - el.offsetTop : el.scrollHeight, behavior:"smooth"}); };
+  // "Depois da aprovação" começa fechada e mostra só o resumo (18/12/2026, pedido da Mari); aberta fica lembrada em dnFechados como "posaprov-aberto"
+  const postsPassados = () => posAprov.post.filter(j=>{ const dp = dataPostDoJob(j); return dp && diasAte(dp)<0; }).length;
+  const posAberto = blocosFechados.includes("posaprov-aberto");
   const minB = (k) => <button key={"min"+k} type="button" className="dn-min" onClick={(e)=>{ e.stopPropagation(); alternarB(k); }} title={fechadoB(k) ? "Maximizar" : "Minimizar"} aria-label={fechadoB(k) ? "Maximizar" : "Minimizar"} aria-expanded={!fechadoB(k)}><Icon name={fechadoB(k) ? "expand_more" : "expand_less"} size={19}/></button>;
   const diasVistos = diasDaSemana.map(d=>{ const x = new Date(d); x.setDate(d.getDate()+semanaDesloc*7); return x; });
   const tipoItem = (it) => /grav/i.test(it.texto) ? "grav" : /^postar|post/i.test(it.texto) ? "post" : /entreg|enviar|aprova/i.test(it.texto) ? "ent" : it.apple ? "apple" : "outro";
@@ -4947,8 +4954,12 @@ function Dashboard({ocultar, alternarOcultar, abrirAba, mudar, state, updateStat
         </div> : <p className="db-vazio">Nenhuma campanha em produção agora.</p>; })()}
         {campanhas.length>4 && <button className="db-link dz-rodape" onClick={()=>go("jobs")}>Ver as outras {campanhas.length-4}<DbIcone tipo="seta" tam={14}/></button>}
         {(posAprov.post.length+posAprov.nf.length+posAprov.pag.length)>0 && <div className="dz-pos">
-          <h3>Depois da aprovação</h3>
-          <div className="dz-pos-cols">
+          <button type="button" className="dz-pos-cab" aria-expanded={posAberto} onClick={()=>alternarB("posaprov-aberto")}>
+            <h3>Depois da aprovação</h3>
+            {!posAberto && <span className="dz-pos-res">{[[posAprov.post.length,"para postar"],[posAprov.nf.length,"aguardando NF"],[posAprov.pag.length,"aguardando pagamento"]].filter(([n])=>n).map(([n,x])=>`${n} ${x}`).join(" · ")}{postsPassados() ? <b className="atr"> · {plural(postsPassados(),"post com data passada","posts com data passada")}</b> : null}</span>}
+            <span className="dn-min" aria-hidden="true"><Icon name={posAberto ? "expand_less" : "expand_more"} size={19}/></span>
+          </button>
+          {posAberto && <div className="dz-pos-cols">
             {[["post","Aguardando postagem",posAprov.post],["nf","Aguardando pedido de NF",posAprov.nf],["pag","Aguardando pagamento",posAprov.pag]].map(([k,tit,l])=>
               <div className={"dz-pos-col p-"+k} key={k}>
                 <div className="dz-pos-tit"><i/>{tit}<b>{l.length}</b></div>
@@ -4960,7 +4971,7 @@ function Dashboard({ocultar, alternarOcultar, abrirAba, mudar, state, updateStat
                   </div>; }) : <p className="dz-pos-vazio">Nada aqui.</p>}
                 {l.length>4 && <button className="db-link" onClick={()=>go("jobs")}>+{l.length-4}</button>}
               </div>)}
-          </div>
+          </div>}
         </div>}
       </section>
 
