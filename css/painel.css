@@ -3303,18 +3303,53 @@ body.ed-tela-cheia-on{overflow:hidden}
 }
 
 /* Marcas (18/12/2026): fila Abordar hoje, tabela sem corte com 25 por página e aviso de leitura parada */
-.ct-fila{margin-bottom:24px}
-.ct-fila-cab{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin-bottom:10px}
-.ct-fila-cab h2{margin:0;font-family:"DM Serif Display",Georgia,serif;font-weight:400;font-size:26px}
-.ct-fila-cab span,.ct-fila-fim{font-size:13px;color:var(--suave)}
-.ct-fila-lista{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px}
-.ct-fc{display:flex;flex-direction:column;gap:8px;min-width:0;padding:14px;border:1px solid var(--linha);border-radius:14px;background:var(--cartao,#fffdf9)}
-.ct-fc-nome{flex:1;overflow-wrap:anywhere}.ct-fc-nome b{font-weight:600}.ct-fc-nome small{display:block;font-size:12px;color:var(--suave)}
-.ct-fc-canais{display:flex;flex-wrap:wrap;gap:4px 12px}
-.ct-fc-canais a,.ct-fc-canais button,.ct-fc-pular{all:unset;cursor:pointer;font-size:12.5px;padding:4px 0;color:var(--principal);text-decoration:underline;text-underline-offset:3px}
-.ct-fc .btn{justify-content:center;font-size:12.5px;padding:8px 6px;white-space:normal;text-align:center}
-.ct-fc-pular{align-self:center;color:var(--suave);text-decoration:none}
-.ct-fc a:focus-visible,.ct-fc button:focus-visible{outline:2px solid var(--terracota);outline-offset:2px}
+.ct-fila{margin-bottom:28px;padding:22px;border-radius:24px;background:#5a3e2e;color:#fffdf8}
+.ct-fila:empty{display:none}
+.ct-fila-cab{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;margin-bottom:16px}
+.ct-fila-cab h2{margin:0;font-family:"Playfair Display",Georgia,serif;font-weight:500;font-size:32px;line-height:1.15;color:inherit}
+.ct-fila-cab h2 em{font-weight:800}
+.ct-fila-foco{all:unset;cursor:pointer;margin-top:6px;font-size:13px;color:#efe4d3;text-decoration:underline;text-underline-offset:4px;text-decoration-color:rgba(239,228,211,.45)}
+.ct-fila-prog{display:flex;flex-direction:column;align-items:flex-end;gap:7px;font-size:13px;color:#efe4d3}
+.ct-fila-prog div{display:flex;gap:5px}.ct-fila-prog i{width:26px;height:7px;border-radius:9px;background:rgba(255,253,248,.22)}.ct-fila-prog i.ok{background:#fffdf8}
+.ct-fila-fim{margin:0;font-size:15px;color:#efe4d3}
+.ct-fila-lista{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
+.ct-fc{position:relative;display:flex;flex-direction:column;gap:10px;min-width:0;padding:16px 14px 14px;border-radius:18px;background:#fffdf8;color:#33231a}
+.ct-fc-av{display:grid;place-items:center;width:46px;height:46px;border-radius:15px;background:#efe4d3;color:#5a3e2e;font:800 italic 18px "Playfair Display",Georgia,serif}
+.ct-fc-nome{flex:1;overflow-wrap:anywhere}.ct-fc-nome b{display:block;font-size:15px;font-weight:600;line-height:1.3}.ct-fc-nome small{display:block;margin-top:3px;font-size:12px;color:#6e5646}
+.ct-fc-tag{display:inline-block;margin-top:7px;padding:2px 9px;border-radius:99px;background:#FCEEA8;color:#33231a;font-size:11px;font-weight:500}
+.ct-fc-canais{display:flex;flex-wrap:wrap;gap:6px}
+.ct-fc-canais a,.sz-canais a{display:grid;place-items:center;width:34px;height:34px;border-radius:11px;background:#f6eddf;color:#5a3e2e;transition:background .15s}
+.ct-fc-canais a:hover,.sz-canais a:hover{background:#dccfbf}
+.ct-fc-canais svg,.sz-canais svg{width:17px;height:17px}
+.ct-fc-canais button{all:unset;cursor:pointer;font-size:12.5px;color:#5a3e2e;text-decoration:underline;text-underline-offset:3px;line-height:34px}
+.ct-fc .btn{justify-content:center;height:auto;min-height:38px;font-size:12.5px;line-height:1.25;padding:7px 6px;white-space:normal;text-align:center}
+.ct-fc .btn-principal{background:#5a3e2e;border-color:#5a3e2e}.ct-fc .ct-fc-ok{background:#efe4d3;border-color:#efe4d3;color:#33231a}
+.ct-fc-pular{all:unset;cursor:pointer;position:absolute;top:12px;right:12px;padding:5px 7px;font-size:12px;color:#6e5646;border-radius:8px}.ct-fc-pular:hover{background:#f6eddf}
+.ct-fc a:focus-visible,.ct-fc button:focus-visible,.sz button:focus-visible,.sz a:focus-visible{outline:2px solid #a87058;outline-offset:2px}
+.ct-fila-foco:focus-visible{outline:2px solid #fffdf8;outline-offset:3px}
+/* Sazonal */
+.sz-cab h2 em{background:linear-gradient(transparent 52%,#FCEEA8 52%,#FCEEA8 92%,transparent 92%)}
+.sz-datas{display:flex;gap:10px;overflow-x:auto;padding:2px 2px 12px;margin-bottom:10px}
+.sz-data{all:unset;box-sizing:border-box;cursor:pointer;flex:0 0 218px;display:flex;align-items:center;gap:12px;padding:12px;border-radius:18px;background:#fffdf8;border:1px solid #e6d9c6}
+.sz-dia{flex:0 0 50px;display:flex;flex-direction:column;align-items:center;border-radius:13px;overflow:hidden;background:#f6eddf;color:#33231a}
+.sz-dia small{width:100%;text-align:center;font-size:11px;padding:2px 0;background:#dccfbf}.sz-dia b{font:800 22px/34px "Playfair Display",Georgia,serif}
+.sz-nome{min-width:0}.sz-nome b{display:block;font-size:14px;font-weight:600;line-height:1.25}.sz-nome small{display:block;margin-top:3px;font-size:12px;line-height:1.35;color:#6e5646}
+.sz-data.agora .sz-dia small{background:#5a3e2e;color:#fffdf8}.sz-data.on{background:#efe4d3;border-color:#5a3e2e}.sz-data.fim{opacity:.6}
+.sz-det{border-radius:24px;overflow:hidden;background:#fffdf8;border:1px solid #e6d9c6}
+.sz-det header{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:16px 28px;align-items:center;padding:24px;background:#5a3e2e;color:#fffdf8}
+.sz-fase{font-size:13px;color:#efe4d3}.sz-det h3{margin:4px 0 6px;font:800 italic 34px/1.1 "Playfair Display",Georgia,serif;color:inherit}.sz-det header p{margin:0;max-width:56ch;font-size:14px;line-height:1.5;color:#f6eddf}
+.sz-nums{display:flex;gap:22px}.sz-nums span{display:flex;flex-direction:column;font-size:12px;color:#efe4d3}.sz-nums b{font:800 30px/1.1 "Playfair Display",Georgia,serif;color:#fffdf8}
+.sz-acoes{grid-column:1/-1;display:flex;gap:8px;flex-wrap:wrap}.sz-acoes .btn{background:transparent;color:#fffdf8;border-color:rgba(255,253,248,.45)}.sz-acoes .btn[aria-pressed]{background:#fffdf8;color:#33231a;border-color:#fffdf8}
+.sz-corpo{padding:22px 24px 26px;display:flex;flex-direction:column;gap:28px}
+.sz-bt{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:8px}.sz-bt h4{margin:0;font:600 20px "Playfair Display",Georgia,serif}.sz-bt h4 span{font:500 13px Poppins,sans-serif;color:#6e5646;margin-left:4px}
+.sz-lista{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr));gap:0 24px}
+.sz-lista li{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid #efe4d3;min-width:0}.sz-lista li>div{flex:1;min-width:0}
+.sz-lista b{display:block;font-size:14px;font-weight:600;line-height:1.3;overflow-wrap:anywhere}.sz-lista small{font-size:12px;color:#6e5646}
+.sz-av{flex:0 0 36px;height:36px;display:grid;place-items:center;border-radius:12px;background:#efe4d3;color:#5a3e2e;font-size:12px;font-weight:600}
+.sz-canais{display:flex;gap:4px}.sz-canais a{width:30px;height:30px}.sz-st{padding:4px 10px;font-size:11.5px;white-space:nowrap;cursor:default}.sz-st::after{display:none}
+.sz-lista .btn{font-size:12.5px;padding:6px 12px}.sz-dica{margin:0 0 10px;font-size:13px;color:#6e5646}
+.sz-chips{display:flex;flex-wrap:wrap;gap:8px}.sz-chips span{display:inline-flex;align-items:center;border-radius:99px;background:#f6eddf}.sz-chips a{padding:8px 4px 8px 14px;font-size:13px;color:#33231a;text-decoration:none}.sz-chips button{all:unset;cursor:pointer;width:34px;text-align:center;font-size:18px;line-height:36px;color:#5a3e2e}
+@media (max-width:700px){.ct-fila{padding:18px 14px}.ct-fila-prog{align-items:flex-start}.ct-fila-cab h2{font-size:27px}.sz-det header{grid-template-columns:1fr;padding:20px 16px}.sz-corpo{padding:18px 16px}.sz-nums{justify-content:space-between}.sz-canais a:nth-child(n+3){display:none}}
 #marcas-lista{container-type:inline-size;scroll-margin-top:90px}
 .ct-tabela-caixa{overflow:hidden}
 table.ct-tabela{table-layout:fixed}
@@ -3342,4 +3377,3 @@ table.ct-tabela{table-layout:fixed}
 }
 .pp-aviso{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:16px;padding:12px 16px;border:1px solid var(--terracota);border-radius:14px;background:var(--cartao,#fffdf9);font-size:13.5px}
 .pp-aviso p{margin:0;flex:1 1 260px}
-.ct-fc .btn{height:auto;min-height:36px;line-height:1.25}
