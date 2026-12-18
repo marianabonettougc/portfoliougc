@@ -8161,7 +8161,11 @@ function paletaDaLogo(src){
     im.onerror = ()=>erro(new Error("imagem")); im.src = src; });
 }
 function IdentidadeMarca({marca, logos, onLogo}){
-  const info = infoLogo(marca, logos) || {}, pal = info.paleta;
+  const info = infoLogo(marca, logos) || {};
+  // 17/12/2026: paleta sem a lista de cores (veio só com principal/destaque) derrubava a aba Área do cliente
+  const p0 = info.paleta && typeof info.paleta==="object" ? info.paleta : null;
+  const pal = !p0 ? null : Array.isArray(p0.cores) && p0.cores.length ? p0
+    : {...p0, cores:[...new Set([p0.destaque, p0.principal, p0.titulo].filter(h=>/^#[0-9a-f]{6}$/i.test(h||"")))].map((hex,i)=>({hex, nome:"Cor "+(i+1)})).concat([{hex:"#FFFFFF", nome:"Branco"}])};
   async function trocar(novo){
     if(!novo){ onLogo(marca, {logo:null, manual:false, paleta:null}); return; }
     let paleta = null; try{ paleta = await paletaDaLogo(novo.logo); }catch(e){}
