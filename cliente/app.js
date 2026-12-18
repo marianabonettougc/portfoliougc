@@ -834,7 +834,7 @@
   function marcaLimpa(m){ var t = String(m || "").split(/\s+[·|]\s+|\s+[-–]\s+/)[0]; return t.replace(/^(promo[çc][ãa]o|campanha|a[çc][ãa]o)\s+/i, "").trim() || String(m || ""); }
   // logos para tentar: as que o painel mandou e, se faltar, o ícone do site da marca pelo nome
   function logosDe(j){
-    var x = j.extra || {}, m = daMarca(j), l = [].concat(/^data:image\//.test(x.logo || "") ? [x.logo] : [], m && m.logo ? [m.logo] : [], x.logo && !/google\.com\/s2/.test(x.logo) ? [x.logo] : [], x.logos || [], x.logo ? [x.logo] : []);
+    var x = j.extra || {}, m = daMarca(j), l = [].concat(/^data:image\//.test(x.logo || "") ? [x.logo] : [], x.logo && !/google\.com\/s2/.test(x.logo) ? [x.logo] : [], m && m.logo ? [m.logo] : [], x.logos || [], x.logo ? [x.logo] : []);
     var base = marcaLimpa(j.marca || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]/g, "");
     if (base.length > 1 && !/^teste/.test(base)) ["com.br", "com"].forEach(function(d){ l.push("https://www.google.com/s2/favicons?domain=" + base + "." + d + "&sz=256"); });
     var vistos = {}; return l.filter(function(u){ if (!u || vistos[u]) return false; vistos[u] = 1; return true; });
