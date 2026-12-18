@@ -16,10 +16,10 @@
   // O aplicativo só roda dentro do painel (cada página é uma aba). Aberto sozinho, volta para o painel.
   if (window.top === window.self) location.replace("../#dashboard");
 </script>
-<script src="../../js/banco.js?v=202612180010"></script>
-<script src="../../js/dialogos.js?v=202612180010"></script>
-<script src="../../js/metricool-ig.js?v=202612180010"></script>
-<script src="../../js/corretor.js?v=202612180010"></script>
+<script src="../../js/banco.js?v=202612180020"></script>
+<script src="../../js/dialogos.js?v=202612180020"></script>
+<script src="../../js/metricool-ig.js?v=202612180020"></script>
+<script src="../../js/corretor.js?v=202612180020"></script>
 <script>
   // Usa o mesmo banco e o mesmo login do painel (projeto Admin UGC)
   window.APP_CONFIG = { SUPABASE_URL: window.BANCO_URL, SUPABASE_ANON_KEY: window.BANCO_CHAVE };
@@ -2121,6 +2121,22 @@
   .apv-avancado>summary{cursor:pointer;color:#8a634b;font-weight:600;}
   .apv-avancado[open]>summary{margin-bottom:8px;}
   .apv-entregas{display:flex;flex-wrap:wrap;gap:6px;}
+  .rs-job,.rs-chave{display:flex;flex-direction:column;gap:10px;}
+  .rs-chave ol{margin:0;padding-left:20px;font-size:13.5px;line-height:1.6;color:#3d2b20;}
+  .rs-item{border:1px solid #eadfd3;border-radius:12px;background:#fffdf9;padding:10px 12px;}
+  .rs-topo{display:flex;gap:10px;align-items:flex-start;}
+  .rs-dot{width:10px;height:10px;border-radius:50%;margin-top:6px;flex:0 0 auto;}
+  .rs-info{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px;}
+  .rs-info strong{font-size:14px;color:#3d2b20;}
+  .rs-st{font-size:13px;font-weight:600;}
+  .rs-acoes{display:flex;gap:6px;align-items:center;}
+  .rs-mini{font-size:12px;color:#6e5646;margin:0;}
+  .rs-erro{font-size:12.5px;color:#c5533f;margin:0;}
+  .rs-vazio{font-size:13px;color:#6e5646;}
+  .rs-linha{display:flex;gap:8px;flex-wrap:wrap;align-items:center;}
+  .rs-linha input{flex:1;min-width:160px;}
+  .rs-hist{list-style:none;margin:10px 0 0;padding:0 0 0 20px;border-left:2px solid #eadfd3;display:flex;flex-direction:column;gap:6px;font-size:12.5px;color:#3d2b20;}
+  .rs-hist span{display:block;font-size:11.5px;color:#8a634b;}
   .apv-entrega{display:inline-flex;align-items:center;gap:6px;border:1px solid #eadfd3;border-radius:999px;padding:5px 11px;font-size:12.5px;background:#fffdf9;color:#3d2b20;cursor:pointer;font:inherit;font-size:12.5px;}
   .apv-entrega i{font-style:normal;color:#8a634b;}
   .apv-entrega.ok{border-color:#b9d2b4;background:#eef5ec;}
@@ -2280,7 +2296,7 @@
 .apv-pal input{position:absolute;inset:0;opacity:0;width:100%;height:100%;cursor:pointer}
 .apv-pal i{display:block;width:26px;height:26px;border-radius:8px;border:1px solid rgba(107,74,53,.18)}
 </style>
-<link rel="stylesheet" href="../../css/jovial.css?v=202612180010">
+<link rel="stylesheet" href="../../css/jovial.css?v=202612180020">
 </head>
 <body>
 <div id="root"></div>
@@ -6427,6 +6443,7 @@ const SECOES_JOB = {
   roteiro:{titulo:"Roteiro", icone:"edit_note"},
   materiais:{titulo:"Vídeos para aprovação", icone:"movie"},
   observacoes:{titulo:"Observações", icone:"notes"},
+  rastreio:{titulo:"Rastreio do produto", icone:"local_shipping"},
   trafego:{titulo:"Direitos de uso (tráfego pago)", icone:"campaign"}
 };
 // abas do formulário (dez/2026, pedido da Mari: "cheio de informação, eu me perco"): uma aba por momento do job
@@ -6437,7 +6454,7 @@ const ABAS_JOB = [
   {k:"videos", nome:"Vídeos", icone:"movie"},
   {k:"cliente", nome:"Área do cliente", curto:"Cliente", icone:"storefront"}
 ];
-const ABA_DA_SECAO_JOB = {pagamento:"job", briefing:"briefing", observacoes:"briefing", trafego:"job", roteiro:"roteiro", materiais:"videos"};
+const ABA_DA_SECAO_JOB = {rastreio:"job", pagamento:"job", briefing:"briefing", observacoes:"briefing", trafego:"job", roteiro:"roteiro", materiais:"videos"};
 function abaInicialJob(j){
   const st = String((j && j.status) || "").toLowerCase();
   if(!j || !j.marca) return "job";
@@ -7089,6 +7106,7 @@ function JobModal({onClose, onSave, onAutosave, initial, state, updateState}){
           aberta={!layout.fechadas.includes(id)} onAlternar={()=>mudarLayout(l=>({...l, fechadas: l.fechadas.includes(id) ? l.fechadas.filter(x=>x!==id) : [...l.fechadas, id]}))}
           onPointerDown={(e)=>arrSecoes.iniciar(e, pos)} estilo={arrSecoes.estilo(pos)}
           onRenomear={(nome)=>mudarLayout(l=>({...l, nomes:{...l.nomes, [id]:nome}}))} onOcultar={()=>mudarLayout(l=>({...l, ocultas:[...l.ocultas, id]}))}>
+          {id==="rastreio" && <RastreioJob f={f}/>}
           {id==="pagamento" && <>
             <div className="field-row">
               <Field label="Data de fechamento da ação"><input type="date" value={f.dataFechamento || f.criadoEm || ""} onChange={e=>set("dataFechamento",e.target.value)}/></Field>
@@ -9095,6 +9113,71 @@ function RoteiroDoDocJob({f, setF}){
 }
 
 /* ---------- caixa "Área do cliente" no job: cria o acesso da marca (link seguro, sem senha) e põe o job na pasta dela ---------- */
+// Rastreio do produto (dez/2026): códigos dos envios das marcas, acompanhados pelo 17TRACK (função "rastreio").
+// O servidor confere 2x por dia (8h e 20h) e avisa no celular quando muda.
+const COR_RASTREIO = {Delivered:"#4f7a54", OutForDelivery:"#a87058", AvailableForPickup:"#a87058", DeliveryFailure:"#c5533f", Exception:"#c5533f", Expired:"#8a634b"};
+function RastreioJob({f}){
+  const [lista,setLista] = useState(null);
+  const [nomes,setNomes] = useState({});
+  const [ligado,setLigado] = useState(true);
+  const [cod,setCod] = useState("");
+  const [nome,setNome] = useState("");
+  const [chave,setChave] = useState("");
+  const [ocupado,setOcupado] = useState("");
+  const [erro,setErro] = useState("");
+  const [aberto,setAberto] = useState(null);
+  const chamar = async (body) => { const { data, error } = await supabaseClient.functions.invoke("rastreio", {body}); if(error){ let m = error.message; try{ const j = await error.context.json(); if(j && j.error) m = j.error; }catch(e){} throw new Error(m); } if(data && data.error) throw new Error(data.error); return data; };
+  const carregar = async () => { try{ const d = await chamar({acao:"listar", job_id:f.id}); setLista(d.rastreios||[]); setNomes(d.nomes||{}); setLigado(!!d.ligado); }catch(e){ setErro(e.message); setLista([]); } };
+  useEffect(()=>{ carregar(); }, [f.id]);
+  const adicionar = async () => { if(!cod.trim()) return; setOcupado("add"); setErro(""); try{ await chamar({acao:"adicionar", job_id:f.id, codigo:cod, nome:nome.trim() || ("Produto " + (marcaBase ? marcaBase(f.marca) : f.marca)), marca:f.marca}); setCod(""); setNome(""); await carregar(); }catch(e){ setErro(e.message); } setOcupado(""); };
+  const atualizar = async () => { setOcupado("upd"); setErro(""); try{ await chamar({acao:"atualizar", job_id:f.id}); await carregar(); }catch(e){ setErro(e.message); } setOcupado(""); };
+  const remover = async (r) => { const ok = window.parent && window.parent.painelDialogo ? await window.parent.painelDialogo.confirmar("Parar de acompanhar o código " + r.codigo + "?", {ok:"Tirar", perigo:true}) : true; if(!ok) return; await chamar({acao:"remover", id:r.id}).catch(e=>setErro(e.message)); carregar(); };
+  const salvarChave = async () => { setOcupado("chave"); setErro(""); try{ await chamar({acao:"chave", chave}); setChave(""); await carregar(); }catch(e){ setErro(e.message); } setOcupado(""); };
+  const dt = (iso) => { if(!iso) return ""; const d = new Date(iso); return isNaN(d) ? String(iso).slice(0,16).replace("T"," ") : d.toLocaleString("pt-BR",{day:"2-digit", month:"2-digit", hour:"2-digit", minute:"2-digit"}); };
+  if(lista===null) return <div className="rs-vazio">Carregando...</div>;
+  if(!ligado) return (
+    <div className="rs-chave">
+      <strong>Ligar o rastreio (17TRACK, grátis)</strong>
+      <ol>
+        <li>Crie a conta grátis em <a href="https://api.17track.net" target="_blank" rel="noopener">api.17track.net</a> (Sign up).</li>
+        <li>Depois de entrar, vá em <b>Settings</b> e copie a <b>Security Key</b>.</li>
+        <li>Cole aqui embaixo. Vale para todos os jobs.</li>
+      </ol>
+      <div className="rs-linha"><input value={chave} onChange={e=>setChave(e.target.value)} placeholder="Cole a Security Key do 17TRACK"/><button type="button" className="btn btn-primary btn-sm" disabled={!chave.trim() || ocupado} onClick={salvarChave}>{ocupado==="chave" ? "Conferindo..." : "Salvar"}</button></div>
+      <p className="rs-mini">O plano grátis acompanha 100 códigos novos por mês. Conferir as atualizações não gasta nada.</p>
+      {erro && <p className="rs-erro">{erro}</p>}
+    </div>);
+  return (
+    <div className="rs-job">
+      {lista.map(r=>{ const st = r.status ? (nomes[r.status]||r.status) : "Buscando..."; const u = r.ultimo_evento; return (
+        <div key={r.id} className="rs-item">
+          <div className="rs-topo">
+            <span className="rs-dot" style={{background: COR_RASTREIO[r.status] || "#b9825a"}}></span>
+            <div className="rs-info">
+              <strong>{r.nome || r.codigo}</strong>
+              <span className="rs-st" style={{color: COR_RASTREIO[r.status] || "#6b4a35"}}>{st}{r.transportadora ? " · " + r.transportadora : ""}</span>
+              {u && u.texto && <span className="rs-mini">{u.texto}{u.local ? " · " + u.local : ""}{u.quando ? " · " + dt(u.quando) : ""}</span>}
+              {r.erro && <span className="rs-erro">{r.erro}</span>}
+              <span className="rs-mini">Código {r.codigo}{r.verificado_em ? " · conferido " + dt(r.verificado_em) : ""}</span>
+            </div>
+            <div className="rs-acoes">
+              {(r.eventos||[]).length>0 && <button type="button" className="btn btn-ghost btn-sm" onClick={()=>setAberto(aberto===r.id?null:r.id)}>{aberto===r.id ? "Fechar" : "Histórico"}</button>}
+              <button type="button" className="icon-btn" title="Tirar" onClick={()=>remover(r)}><Icon name="close" size={15}/></button>
+            </div>
+          </div>
+          {aberto===r.id && <ul className="rs-hist">{r.eventos.map((e,i)=><li key={i}><span>{dt(e.quando)}</span>{e.texto}{e.local ? " · " + e.local : ""}</li>)}</ul>}
+        </div>); })}
+      {!lista.length && <p className="rs-mini">Nenhum código ainda. Cole o código de rastreio do e-mail da marca ou da loja.</p>}
+      <div className="rs-linha">
+        <input value={cod} onChange={e=>setCod(e.target.value)} onKeyDown={e=>{ if(e.key==="Enter"){ e.preventDefault(); adicionar(); } }} placeholder="Código de rastreio (ou o link)"/>
+        <input value={nome} onChange={e=>setNome(e.target.value)} placeholder="O que é (opcional)" style={{maxWidth:180}}/>
+        <button type="button" className="btn btn-primary btn-sm" disabled={!cod.trim() || !!ocupado} onClick={adicionar}>{ocupado==="add" ? "Buscando..." : "Acompanhar"}</button>
+      </div>
+      {lista.some(r=>!r.entregue) && <button type="button" className="btn btn-ghost btn-sm" disabled={!!ocupado} onClick={atualizar}><Icon name="refresh" size={14}/>{ocupado==="upd" ? "Conferindo..." : "Conferir agora"}</button>}
+      <p className="rs-mini">Confiro sozinha às 8h e às 20h e aviso no celular quando mudar.</p>
+      {erro && <p className="rs-erro">{erro}</p>}
+    </div>);
+}
 function CaixaMin({chave, titulo, resumo, children, estilo, abertaPadrao}){
   const [aberta,setAberta] = useState(()=>{ try{ const v = localStorage.getItem("caixaJob-"+chave); return v===null ? !!abertaPadrao : v==="1"; }catch(e){ return !!abertaPadrao; } });
   const alternar = ()=>setAberta(a=>{ const n=!a; try{ localStorage.setItem("caixaJob-"+chave, n?"1":"0"); }catch(e){} return n; });

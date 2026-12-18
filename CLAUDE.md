@@ -636,3 +636,10 @@ Pedido da Mari: três áreas no menu Conteúdo (Conteúdos, Meus roteiros, Refer
 - Datas SEMPRE nas mesmas 4 colunas (Fechamento, Entrega final, Publicação, Pagamento/"Pago em"), "—" quando não tem. A próxima data em aberto fica em negrito; as que já passaram/feitas ficam apagadas; atrasada em terracota; "hoje" vira um selinho amarelo #FCEEA8 embaixo da própria data (não empurra mais o cartão).
 - Valor e status juntos ("R$ 250,00 · a receber"). Ações fixas no pé (cartões da mesma linha com a mesma altura). "Marcar pago" verde só aparece depois da entrega (Aguardando postagem, Aguardando pedido de NF ou Finalizado); antes, fica no menu •••, junto de Duplicar e Excluir. Só "Editar" fica à vista.
 - DatasJob continua igual na tabela (Lista).
+
+## Rastreio do produto (17/12/2026, pedido da Mari)
+- Aba Job do job, parte "Rastreio do produto" (RastreioJob em admin/gestao, classes .rs-*): cola o código (ou link; tira o código AA123456789BR, ?codigo= etc.) + "o que é", Acompanhar, status com cor, último evento, Histórico, Conferir agora, Tirar.
+- Edge Function rastreio (verify_jwt false; checa a dona por e_a_dona() ou x-cron = segredos_servidor "cron_painel"; código em supabase/functions/rastreio): API v2.2 do 17TRACK (grátis, 100 códigos novos por mês; ler atualização não gasta cota; sem IA). Chave da Mari em segredos_servidor chave "17track", colada pela própria tela (ação chave, testada com getquota). Ações status, chave, listar, adicionar (register + 1ª leitura), remover (stoptrack), atualizar, cron.
+- Tabela rastreios (sql-rastreio.sql; RLS dona). Cron "rastreio-2x-dia" às 11h07 e 23h07 UTC (8h07 e 20h07 de Brasília): quando o status muda, grava um lembrete (item_tipo rastreio) que vai para o celular e o e-mail. Entregue há 3 dias para de acompanhar (parado).
+- E-mail de loja sem código (ex.: Hoomy, só "saiu para entrega" com NF) não dá para rastrear: precisa do código ou do link de rastreio da transportadora.
+- Logo da Sensodyne: cliente/logos/sensodyne.png + cliente/marcas.json (azul #0048A8).
