@@ -125,14 +125,16 @@
   }
 
   function pintar() { const it = st.itens.find((x) => x.id === st.aberto); if (it) pintarRoteiro(it); else pintarLista(); }
-  const inicial = (it) => (it.logo ? "" : esc(it.marca.trim().charAt(0).toUpperCase()));
-  const porLogo = (el, it) => { if (el && it.logo) el.style.backgroundImage = `url(${JSON.stringify(it.logo)})`; };
+  const inicial = (it) => (esc(it.marca.trim().charAt(0).toUpperCase()));
+  const porLogo = (el, it) => { // ícone menor que 32 px é o globo genérico do Google: fica a inicial da marca
+    if (!el || !it.logo) return; const im = new Image();
+    im.onload = () => { if (im.naturalWidth < 32) return; el.textContent = ""; el.style.backgroundImage = `url(${JSON.stringify(it.logo)})`; }; im.src = it.logo; };
   function pintarLista() {
     const raiz = $("#aba-gravacao"), vis = st.itens.filter((x) => x.feito === st.feitos), n = st.itens.filter((x) => x.feito).length;
     raiz.innerHTML = `<div class="gv"><div class="gv-topo"><h2>${st.feitos ? "Já <em>gravados</em>" : "Hora de <em>gravar</em>"}</h2>
       <button type="button" class="gv-pil" data-feitos>${st.feitos ? "← Para gravar" : `Já gravados · ${n}`}</button></div>
       ${vis.length ? `<div class="gv-grade">${vis.map((it) => { const c = conta(it), esp = it.blocos.filter((b) => !b.aprovado).length; return `<button type="button" class="gv-item" data-it="${it.id}"><div class="gv-linha"><span class="gv-logo">${inicial(it)}</span><div><span class="gv-nome">${esc(it.marca)}</span><span class="gv-sub">${esc(it.titulo)}</span></div></div>
-        <div class="gv-tags"><span class="gv-tag">Versão ${it.versao} aprovada</span>${esp ? `<span class="gv-tag esp">${esp} em aprovação</span>` : ""}${it.nova ? `<span class="gv-tag esp">Versão ${it.nova} em aprovação</span>` : ""}</div>
+        <div class="gv-tags"><span class="gv-tag">${esp ? `${it.blocos.length - esp} aprovado${it.blocos.length - esp > 1 ? "s" : ""}` : `Versão ${it.versao} aprovada`}</span>${esp ? `<span class="gv-tag esp">${esp} em aprovação</span>` : ""}${it.nova ? `<span class="gv-tag esp">Versão ${it.nova} em aprovação</span>` : ""}</div>
         <div style="margin-top:auto"><div class="gv-pe"><span>${c.ok} de ${c.total} gravados</span><span>${c.ok ? "Continuar" : "Começar"} →</span></div><div class="gv-barra"><i style="width:${c.pct}%"></i></div></div></button>`; }).join("")}</div>` : `<div class="gv-vazio">${st.feitos ? "Nenhum roteiro gravado ainda." : "Nenhum roteiro esperando gravação. Quando a marca aprovar, ele aparece aqui."}</div>`}</div>`;
     $$("[data-it]", raiz).forEach((b) => {
       const it = st.itens.find((x) => x.id === +b.dataset.it); porLogo($(".gv-logo", b), it);
