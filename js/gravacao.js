@@ -3,6 +3,8 @@
 // com um check para a cena e outro para a fala. Lê aprovacao_envios/aprovacao_eventos direto do banco (nunca passa pelo
 // /cliente/, então não conta como "marca abriu"). Aprovação parcial: só as partes aprovadas aparecem para gravar.
 // Checks em configuracoes, chave "gravacao_<id do envio>" = {marcas: {"c:0:1": 1}, feito: true}.
+// (18/12/2026) Jobs sem aprovação de roteiro (marcados "sem aprovação" ou fechados pela MIS) entram direto a partir do
+// roteiro salvo em Roteiros para marcas (roteiros_marca), sem fingir aprovação da marca. Chave "gravacao_rm:<id>".
 // =========================================================
 (function () {
   "use strict";
@@ -56,12 +58,13 @@
 
   async function carregar() {
     const b = window.banco, ler = async (q) => { const { data, error } = await q; if (error) throw error; return data || []; };
-    const [links, envs, evs, cfg, app] = await Promise.all([
+    const [links, envs, evs, cfg, app, rmar] = await Promise.all([
       ler(b.from("aprovacao_links").select("job_id, marca, produto, extra")),
       ler(b.from("aprovacao_envios").select("id, job_id, versao, titulo, situacao, conteudo, enviado_em").eq("tipo", "roteiro").order("enviado_em", { ascending: true })),
       ler(b.from("aprovacao_eventos").select("envio_id, parte, gancho, criado_em").eq("tipo", "aprovado")),
       ler(b.from("configuracoes").select("chave, valor").like("chave", "gravacao_%")),
-      ler(b.from("app_state").select("logos:data->logosMarcas").limit(1)),
+      ler(b.from("app_state").select("logos:data->logosMarcas, jobs:data->jobs").limit(1)),
+      ler(b.from("roteiros_marca").select("id, marca, job_id, campos, atualizado_em").not("job_id", "is", null).order("atualizado_em", { ascending: false })),
     ]);
     st.logos = (app[0] && app[0].logos) || {};
     const porJob = {}, ultimo = {};
@@ -82,7 +85,26 @@
       // mudança feita aqui que ainda não chegou no banco continua valendo
       const p = st.pend[e.id]; if (p) aplicar(it, p);
       return it;
-    }).sort((a, z) => (a.em < z.em ? 1 : -1));
+    });
+    // jobs sem aprovação de roteiro: o roteiro mais novo de cada job em Roteiros para marcas já vai pra gravação
+    const jobs = (app[0] && app[0].jobs) || [], ja = new Set(Object.keys(porJob)), vistos = new Set();
+    const semAprov = (j) => !!((j.prazosEscopo && j.prazosEscopo.semAprovRoteiro) || ((j.entregaveis && j.entregaveis.videos) || []).some((v) => v.semAprovRoteiro)
+      || (j.plataformasFechamento || []).includes("MIS") || j.origemPlataformaPrincipal === "MIS");
+    const entregue = (j) => { const vs = (j.entregaveis && j.entregaveis.videos) || []; return vs.length > 0 && vs.every((v) => v.concluido); };
+    rmar.forEach((r) => {
+      if (ja.has(r.job_id) || vistos.has(r.job_id)) return; vistos.add(r.job_id);
+      const j = jobs.find((x) => x.id === r.job_id); if (!j || !semAprov(j) || entregue(j)) return;
+      const k = r.campos || {}, bs = Array.isArray(k.blocos) ? k.blocos : [];
+      const blocos = bs.map((x, i) => ({ i, nome: x.nome, gancho: "", ganchos: (x.ganchos || []).filter((g) => tem(g.fala)), cenas: (x.cenas || []).filter((c) => tem(c.audio) || tem(c.imagem) || tem(c.lettering)), noset: x.noset, aprovado: true }));
+      if (!blocos.length) return;
+      const id = "rm:" + r.id, c = cfg.find((x) => x.chave === "gravacao_" + id); let g = {};
+      try { g = JSON.parse((c && c.valor) || "{}") || {}; } catch (_) { g = {}; }
+      let texto = ""; try { texto = window.painelRoteirosMarca.textoRoteiro({ marca: r.marca, campos: JSON.parse(JSON.stringify(k)) }); } catch (_) { texto = ""; }
+      const it = { id, marca: r.marca || "Sem marca", titulo: tem(k.titulo) || "Roteiro", versao: 0, semAprov: true, texto, blocos, marcas: g.marcas || {}, feito: !!g.feito, nova: 0, em: r.atualizado_em };
+      const p = st.pend[id]; if (p) aplicar(it, p);
+      st.itens.push(it);
+    });
+    st.itens.sort((a, z) => (a.em < z.em ? 1 : -1));
   }
   function aplicar(alvo, p) {
     Object.entries(p.marcas || {}).forEach(([k, v]) => { if (v) alvo.marcas[k] = 1; else delete alvo.marcas[k]; });
@@ -134,10 +156,10 @@
     raiz.innerHTML = `<div class="gv"><div class="gv-topo"><h2>${st.feitos ? "Já <em>gravados</em>" : "Hora de <em>gravar</em>"}</h2>
       <button type="button" class="gv-pil" data-feitos>${st.feitos ? "← Para gravar" : `Já gravados · ${n}`}</button></div>
       ${vis.length ? `<div class="gv-grade">${vis.map((it) => { const c = conta(it), esp = it.blocos.filter((b) => !b.aprovado).length; return `<button type="button" class="gv-item" data-it="${it.id}"><div class="gv-linha"><span class="gv-logo">${inicial(it)}</span><div><span class="gv-nome">${esc(it.marca)}</span><span class="gv-sub">${esc(it.titulo)}</span></div></div>
-        <div class="gv-tags"><span class="gv-tag">${esp ? `${it.blocos.length - esp} aprovado${it.blocos.length - esp > 1 ? "s" : ""}` : `Versão ${it.versao} aprovada`}</span>${esp ? `<span class="gv-tag esp">${esp} em aprovação</span>` : ""}${it.nova ? `<span class="gv-tag esp">Versão ${it.nova} em aprovação</span>` : ""}</div>
+        <div class="gv-tags"><span class="gv-tag">${it.semAprov ? "Sem aprovação da marca" : esp ? `${it.blocos.length - esp} aprovado${it.blocos.length - esp > 1 ? "s" : ""}` : `Versão ${it.versao} aprovada`}</span>${esp ? `<span class="gv-tag esp">${esp} em aprovação</span>` : ""}${it.nova ? `<span class="gv-tag esp">Versão ${it.nova} em aprovação</span>` : ""}</div>
         <div style="margin-top:auto"><div class="gv-pe"><span>${c.ok} de ${c.total} gravados</span><span>${c.ok ? "Continuar" : "Começar"} →</span></div><div class="gv-barra"><i style="width:${c.pct}%"></i></div></div></button>`; }).join("")}</div>` : `<div class="gv-vazio">${st.feitos ? "Nenhum roteiro gravado ainda." : "Nenhum roteiro esperando gravação. Quando a marca aprovar, ele aparece aqui."}</div>`}</div>`;
     $$("[data-it]", raiz).forEach((b) => {
-      const it = st.itens.find((x) => x.id === +b.dataset.it); porLogo($(".gv-logo", b), it);
+      const it = st.itens.find((x) => String(x.id) === b.dataset.it); porLogo($(".gv-logo", b), it);
       b.onclick = () => { st.aberto = it.id; pintar(); window.scrollTo(0, 0); };
     });
     $("[data-feitos]", raiz).onclick = () => { st.feitos = !st.feitos; pintar(); };
