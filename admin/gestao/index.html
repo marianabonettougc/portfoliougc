@@ -6325,6 +6325,43 @@ function lerTextoNF(t){
   const valor = pega([/Valor\s+L[íi]quido[^\d]{0,60}([\d.]+,\d{2})/i, /Valor\s+(?:Total\s+)?d[oa]s?\s+(?:Servi[çc]os?|Nota)[^\d]{0,60}([\d.]+,\d{2})/i, /Valor\s+Total[^\d]{0,60}([\d.]+,\d{2})/i, /R\$\s*([\d.]+,\d{2})/]);
   return { numero, dataEmissao: dataBRparaISO(data), valor: valor ? String(valorBR(valor)) : "" };
 }
+// tomador (quem recebe a nota) lido do próprio arquivo: CNPJ/CPF, razão social, e-mail e cidade
+function lerTomadorTexto(t){
+  t = String(t||"").replace(/\s+/g," ");
+  const ini = t.search(/TOMADOR\s*(?:\/\s*ADQUIRENTE|D[OE]S?\s+SERVI[ÇC]OS?)?\s*(?:-\s*)?(?:CNPJ|CPF|Nome|Raz[ãa]o)/i);
+  if(ini<0) return {};
+  let b = t.slice(ini, ini+1500);
+  const fim = b.slice(10).search(/DESTINAT[ÁA]RIO DA OPERA|INTERMEDI[ÁA]RIO D[OA]|SERVI[ÇC]O PRESTADO|DISCRIMINA[ÇC][ÃA]O/);
+  if(fim>0) b = b.slice(0, fim+10);
+  const pega = (re) => { const m = b.match(re); const v = m ? m[1].trim() : ""; return v==="-" ? "" : v; };
+  return {
+    documento: soDigitos(pega(/(\d{2}\.?\d{3}\.?\d{3}\/\d{4}-?\d{2}|\d{3}\.\d{3}\.\d{3}-\d{2})/)),
+    razaoSocial: pega(/(?:Nome\s*\/\s*Nome Empresarial|Raz[ãa]o Social)\s*:?\s*(.+?)\s+(?:Munic[íi]pio|E-?mail|Endere[çc]o|CNPJ|CPF|Inscri[çc][ãa]o)/i),
+    email: pega(/([\w.+-]+@[\w-]+(?:\.[\w-]+)+)/).toLowerCase(),
+    municipio: pega(/Munic[íi]pio(?:\s*\/\s*Sigla UF)?\s*:?\s*([A-Za-zÀ-ÿ' ]+?\s*[\/-]\s*[A-Z]{2})\b/).replace(/\s*[\/-]\s*([A-Z]{2})$/, "/$1"),
+  };
+}
+function lerTomadorXml(texto){
+  const doc = new DOMParser().parseFromString(texto, "text/xml");
+  const todos = (raiz) => [...raiz.getElementsByTagName("*")];
+  const bloco = ["toma","TomadorServico","Tomador","dest"].map(n=>todos(doc).find(x=>x.localName===n)).find(Boolean);
+  if(!bloco) return {};
+  const tag = (...nomes) => { for(const n of nomes){ const el = todos(bloco).find(x=>x.localName===n && x.textContent.trim()); if(el) return el.textContent.trim(); } return ""; };
+  return { documento: soDigitos(tag("CNPJ","Cnpj","CPF","Cpf")), razaoSocial: tag("xNome","RazaoSocial"), email: tag("email","Email").toLowerCase(), municipio: "" };
+}
+// completa pela Receita (BrasilAPI) só o que a nota não trouxe; se a consulta falhar, fica o que veio da nota
+async function completarTomador(lido, atual){
+  if(!lido || !lido.documento) return null;
+  let t = {...lido};
+  if(t.documento.length===14 && (!t.razaoSocial || !t.municipio)){
+    try{
+      const r = await fetch("https://brasilapi.com.br/api/cnpj/v1/"+t.documento);
+      if(r.ok){ const j = await r.json(); t = {...t, razaoSocial:t.razaoSocial || j.razao_social || "", municipio:t.municipio || (j.municipio ? `${j.municipio}/${j.uf||""}` : "")}; }
+    }catch(e){}
+  }
+  const base = soDigitos((atual||{}).documento)===t.documento ? atual : {};
+  return { documento:t.documento, razaoSocial:t.razaoSocial || base.razaoSocial || "", email:t.email || base.email || "", municipio:t.municipio || base.municipio || "" };
+}
 function NotaFiscalJob({nf, setNf, pasta}){
   const [lendo,setLendo] = useState(false);
   const [aviso,setAviso] = useState("");
@@ -6332,8 +6369,8 @@ function NotaFiscalJob({nf, setNf, pasta}){
     if(!arq) return;
     setLendo(true); setAviso("");
     try{
-      let r;
-      if(/xml/i.test(arq.type) || /\.xml$/i.test(arq.name)) r = lerXmlNF(await arq.text());
+      let r, lido = {};
+      if(/xml/i.test(arq.type) || /\.xml$/i.test(arq.name)){ const xml = await arq.text(); r = lerXmlNF(xml); lido = lerTomadorXml(xml); }
       else if(/pdf/i.test(arq.type) || /\.pdf$/i.test(arq.name)){
         await carregarScriptApp("https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js");
         window.pdfjsLib.GlobalWorkerOptions.workerSrc = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
@@ -6341,13 +6378,14 @@ function NotaFiscalJob({nf, setNf, pasta}){
         let texto = "";
         for(let i=1; i<=Math.min(doc.numPages, 3); i++){ const pg = await doc.getPage(i); texto += " " + (await pg.getTextContent()).items.map(x=>x.str).join(" "); }
         if(!texto.trim()) throw new Error("Esse PDF é uma imagem (sem texto), então não dá para ler os dados. Envie o PDF original da prefeitura ou o XML.");
-        r = lerTextoNF(texto);
+        r = lerTextoNF(texto); lido = lerTomadorTexto(texto);
       } else throw new Error("Envie a nota em PDF ou XML.");
-      const faltam = [!r.numero && "número", !r.valor && "valor", !r.dataEmissao && "data de emissão"].filter(Boolean);
+      const faltam = [!r.numero && "número", !r.valor && "valor", !r.dataEmissao && "data de emissão", !lido.documento && "CNPJ do cliente"].filter(Boolean);
+      const tomador = await completarTomador(lido, nf.tomador);
       let caminho = nf.caminho || "";
       try{ caminho = await enviarAnexo(arq, pasta || "jobs/novos"); }catch(e){ faltam.push("(o arquivo não foi guardado: "+String(e.message||e)+")"); }
-      setNf({arquivo:arq.name, caminho, numero:r.numero||nf.numero||"", valor:r.valor||nf.valor||"", dataEmissao:r.dataEmissao||nf.dataEmissao||"", status:"Emitida", lidaDoArquivo:true});
-      setAviso(faltam.length ? `Não achei ${faltam.join(", ")} na nota. Preencha abaixo.` : "Dados lidos da nota (o valor do job foi atualizado). Confira se está tudo certo.");
+      setNf({arquivo:arq.name, caminho, numero:r.numero||nf.numero||"", valor:r.valor||nf.valor||"", dataEmissao:r.dataEmissao||nf.dataEmissao||"", status:"Emitida", lidaDoArquivo:true, ...(tomador ? {tomador} : {})});
+      setAviso(faltam.length ? `Não achei ${faltam.join(", ")} na nota. Preencha abaixo.` : "Dados da nota e do cliente preenchidos (o valor do job foi atualizado). Confira se está tudo certo.");
     }catch(e){ setAviso(String(e.message||e)); }
     setLendo(false);
   }
@@ -6366,7 +6404,7 @@ function NotaFiscalJob({nf, setNf, pasta}){
           <Field label="Valor da NF"><input type="number" value={nf.valor||""} onChange={e=>setNf({valor:e.target.value})}/></Field>
           <Field label="Data de emissão"><input type="date" value={nf.dataEmissao||""} onChange={e=>setNf({dataEmissao:e.target.value})}/></Field>
         </div>
-      ) : <p style={{fontSize:13, color:"var(--graphite-soft)", marginTop:-6}}>Anexe a nota e o número, o valor e a data de emissão são preenchidos sozinhos.</p>}
+      ) : <p style={{fontSize:13, color:"var(--graphite-soft)", marginTop:-6}}>Anexe a nota e o número, o valor, a data e os dados do cliente (CNPJ, razão social, cidade) são preenchidos sozinhos.</p>}
     </div>
   );
 }
@@ -10973,7 +11011,7 @@ function EmitirNotaModal({job, state, cfg, onClose, onSalvar}){
         </div>
 
         <h4 style={{margin:"10px 0 8px"}}>4. Depois de emitir, anexe a nota</h4>
-        <NotaFiscalJob nf={nf} pasta={`jobs/${job.id}`} setNf={(campos)=>onSalvar(job.id, {...dados(), ...campos}, {tomadores:{...(state.tomadores||{}), [chaveMarcaNF(job.marca)]:{documento:soDigitos(t.documento), razaoSocial:t.razaoSocial, email:t.email, municipio:t.municipio}}})}/>
+        <NotaFiscalJob nf={nf} pasta={`jobs/${job.id}`} setNf={(campos)=>{ const tn = campos.tomador || {documento:soDigitos(t.documento), razaoSocial:t.razaoSocial, email:t.email, municipio:t.municipio}; if(campos.tomador) setT(p=>({...p, ...campos.tomador})); onSalvar(job.id, {...dados(), ...campos}, {tomadores:{...(state.tomadores||{}), [chaveMarcaNF(job.marca)]:tn}}); }}/>
         {emitida && <div style={{fontSize:13, color:"var(--moss)", marginTop:4}}>Nota emitida{nf.numero?" nº "+nf.numero:""}. Ela já aparece em Emitidas e em Documentos.</div>}
 
         <div style={{display:"flex", justifyContent:"space-between", gap:8, marginTop:16, flexWrap:"wrap"}}>
