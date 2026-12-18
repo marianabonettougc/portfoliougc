@@ -10030,7 +10030,7 @@ function RankingOrigemFinanceiro({transacoes,jobs,periodoLabel}){
   txList.filter(t=>t&&t.tipo==="receita"&&t.jobId!=null&&porId.has(String(t.jobId))).forEach(t=>{
     const job=porId.get(String(t.jobId));
     let origem="Sem origem definida";
-    if(job.origemFechamento==="plataforma"){
+    if(job.origemFechamento==="plataforma" || (!job.origemFechamento && (job.plataformasFechamento||[]).length)){
       const principal=typeof job.origemPlataformaPrincipal==="string"?job.origemPlataformaPrincipal.trim():"";
       const plataformas=Array.isArray(job.plataformasFechamento)?job.plataformasFechamento:[];
       const primeira=typeof plataformas[0]==="string"?plataformas[0].trim():"";
@@ -11278,7 +11278,7 @@ function Performance({state, updateState, embutido}){
   txMes.filter(t=>t.tipo==="receita" && t.jobId && jobPorIdRanking[t.jobId]).forEach(t=>{
     const job = jobPorIdRanking[t.jobId];
     let origem = "Sem origem definida";
-    if(job.origemFechamento==="plataforma"){
+    if(job.origemFechamento==="plataforma" || (!job.origemFechamento && (job.plataformasFechamento||[]).length)){
       origem = job.origemPlataformaPrincipal || (job.plataformasFechamento||[])[0] || "Plataforma não definida";
     }else if(job.origemFechamento==="painel"){
       origem = job.origemContato || "Painel de marcas";
