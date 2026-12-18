@@ -657,3 +657,8 @@ Pedido da Mari: três áreas no menu Conteúdo (Conteúdos, Meus roteiros, Refer
 - Redes sociais: as formas orgânicas (.rs-blob) voltaram no canto de baixo dos cartões, pedido dela pela pegada jovial. Gráfico em tons de marrom (COR em js/metricas.js): TikTok #5a3e2e, YouTube #a06f4d, Instagram #c19a6b.
 - MD > Marketplaces dentro do painel segue a mesma divisão (fim de css/jovial.css); o /md/ das influencers não mudou.
 - Redes sociais sem "sem dado" (18/12/2026): em Tendências, quando a busca por hashtag vem sem visualizações, os cartões mostram "Post mais curtido" e "Hashtag com mais curtidas". Plataformas > TikTok ganhou a leitura de "O que tá funcionando" e "O que não tá rolando" (leitura() em js/metricas.js).
+
+## Gravação e aberturas só da marca (18/12/2026, pedido da Mari)
+- Aprovações > Gravação (#gravacao, js/gravacao.js): mostra a versão aprovada mais nova de cada job (aprovacao_envios aprovado, ou só as partes aprovadas quando a aprovação é parcial), com check de cena e de fala. Checks em configuracoes "gravacao_<id do envio>" {marcas, feito}; cada toque grava só o que mudou por cima do banco.
+- /cliente/: souMari() (logada no painel ou localStorage mb_nao_contar_visita) não chama a ação "vi", então não conta nem avisa "marca abriu". Outro navegador dela: abrir uma vez marianabonetto.com.br/?sou-a-mari.
+- Roteiros para marcas: envio com mais de um roteiro mostra "1 aprovado" + "1 em aprovação" e, com a marca aberta, a situação de cada um (partesDoEnvio).

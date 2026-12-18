@@ -119,8 +119,8 @@
     // todos os roteiros que já foram para a Área do cliente (Doc ou painel) entram na lista
     const [{ data: links }, { data: envs }, { data: evs }] = await Promise.all([
       banco().from("aprovacao_links").select("job_id, marca, produto, extra"),
-      banco().from("aprovacao_envios").select("id, job_id, versao, titulo, situacao, enviado_em").eq("tipo", "roteiro").order("enviado_em", { ascending: true }),
-      banco().from("aprovacao_eventos").select("envio_id, job_id, tipo, criado_em"),
+      banco().from("aprovacao_envios").select("id, job_id, versao, titulo, situacao, conteudo, enviado_em").eq("tipo", "roteiro").order("enviado_em", { ascending: true }),
+      banco().from("aprovacao_eventos").select("envio_id, job_id, tipo, parte, criado_em"),
     ]);
     st.envios = envs || []; st.eventos = evs || [];
     // (dez/2026) marcas excluídas desta lista: os roteiros que já foram para a Área do cliente ficam lá, só somem daqui
@@ -138,13 +138,23 @@
     return true;
   }
 
+  // envio com mais de um roteiro: [{nome, ok}] de cada um (a marca aprova um por um); com um só, lista vazia
+  function partesDoEnvio(env, evs) {
+    const ls = env ? String(env.conteudo || "").match(/^\s*roteiro\s*\d+.*$/gim) || [] : [];
+    if (ls.length < 2) return [];
+    const ok = new Set(evs.filter((x) => x.tipo === "aprovado").map((x) => String(x.parte || "1")));
+    return ls.map((l, i) => ({ nome: l.replace(/^\s*roteiro\s*\d+\s*[·:\-–|]?\s*/i, "").trim(), ok: env.situacao === "aprovado" || ok.has(String(i + 1)) }));
+  }
+  const parcial = (s) => s.sit !== "aprovado" && s.partes.some((p) => p.ok);
+  const pilParcial = (ps) => { const a = ps.filter((p) => p.ok).length, f = ps.length - a; return `<span class="rm-pil ok">${a} aprovado${a > 1 ? "s" : ""}</span> <span class="rm-pil">${f} em aprovação</span>`; };
+
   // situação de um roteiro: pelo envio dele (ou o último do job)
   function situacao(r) {
     const env = st.envios.find((e) => e.id === r.envio_id);
     const evs = env ? st.eventos.filter((x) => x.envio_id === env.id) : [];
     const abriu = evs.filter((x) => x.tipo === "abriu").sort((a, b) => a.criado_em < b.criado_em ? 1 : -1);
     return {
-      env, sit: env ? env.situacao : "rascunho",
+      env, sit: env ? env.situacao : "rascunho", partes: partesDoEnvio(env, evs),
       abriu: abriu.length, ultAbriu: abriu[0] ? abriu[0].criado_em : null,
       com: evs.filter((x) => x.tipo === "comentario" || x.tipo === "resposta").length,
       sug: evs.filter((x) => x.tipo === "sugestao").length,
@@ -163,7 +173,8 @@
     const linhas = Object.values(grupos).map((rs) => {
       const m = rs[0], k = chaveMarca(m.marca), ss = rs.map(situacao);
       const aprov = ss.filter((s) => s.sit === "aprovado").length;
-      const pil = aprov === rs.length ? `<span class="rm-pil ok">${aprov} aprovado${aprov > 1 ? "s" : ""}</span>` : aprov ? `<span class="rm-pil">${aprov} de ${rs.length} aprovados</span>` : ss.some((s) => s.sit === "ajustes" || s.sit === "refacao") ? `<span class="rm-pil aj">Ajustes pedidos</span>` : ss.every((s) => s.sit === "rascunho") ? `<span class="rm-pil cz">Rascunho</span>` : `<span class="rm-pil">Em revisão</span>`;
+      const todas = ss.flatMap((s) => s.partes.length ? s.partes : [{ ok: s.sit === "aprovado" }]);
+      const pil = ss.some(parcial) && !ss.some((s) => s.sit === "ajustes" || s.sit === "refacao") ? pilParcial(todas) : aprov === rs.length ? `<span class="rm-pil ok">${aprov} aprovado${aprov > 1 ? "s" : ""}</span>` : aprov ? `<span class="rm-pil">${aprov} de ${rs.length} aprovados</span>` : ss.some((s) => s.sit === "ajustes" || s.sit === "refacao") ? `<span class="rm-pil aj">Ajustes pedidos</span>` : ss.every((s) => s.sit === "rascunho") ? `<span class="rm-pil cz">Rascunho</span>` : `<span class="rm-pil">Em revisão</span>`;
       const ab = ss.reduce((a, s) => a + s.abriu, 0), ult = ss.map((s) => s.ultAbriu).filter(Boolean).sort().pop();
       const com = ss.reduce((a, s) => a + s.com, 0), sug = ss.reduce((a, s) => a + s.sug, 0);
       const cor = (m.paleta && m.paleta.principal) || "var(--bege)";
@@ -174,7 +185,7 @@
         <td><div class="rm-acoes"><button class="btn rm-excluir" data-exmarca="${esc(k)}" title="Excluir esta marca da lista">Excluir marca</button></div></td></tr>`;
       if (st.abertos[k]) h += rs.map((r) => {
         const s = situacao(r), p = PIL[s.sit] || PIL.enviado;
-        return `<tr class="rm-sub"><td style="padding-left:48px">${esc((r.campos && r.campos.titulo) || (r.campos && r.campos.produto) || "Roteiro")}${r.importado ? ` <small style="color:var(--suave)">· enviado antes</small>` : ""}</td><td></td><td><span class="rm-pil ${p[1]}">${p[0]}</span></td>
+        return `<tr class="rm-sub"><td style="padding-left:48px">${esc((r.campos && r.campos.titulo) || (r.campos && r.campos.produto) || "Roteiro")}${r.importado ? ` <small style="color:var(--suave)">· enviado antes</small>` : ""}</td><td></td><td>${parcial(s) ? (p[1] === "aj" ? `<span class="rm-pil aj">${p[0]}</span>` : "") + s.partes.map((x, i) => `<div style="margin:3px 0"><span class="rm-pil ${x.ok ? "ok" : ""}">${x.ok ? "Aprovado" : "Em aprovação"}</span> <small>Roteiro ${i + 1}${x.nome ? " · " + esc(x.nome) : ""}</small></div>`).join("") : `<span class="rm-pil ${p[1]}">${p[0]}</span>`}</td>
           <td>${s.abriu ? `👀 ${s.abriu}x · ${dataHora(s.ultAbriu)}` : "Ainda não abriu"}</td>
           <td></td><td><div class="rm-acoes"><button class="btn" data-abrir="${st.lista.indexOf(r)}">Abrir</button><button class="btn" data-copiar="${st.lista.indexOf(r)}">Copiar link da marca</button><button class="btn" data-dup="${st.lista.indexOf(r)}">Duplicar</button></div></td></tr>`;
       }).join("");
@@ -405,6 +416,8 @@
       }
       if (!b) novoBloco("");
       if ((m = t.match(R_GANCHO))) { g = { fala: semAsp(m[2]), imagem: "" }; b.ganchos.push(g); c = null; sec = null; modo = "gancho"; return; }
+      // gancho sem número ("GANCHO: ..." ou só "Gancho" com a fala na linha de baixo)
+      if ((m = t.match(/^gancho\s*(?:[:·\-–]\s*(.*))?$/i))) { if (!g || g.fala) { g = { fala: "", imagem: "" }; b.ganchos.push(g); } g.fala = semAsp(m[1]); c = null; sec = null; modo = "gancho"; return; }
       if ((m = t.match(R_CENA)) && t.length < 90) {
         const ja = b.cenas.find((x) => x._n === m[2]);
         if (!m[3] && ja) { c = ja; modo = "img"; return; }
@@ -656,5 +669,5 @@
   }
   document.addEventListener("painel:aba", (e) => { if (e.detail === "roteirosmarca") abrir(); });
   if (location.hash === "#roteirosmarca") setTimeout(() => document.dispatchEvent(new CustomEvent("painel:aba", { detail: "roteirosmarca" })), 700);
-  window.painelRoteirosMarca = { abrir, textoRoteiro };
+  window.painelRoteirosMarca = { abrir, textoRoteiro, camposDoTexto };
 })();
