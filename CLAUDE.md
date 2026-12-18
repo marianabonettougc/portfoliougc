@@ -619,3 +619,12 @@ Pedido da Mari: três áreas no menu Conteúdo (Conteúdos, Meus roteiros, Refer
 - Bombou acima do normal menor (capa 72px, textos em 2 linhas, sem a frase de exemplo do teste).
 
 - Redes sociais (#metricas, dez/2026): a tarefa diária grava só configuracoes "metricool_instagram"; o "metricool_redes" (TikTok/YouTube e os Reels "ricos") parou em 11/11. reelsIG() em js/metricas.js usa os Reels do metricool_instagram e só completa com os do redes pelo código do link; "Metricool lido em" mostra a leitura mais nova das duas chaves.
+
+## Janela do job arrumada (17/12/2026, pedido da Mari: "ainda tô achando bagunçado")
+- Computador: com a janela do job aberta, o iframe do aplicativo cobre a tela toda (html.app-tela-cheia, bloco "COMPUTADOR: JANELA DO JOB NA TELA INTEIRA" no fim de css/painel.css; medirTelaCheia em js/admin.js divide a tela pelo zoom do painel, html 0,85 x .conteudo 1,1). Cada aba abre no topo; a rolagem não vaza para o fundo (overscroll-behavior contain).
+- Cabeçalho: o título da janela é a marca + UGC/Publi (a linha da marca saiu do resumo).
+- Job: Produto (a marca vê) ao lado da Marca (saiu do bloco de aprovação); plataforma escolhida aparece sozinha com "trocar"; no Escopo uma pergunta "Esse job tem aprovação?" (Roteiro e vídeo / Só vídeo / Só roteiro / Nenhuma) grava semAprovRoteiro e semAprovacao como antes; Direitos de uso moraram na aba Job (selo "Sem ads" ou "Ads · período").
+- Briefing: Análise primeiro, depois "Arquivos e links" num bloco só; com análise feita, o texto original fica em "Ver briefing original".
+- Roteiro: linha "Fonte: ..." no topo; um botão "Trazer roteiro de..." (Doc oficial, Outro Google Docs, Meus roteiros). A caixa do Doc oficial só aparece inteira com aba ligada ou escolhida pelo menu (evento "rot:doc"), mas continua montada para conferir o Doc ao abrir. "Já recebeu este roteiro" só aparece com texto no job. Com Área do cliente e sem docAba, o link avulso /aprovar/ e o campo da página do Doc ficam em "Opções avançadas".
+- Vídeos: chips de cada entrega do escopo (entregasDoEscopo: vídeos, stories, fotos) com o status; tocar numa não enviada abre o envio com o nome. Legenda do post aparece uma vez só. Capa: "Adicionar opção de capa" (até 6) e Tirar em cada uma.
+- Área do cliente: confere a área na hora ao abrir (os 2 s de espera são só enquanto digita a marca); caixa "Link da marca"; linha "Roteiro: ... · Vídeo: ..."; a legenda só aparece como resumo (edita na aba Vídeos).
