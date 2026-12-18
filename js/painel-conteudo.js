@@ -463,7 +463,7 @@
         <div class="pc2-cab-acoes"><button class="btn pc2-btn-ano" type="button" data-pcaba="ano" title="Narrativa, ritmo, temas do ano e 2 meses à frente">${icAno}Planejar o ano</button><button class="btn btn-principal" type="button" id="pc-novo">${ic.mais}Novo conteúdo</button></div>
       </header>
       <nav class="sub-abas pc-abas" aria-label="Partes de Conteúdos">
-        <button type="button" class="sub-aba" data-pcaba="geral">Esta semana</button><button type="button" class="sub-aba" data-pcaba="quadro">Quadro de produção</button><button type="button" class="sub-aba" data-pcaba="cal">Calendário</button><button type="button" class="sub-aba" data-pcaba="ideias">Ideias</button>
+        <button type="button" class="sub-aba" data-pcaba="geral">Fazer agora<small>o que é pra hoje</small></button><button type="button" class="sub-aba" data-pcaba="quadro">Produção<small>em que etapa está</small></button><button type="button" class="sub-aba" data-pcaba="cal">Calendário<small>que dia vai sair</small></button><button type="button" class="sub-aba" data-pcaba="ideias">Ideias<small>guardado pra depois</small></button>
       </nav>
       <p class="desc-aba" id="pc-desc"></p>
       <section data-pcpar="geral" id="pc-geral"></section>
@@ -853,7 +853,7 @@
   function pintarPlano() {
     const box = document.getElementById("pc-plano"); if (!box) return;
     const r = pl.atual;
-    const topo = `<div class="pc-plano-cab"><div><h3 class="pc2-h">Plano da <em>semana</em></h3></div>
+    const topo = `<div class="pc-plano-cab"><div><h3 class="pc2-h">O que é pra <em>fazer</em></h3></div>
       <details class="pqv-mais"><summary title="Trocar de semana, montar de novo, foco">Opções</summary><div class="pc-plano-acoes">${pl.lista.length > 1 ? `<select class="entrada" id="pc-plano-sem" aria-label="Qual semana">${pl.lista.map((x, i) => `<option value="${i}" ${i === pl.idx ? "selected" : ""}>${brCurta(x.semana)} a ${brCurta(x.plano && x.plano.fim || x.semana)}</option>`).join("")}</select>` : ""}
       <button class="btn" type="button" id="pc-plano-gerar"${pl.gerando ? " disabled" : ""}>${pl.gerando ? "Montando…" : r ? "Surpreenda-me de novo" : "Surpreenda-me"}</button>
       ${r ? `<button class="btn" type="button" id="pc-plano-editar">Editar foco</button><button class="btn btn-perigo" type="button" id="pc-plano-excluir">Excluir</button>` : ""}</div></details></div>`;
@@ -902,15 +902,14 @@
         <div class="pqv-itens">${its.map((it) => cartao(it, d.data)).join("") || `<p class="pqv-livre">Dia livre</p>`}</div>
         <button type="button" class="pq-btn pq-add" data-add-dia="${d.data}" title="Colocar um conteúdo neste dia" aria-label="Colocar um conteúdo neste dia">${ic.mais}</button></div>`; };
     const passados = temHoje ? dias.filter((d) => d.data < hj) : [], abertos = passados.flatMap(tarefas).filter((it) => !it.feito).length;
-    const fim = dias.length ? dias[dias.length - 1].data : hj, corte = fim > hj ? fim : hj;
-    const depois = st.todos.filter((x) => x.data && x.data > corte && x.status !== "Publicado").sort((x, y) => (x.data + (x.horario || "")).localeCompare(y.data + (y.horario || ""))).slice(0, 5);
     box.innerHTML = topo + `
       ${r.foco ? `<p class="pc-plano-foco"><b>Foco:</b> ${esc(r.foco)}</p>` : ""}
       <p class="pqv-resumo">${feitas} de ${todas.length} feitas nesta semana<span class="pq-barra"><span style="width:${pct}%"></span></span></p>
       ${p.aviso ? `<p class="faixa faixa-erro">${esc(p.aviso)}</p>` : ""}
       <div class="pqv">${(temHoje ? dias.filter((d) => d.data >= hj) : dias).map(linha).join("")}</div>
       ${passados.length ? `<details class="pqv-dobra"${pl.verPassados ? " open" : ""}><summary>Dias que passaram${abertos ? ` · ${plural(abertos, "tarefa sem marcar", "tarefas sem marcar")}` : ""}</summary><div class="pqv">${passados.filter((d) => tarefas(d).length).map(linha).join("") || `<p class="pqv-livre">Nada planejado</p>`}</div></details>` : ""}
-      ${depois.length ? `<h4 class="pqv-sub">Vem depois</h4><div class="pqv">${depois.map((x) => { const d = deIso(x.data); return `<div class="pqv-dia"><div class="pqv-data"><small>${["dom", "seg", "ter", "qua", "qui", "sex", "sáb"][d.getDay()]}</small><b>${d.getDate()}</b></div><div class="pqv-itens"><div class="pqv-item"><div class="pqv-txt"><button type="button" class="pq-titulo" data-post="${x.id}">${esc(x.tema || "Sem título")}</button><div class="pqv-pe">${esc([brCurta(x.data), x.formato].filter(Boolean).join(" · "))}</div></div></div></div></div>`; }).join("")}</div>` : ""}`;
+      <button type="button" class="qpv-mais pqv-cal" data-vercal>Ver os próximos dias no Calendário</button>`;
+    $("[data-vercal]", box).addEventListener("click", () => st.mostrarParte("cal"));
     const dob = $(".pqv-dobra", box); if (dob) dob.addEventListener("toggle", () => { pl.verPassados = dob.open; });
     ligarPlano(box);
   }
@@ -1094,17 +1093,18 @@
     const semanas = [...Array(5)].map((_, w) => [...Array(7)].map((_, k) => { const d = deIso(ini); d.setDate(d.getDate() + w * 7 + k); return d; }));
     $("#pc-semana-rot", sec).textContent = `${br(semanas[0][0])} a ${br(semanas[4][6])}`;
     const pil = (st.perfil.pilares || []).slice(0, 6), temas = [...new Set(semanas.map((sem) => (st.temas || {})[iso(sem[0])]).filter(Boolean))];
-    $("#pc-legenda", sec).innerHTML = pil.map((x, i) => `<span><i style="background:${CORES_5S[i % CORES_5S.length][0]}"></i>${esc(x.nome)}</span>`).join("") + temas.map((t) => `<span class="pc5-tema-leg">${esc(t)}</span>`).join("");
+    const mesAt = iso(hoje).slice(0, 7), doMes = st.todos.filter((p) => p.data && p.data.startsWith(mesAt));
+    $("#pc-legenda", sec).innerHTML = `<b class="pc5-mes">${MESES[hoje.getMonth()]}: ${contar(doMes, ["Publicado"])} de ${doMes.length} publicados</b>` + pil.map((x, i) => `<span><i style="background:${CORES_5S[i % CORES_5S.length][0]}"></i>${esc(x.nome)}</span>`).join("") + temas.map((t) => `<span class="pc5-tema-leg">${esc(t)}</span>`).join("");
     $("#pc-quadro", sec).innerHTML = semanas.map((sem, n) => {
       const seg = iso(sem[0]), tema = (st.temas || {})[seg], doSem = st.todos.filter((p) => p.data >= iso(sem[0]) && p.data <= iso(sem[6]));
       const conta = (f) => doSem.filter((p) => (p.funil || "") === f).length;
       return `<div class="pc5-sem${sem.some((d) => iso(d) === iso(hoje)) ? " atual" : ""}" id="pc-sem-${n}">
         <div class="pc5-cab"><b>Semana ${n + 1}</b><span>${br(sem[0])} a ${br(sem[6])}</span><span class="pc5-n">${doSem.length} post${doSem.length === 1 ? "" : "s"}</span>
-          <span class="pc5-f" title="Topo">${funilIc}T ${conta("Topo")}</span><span class="pc5-f" title="Meio">${funilIc}M ${conta("Meio")}</span><span class="pc5-f" title="Fundo">${funilIc}F ${conta("Fundo")}</span>
+          
           <button type="button" class="pc5-tema${tema ? " tem" : ""}" data-tema="${seg}" title="Tema ou campanha da semana">${tema ? esc(tema) : "+ tema da semana"}</button></div>
         <div class="pc5-grade">${sem.map((d) => { const s2 = iso(d), ps = st.todos.filter((p) => p.data === s2).sort((a, b) => String(a.horario || "").localeCompare(String(b.horario || "")));
           const gravs = st.todos.filter((p) => p.data_gravacao === s2 && p.status !== "Publicado").map((p) => `<button type="button" class="pc3-pill k-grav" data-id="${p.id}" data-arrasta="grav:${p.id}">Gravar: ${esc(p.tema || "Sem título")}</button>`).join("");
-          const comp = (st.agenda || []).filter((x) => x.data === s2).map((x) => `<button type="button" class="pc3-pill k-comp" ${x.ir ? `data-ir="${x.ir}"` : ""} title="${esc(x.rotulo + ": " + x.texto)}">${esc(x.texto)}</button>`).join("");
+          const comp = (st.agenda || []).filter((x) => x.data === s2).map((x) => `<button type="button" class="pc3-pill k-comp" ${x.ir ? `data-ir="${x.ir}"` : ""} title="${esc(x.rotulo + ": " + x.texto)}">${esc(x.tipo === "publi" ? x.texto.split(":")[0] + " · " + x.rotulo.replace(/^PUBLI · /, "") : x.texto)}</button>`).join("");
           return `<div class="pc3-dia pc5-dia${s2 === iso(hoje) ? " hoje" : ""}" data-dia="${s2}"><div class="pc3-dia-cab"><span><small>${DIAS[(d.getDay() + 6) % 7]}</small><b>${d.getDate()}</b></span><button type="button" class="pc3-add" data-novo="${s2}" aria-label="Novo post em ${br(d)}">${ic.mais}</button></div>${ps.map(cartao5).join("")}${gravs}${comp}</div>`; }).join("")}</div></div>`;
     }).join("");
   }
@@ -1131,24 +1131,14 @@
   const slugSt = (x) => semAcento(x).replace(/[^a-z]+/g, "-");
   function pintarGeral(sec) {
     const box = $("#pc-geral", sec); if (!box) return;
-    const T = st.todos, hj = iso(hoje);
-    const mesAtual = `${hoje.getFullYear()}-${pad(hoje.getMonth() + 1)}`, doMes = T.filter((p) => p.data && p.data.startsWith(mesAtual));
-    const pub = contar(doMes, ["Publicado"]), pct = doMes.length ? Math.round((pub / doMes.length) * 100) : 0;
-    const agend = doMes.filter((p) => p.status === "Pronto" && p.data >= hj).length, pend = T.filter(pendente).length;
-    const anel = `<svg class="pc3-anel" viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="50"/><circle cx="60" cy="60" r="50" style="stroke-dasharray:${(pct / 100) * 314.16} 314.16"/></svg>`;
-    box.innerHTML = `<div class="pc3-geral">
+    const T = st.todos;
+    const pend = T.filter(pendente).length;
+    box.innerHTML = `<div class="pc3-geral pqv-uma">
       <div class="pc3-col-esq">
         <!-- Próximos conteúdos saiu (nov/2026, pedido da Mari): repetia o Plano da semana e o Calendário -->
         <section class="pc3-bloco" id="pc-plano-bloco"><div class="pc-plano" id="pc-plano"></div></section>
       </div>
-      <aside class="pc3-col-dir">
-        <section class="pc3-bloco pc3-mes">
-          <h3 class="pc2-h">${esc(MESES[hoje.getMonth()][0].toUpperCase() + MESES[hoje.getMonth()].slice(1))}</h3>
-          <div class="pc3-anel-box">${anel}<b>${pct}%</b><small>publicado</small></div>
-          <dl class="pc3-stats"><div><dt>Planejados</dt><dd>${doMes.length}</dd></div><div><dt>Em andamento</dt><dd>${contar(doMes, ANDAMENTO)}</dd></div><div><dt>Agendados</dt><dd>${agend}</dd></div><div><dt>Publicados</dt><dd>${pub}</dd></div></dl>
-          ${pend ? `<button type="button" class="pc3-pend" data-ir-parte="quadro">${pend} ${pend === 1 ? "conteúdo passou" : "conteúdos passaram"} da data sem publicar · ver no quadro</button>` : ""}
-        </section>
-      </aside></div>`;
+      ${pend ? `<button type="button" class="pc3-pend" data-ir-parte="quadro">${pend} ${pend === 1 ? "conteúdo passou" : "conteúdos passaram"} da data sem publicar · ver na Produção</button>` : ""}</div>`;
     $$("[data-ir-parte]", box).forEach((b) => b.addEventListener("click", () => st.mostrarParte(b.dataset.irParte)));
     ligarCliques(box);
     pintarPlano();
