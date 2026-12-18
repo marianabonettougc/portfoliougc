@@ -30,6 +30,11 @@
     try{ for (var i = 0; i < localStorage.length; i++){ var k = localStorage.key(i); if (/^sb-.*-auth-token$/.test(k)){ var v = JSON.parse(localStorage.getItem(k)); if (v && v.access_token) return v.access_token; } } }catch(e){}
     return "";
   }
+  // navegador da Mari: logado no painel ou já marcado como dela (a mesma marca das visitas do site)
+  function souMari(){
+    try{ if (localStorage.getItem("mb_nao_contar_visita")) return true; }catch(e){}
+    return !!tokenDaMari();
+  }
   // prévia da Mari: o login do painel vence em 1 hora; se venceu (app parado), renova antes de pedir
   var renovando = null;
   function tokenFresco(){
@@ -877,7 +882,7 @@
     document.body.classList.toggle("travado", !!modal);
     ligarLogo();
     ligarVideos(j);
-    if (!PREVIA){
+    if (!PREVIA && !souMari()){ // a Mari conferindo pelo link da marca não conta como "marca abriu"
       var vis = aba === "roteiro" ? j.envios.filter(function(e){ return e.tipo === "roteiro" && e.atual && String(e.conteudo || "").trim(); })[0] : (abertoId && aba === "videos" ? { id: abertoId } : null);
       if (vis && !vistos[vis.id]){ vistos[vis.id] = 1; chamar({ acao: "vi", job: j.id, envio: vis.id }).catch(function(){}); }
     }
