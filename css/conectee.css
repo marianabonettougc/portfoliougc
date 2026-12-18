@@ -108,3 +108,15 @@
 .cnt dialog{position:fixed;inset:0 0 0 auto;height:auto;max-height:none}
 @media(max-width:900px){.cnt dialog{inset:24px 0 0;width:100%;border-radius:22px 22px 0 0}.cnt .df{padding-bottom:calc(14px + env(safe-area-inset-bottom))}.cnt .tabs{width:100%}.cnt .tabs button{flex:1 0 auto;padding-inline:10px}}
 .cnt #cnt-v-financeiro .kpi .c-card{margin-bottom:0}
+
+/* Influencers: cartões ou lista */
+.cnt .ver{display:flex;flex:none;gap:2px;padding:3px;border:1px solid var(--line);border-radius:12px;background:var(--card)}
+.cnt .ver button{min-height:38px;padding:4px 12px;border:0;border-radius:9px;background:none;font-size:14px}
+.cnt .ver button.on{background:var(--yel);color:#3a2317}
+.cnt .grid.lista{grid-template-columns:minmax(0,1fr);gap:0;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:4px 16px}
+.cnt .lista .inf{grid-template-columns:minmax(0,1.5fr) minmax(0,1fr) minmax(0,1.2fr) auto;gap:14px;align-items:center;align-content:center;padding:10px 0;border:0;border-radius:0;background:none;box-shadow:none}
+.cnt .lista .inf+.inf{border-top:1px solid var(--line)}
+.cnt .lista .av{width:40px;height:40px;font-size:15px}
+.cnt .lista .inf button{flex:none;min-height:38px;padding:6px 12px;white-space:nowrap}
+@media(max-width:900px){.cnt #cnt-v-influencers .tools{flex-wrap:wrap}.cnt #cnt-v-influencers .tools input{flex:1 0 100%}.cnt #cnt-v-influencers .tools select{flex:1;max-width:none}
+.cnt .lista .inf{grid-template-columns:minmax(0,1fr) auto;gap:8px}.cnt .lista .inf>.links,.cnt .lista .inf>small,.cnt .lista [data-cp]{display:none}}
