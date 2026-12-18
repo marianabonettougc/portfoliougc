@@ -3301,3 +3301,45 @@ body.ed-tela-cheia-on{overflow:hidden}
   html.app-tela-cheia .gestao-app,
   html.app-tela-cheia .so-planner .gestao-app{position:fixed!important;inset:0!important;width:var(--tc-w,100vw)!important;max-width:none!important;min-width:0!important;height:var(--tc-h,100vh)!important;min-height:0!important;margin:0!important;border:0!important;border-radius:0!important;z-index:900!important;background:transparent!important}
 }
+
+/* Marcas (18/12/2026): fila Abordar hoje, tabela sem corte com 25 por página e aviso de leitura parada */
+.ct-fila{margin-bottom:24px}
+.ct-fila-cab{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin-bottom:10px}
+.ct-fila-cab h2{margin:0;font-family:"DM Serif Display",Georgia,serif;font-weight:400;font-size:26px}
+.ct-fila-cab span,.ct-fila-fim{font-size:13px;color:var(--suave)}
+.ct-fila-lista{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px}
+.ct-fc{display:flex;flex-direction:column;gap:8px;min-width:0;padding:14px;border:1px solid var(--linha);border-radius:14px;background:var(--cartao,#fffdf9)}
+.ct-fc-nome{flex:1;overflow-wrap:anywhere}.ct-fc-nome b{font-weight:600}.ct-fc-nome small{display:block;font-size:12px;color:var(--suave)}
+.ct-fc-canais{display:flex;flex-wrap:wrap;gap:4px 12px}
+.ct-fc-canais a,.ct-fc-canais button,.ct-fc-pular{all:unset;cursor:pointer;font-size:12.5px;padding:4px 0;color:var(--principal);text-decoration:underline;text-underline-offset:3px}
+.ct-fc .btn{justify-content:center;font-size:12.5px;padding:8px 6px;white-space:normal;text-align:center}
+.ct-fc-pular{align-self:center;color:var(--suave);text-decoration:none}
+.ct-fc a:focus-visible,.ct-fc button:focus-visible{outline:2px solid var(--terracota);outline-offset:2px}
+#marcas-lista{container-type:inline-size;scroll-margin-top:90px}
+.ct-tabela-caixa{overflow:hidden}
+table.ct-tabela{table-layout:fixed}
+.ct-tabela th{white-space:normal}.ct-tabela td{overflow-wrap:anywhere}
+.ct-tabela .ct-chk{width:38px}.ct-tabela .ct-mais{width:46px}
+.ct-c-marca{width:31%}.ct-c-status{width:146px}.ct-c-data{width:100px}
+.ct-nomes{min-width:0}.ct-tabela td .link-mini{max-width:100%}
+.ct-pill{max-width:100%;box-sizing:border-box}
+.ct-pag{display:flex;align-items:center;justify-content:center;gap:14px;margin-top:12px;font-size:13px;color:var(--suave)}
+.ct-pag .btn:disabled{opacity:.4;cursor:default}
+@container (max-width:700px){
+  .ct-tabela,.ct-tabela tbody{display:block}
+  .ct-tabela thead{display:none}
+  .ct-tabela tbody tr{display:grid;grid-template-columns:30px minmax(0,1fr) 40px;gap:6px 8px;align-items:start;padding:14px 12px;border-bottom:1px solid var(--linha)}
+  .ct-tabela tbody tr:last-child{border-bottom:0}
+  .ct-tabela tbody td{display:block;width:auto;padding:0;border:0}
+  .ct-tabela tbody td:empty{display:none}
+  .ct-tabela tbody td.ct-chk{grid-column:1;grid-row:1;width:auto}.ct-tabela tbody td.ct-c-marca{grid-column:2;grid-row:1}.ct-tabela tbody td.ct-mais{grid-column:3;grid-row:1;width:auto}
+  .ct-tabela tbody td.ct-c-email,.ct-tabela tbody td.ct-c-status,.ct-tabela tbody td.ct-c-origem,.ct-tabela tbody td.ct-c-data{grid-column:2/4;font-size:12.5px}
+  .ct-tabela tbody td.ct-c-origem{color:var(--suave)}
+}
+@media (max-width:640px){
+  .ct-fila-lista{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:6px}
+  .ct-fc{flex:0 0 78%;scroll-snap-align:start}
+}
+.pp-aviso{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:16px;padding:12px 16px;border:1px solid var(--terracota);border-radius:14px;background:var(--cartao,#fffdf9);font-size:13.5px}
+.pp-aviso p{margin:0;flex:1 1 260px}
+.ct-fc .btn{height:auto;min-height:36px;line-height:1.25}

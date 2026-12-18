@@ -1066,7 +1066,8 @@
   let SITUACOES = SITUACOES_PADRAO;
   const nomeSituacao = (s) => (SITUACOES.find((x) => x.v === s) || { t: s || "" }).t;
   const rotuloCol = (k) => cfgContatos.colunas[k] || COLUNAS_PADRAO[k];
-  const estadoMarcas = { busca: "", aba: "", origem: "", status: "", nicho: "", ordem: "recente", sel: new Set(), aberto: null, abaPerfil: "notas", cfgCarregada: false, menu: null };
+  const estadoMarcas = { busca: "", aba: "", origem: "", status: "", nicho: "", ordem: "recente", sel: new Set(), aberto: null, abaPerfil: "notas", cfgCarregada: false, menu: null, pag: 0, chavePag: "" };
+  const POR_PAGINA_CT = 25;
   const DIA = 86400000;
   const diasDesde = (iso) => { const d = paraData(iso); return d ? Math.floor((Date.now() - d.getTime()) / DIA) : null; };
   const atrasado = (m) => ["enviado", "conversando", "proposta"].includes(m.situacao) && (diasDesde(m.ultimo_contato || m.criado_em) ?? 0) > 15;
@@ -1147,6 +1148,7 @@
     await carregarCfgContatos();
     if (!$("#ct-raiz")) {
       sec.innerHTML = `<div id="ct-raiz" class="ct">
+        <section id="ct-fila" class="ct-fila" aria-label="Abordar hoje"></section>
         <div class="ct-topo"><h2>Contatos <span id="ct-total"></span></h2><div class="ct-topo-acoes"><button class="btn" type="button" id="ct-perso">Personalizar</button><button class="btn" type="button" id="marcas-importar">Importar planilha</button><input type="file" id="marcas-arquivo" accept=".csv,text/csv" hidden><button class="btn" type="button" id="marcas-csv">${ICONE.baixar}Baixar CSV</button><button class="btn btn-principal" type="button" id="marcas-nova">${ICONE.mais}Adicionar contato</button></div></div>
         <div id="ct-kpis"></div>
         <nav class="ct-abas" id="ct-abas" role="tablist" aria-label="Marcas por status"></nav>
@@ -1170,6 +1172,91 @@
       document.addEventListener("click", (e) => { if (estadoMarcas.menu && !e.target.closest(".ct-menu, [data-ct-menu]")) { estadoMarcas.menu = null; $$(".ct-menu").forEach((x) => x.remove()); } });
     }
     desenharListaMarcas();
+    desenharFila();
+  }
+
+  // ABORDAR HOJE (18/12/2026, pedido da Mari): 5 marcas "A enviar" por dia, favoritas primeiro e depois as mais antigas.
+  // A lista do dia fica em configuracoes "abordar_hoje" {dia, ids, pulados}. Nada é enviado sozinho: os botões só abrem o canal.
+  const fila = { cfg: null, templates: null, carregando: null };
+  const FILA_TAM = 5;
+  // iguais aos DEFAULT_TEMPLATES do aplicativo (admin/gestao); os templates que ela criar na Prospecção têm preferência
+  const TEMPLATES_PADRAO = [
+    { canal: "Instagram DM", texto: "Oi! Tudo bem?\nSou criadora de conteúdo UGC e vim aqui porque AMO a [MARCA]!\nJá trabalho criando conteúdos autênticos para marcas e acho que seria incrível mostrar [PRODUTO/SERVIÇO] da forma que eu uso no dia a dia.\nPosso te mandar meu portfólio?" },
+    { canal: "E-mail", texto: "Olá,\nMe chamo [SEU NOME] e sou criadora de conteúdo UGC especializada em [NICHO].\nAcompanho a [MARCA] há um tempo e acredito que meu estilo de conteúdo se conectaria muito bem com a proposta da marca.\nGostaria de propor uma parceria para criação de conteúdos autênticos.\nPosso enviar meu portfólio e valores?\nAguardo seu retorno!\nAtenciosamente,\n[SEU NOME]" },
+    { canal: "WhatsApp", texto: "Olá! Sou [SEU NOME], criadora de UGC\nVi que vocês trabalham com [PRODUTO] e acho que posso criar conteúdos incríveis!\nPosso mandar meu portfólio?" },
+  ];
+  function canaisDe(m) {
+    const ig = arroba(m.instagram), l = [];
+    if (/\S+@\S+\.\S+/.test(m.email || "")) l.push({ canal: "E-mail", rot: "E-mail", href: "mailto:" + encodeURIComponent(String(m.email).trim()).replace(/%40/g, "@") });
+    if (soDigitos(m.telefone).length >= 10) l.push({ canal: "WhatsApp", rot: "WhatsApp", href: linkWhats(m.telefone) });
+    if (ig) l.push({ canal: "Instagram DM", rot: "Instagram", href: `https://instagram.com/${encodeURIComponent(ig)}` });
+    if (/^(https?:\/\/)?[^\s/:]+\.[^\s]+$/i.test(String(m.site || "").trim())) l.push({ canal: "Formulário", rot: "Site ou formulário", href: /^https?:/i.test(m.site.trim()) ? m.site.trim() : "https://" + m.site.trim() });
+    return l;
+  }
+  async function carregarFila() {
+    const [c, t] = await Promise.all([
+      banco.from("configuracoes").select("valor").eq("chave", "abordar_hoje").maybeSingle(),
+      banco.from("app_state").select("templates:data->templates").limit(1).maybeSingle(),
+    ]);
+    if (c.error) throw c.error;
+    let v = null; try { v = c.data && c.data.valor ? (typeof c.data.valor === "string" ? JSON.parse(c.data.valor) : c.data.valor) : null; } catch (e) { /* começa de novo */ }
+    fila.cfg = v && Array.isArray(v.ids) ? { dia: v.dia, ids: v.ids.map(String), pulados: (v.pulados || []).map(String) } : { dia: "", ids: [], pulados: [] };
+    fila.templates = t.data && Array.isArray(t.data.templates) ? t.data.templates : [];
+  }
+  async function guardarFila() {
+    const { error } = await banco.from("configuracoes").upsert({ chave: "abordar_hoje", valor: JSON.stringify(fila.cfg), updated_at: new Date().toISOString() }, { onConflict: "chave" });
+    if (error) avisar("Não consegui guardar a fila de hoje: " + error.message, true);
+  }
+  // completa a lista do dia; marca enviada continua contando como uma das 5
+  function montarFila() {
+    const c = fila.cfg, antes = JSON.stringify(c), hoje = hojeChave();
+    if (c.dia !== hoje) { c.dia = hoje; c.ids = []; c.pulados = []; }
+    c.ids = c.ids.filter((id) => dados.marcas.some((m) => String(m.id) === id));
+    dados.marcas.filter((m) => situacaoDe(m) === "lead" && !m.exemplo && !c.ids.includes(String(m.id)) && !c.pulados.includes(String(m.id)))
+      .sort((a, z) => Number(Boolean(z.favorito)) - Number(Boolean(a.favorito)) || String(a.criado_em || "").localeCompare(String(z.criado_em || "")) || Number(a.id) - Number(z.id))
+      .slice(0, Math.max(0, FILA_TAM - c.ids.length)).forEach((m) => c.ids.push(String(m.id)));
+    return JSON.stringify(c) !== antes;
+  }
+  function textoAbordagem(m, canal) {
+    const doCanal = (l) => l.filter((t) => t && t.texto && t.canal === canal);
+    const meus = doCanal(fila.templates || []);
+    const t = meus[meus.length - 1] || doCanal(TEMPLATES_PADRAO)[0] || TEMPLATES_PADRAO[1];
+    const nicho = String(m.nicho || "").replace(/\s*\(.*?\)/g, "").split("·")[0].trim().toLowerCase();
+    let x = t.texto.replace(/\[MARCA\]/gi, () => m.nome || "").replace(/\[SEU NOME\]/gi, "Mari Bonetto");
+    if (nicho && nicho !== "a confirmar") x = x.replace(/\[NICHO\]/gi, () => nicho);
+    return x;
+  }
+  async function desenharFila() {
+    const box = $("#ct-fila"); if (!box || faltando.marcas) return;
+    if (!fila.cfg) {
+      try { await (fila.carregando = fila.carregando || carregarFila()); }
+      catch (e) { fila.carregando = null; box.innerHTML = `<p class="vazio">Não consegui abrir a fila de hoje. Recarregue a página.</p>`; return; }
+    }
+    if (montarFila()) guardarFila();
+    const itens = fila.cfg.ids.map((id) => dados.marcas.find((m) => String(m.id) === id)).filter(Boolean);
+    const abertas = itens.filter((m) => situacaoDe(m) === "lead"), feitas = itens.length - abertas.length;
+    box.innerHTML = `<div class="ct-fila-cab"><h2>Abordar <em>hoje</em></h2><span>${itens.length ? `${feitas} de ${itens.length} feitas` : ""}</span></div>
+      ${abertas.length ? `<div class="ct-fila-lista">${abertas.map((m) => {
+        const cs = canaisDe(m);
+        return `<article class="ct-fc" data-fila="${esc(m.id)}"><div class="ct-fc-nome"><b>${esc(m.nome)}</b>${m.favorito ? `<span class="ct-fav" title="Favorita">★</span>` : ""}<small>${esc(m.nicho || "Sem nicho")}</small></div>
+          <div class="ct-fc-canais">${cs.length ? cs.map((c) => `<a href="${esc(c.href)}" ${c.canal === "E-mail" ? "" : `target="_blank" rel="noopener"`}>${esc(c.rot)}</a>`).join("") : `<button type="button" data-f="editar">Adicionar um canal</button>`}</div>
+          <button type="button" class="btn" data-f="copiar">Copiar abordagem</button><button type="button" class="btn btn-principal" data-f="enviado">Marcar como enviado</button><button type="button" class="ct-fc-pular" data-f="pular">Pular hoje</button></article>`;
+      }).join("")}</div>` : `<p class="ct-fila-fim">${itens.length ? "Tudo feito por hoje. Amanhã tem mais 5." : "Nenhuma marca em \"A enviar\" para hoje."}</p>`}`;
+    $$("[data-f]", box).forEach((b) => b.addEventListener("click", async () => {
+      const m = dados.marcas.find((x) => String(x.id) === b.closest("[data-fila]").dataset.fila); if (!m) return;
+      const a = b.dataset.f;
+      if (a === "editar") return formMarca(m);
+      if (a === "copiar") {
+        const x = textoAbordagem(m, (canaisDe(m)[0] || {}).canal);
+        try { await navigator.clipboard.writeText(x); avisar(/\[[^\]]+\]/.test(x) ? "Copiado. Complete o que está entre colchetes antes de enviar." : "Abordagem copiada"); }
+        catch (e) { await painelDialogo.texto("Copie a abordagem:", x, { linhas: 8 }); }
+        return;
+      }
+      b.disabled = true;
+      if (a === "pular") { const id = String(m.id); fila.cfg.ids = fila.cfg.ids.filter((i) => i !== id); fila.cfg.pulados.push(id); montarFila(); await guardarFila(); desenharFila(); return; }
+      if (await gravar("marcas", { situacao: "enviado", ultimo_contato: hojeChave() }, m.id)) { avisar(`${m.nome} foi para "${nomeSituacao("enviado")}"`); await recarregar("marcas"); }
+      else b.disabled = false;
+    }));
   }
 
   function desenharListaMarcas() {
@@ -1187,27 +1274,32 @@
     $("#ct-f-nicho").innerHTML = `<option value="">Todos os nichos</option>${nichos.map((o) => `<option ${estadoMarcas.nicho === o ? "selected" : ""}>${esc(o)}</option>`).join("")}`;
     $("#ct-f-origem").innerHTML = `<option value="">Todas as origens</option>${origens.map((o) => `<option ${estadoMarcas.origem === o ? "selected" : ""}>${esc(o)}</option>`).join("")}`;
     if (faltando.marcas) { caixa.innerHTML = `<p class="vazio">${esc(faltando.marcas)}</p>`; return; }
-    const lista = marcasFiltradas();
+    const filtradas = marcasFiltradas();
+    const chavePag = [estadoMarcas.busca, estadoMarcas.aba, estadoMarcas.origem, estadoMarcas.nicho, estadoMarcas.ordem].join("|");
+    if (chavePag !== estadoMarcas.chavePag) { estadoMarcas.chavePag = chavePag; estadoMarcas.pag = 0; }
+    const paginas = Math.max(1, Math.ceil(filtradas.length / POR_PAGINA_CT));
+    estadoMarcas.pag = Math.min(estadoMarcas.pag, paginas - 1);
+    const iniPag = estadoMarcas.pag * POR_PAGINA_CT, lista = filtradas.slice(iniPag, iniPag + POR_PAGINA_CT);
     estadoMarcas.sel = new Set([...estadoMarcas.sel].filter((id) => dados.marcas.some((m) => String(m.id) === id)));
     const nomeAba = (ABAS_EXTRAS.find(([k]) => k === estadoMarcas.aba) || [])[1] || nomeSituacao(estadoMarcas.aba);
     if (!lista.length) caixa.innerHTML = `<p class="vazio">${dados.marcas.length ? (estadoMarcas.busca ? "Nenhuma marca encontrada nessa busca." : `Nenhuma marca em "${esc(nomeAba)}" agora.`) : "Sua base ainda está vazia. Clique em \"Adicionar contato\" ou espere os contatos do formulário do site."}</p>`;
     else caixa.innerHTML = `<div class="tabela-caixa ct-tabela-caixa"><table class="tabela ct-tabela">
-        <thead><tr><th class="ct-chk"><input type="checkbox" id="ct-todos" aria-label="Selecionar todos" ${lista.every((m) => estadoMarcas.sel.has(String(m.id))) ? "checked" : ""}></th>${["contato", "marca", "email", "status", "responsavel", "origem", "data"].map((k) => `<th>${esc(rotuloCol(k))}</th>`).join("")}<th></th></tr></thead>
+        <thead><tr><th class="ct-chk"><input type="checkbox" id="ct-todos" aria-label="Selecionar todos desta página" ${lista.every((m) => estadoMarcas.sel.has(String(m.id))) ? "checked" : ""}></th>${["marca", "email", "status", "origem", "data"].map((k) => `<th class="ct-c-${k}">${esc(rotuloCol(k))}</th>`).join("")}<th class="ct-mais"></th></tr></thead>
         <tbody>${lista.map((m) => {
           const ig = arroba(m.instagram), id = String(m.id), sel = estadoMarcas.sel.has(id);
           return `<tr class="clicavel${sel ? " sel" : ""}${String(estadoMarcas.aberto) === id ? " aberto" : ""}" data-id="${id}">
             <td class="ct-chk"><input type="checkbox" data-ct-sel="${id}" ${sel ? "checked" : ""} aria-label="Selecionar"></td>
-            <td><div class="ct-pessoa"><span class="ct-av">${esc(iniciais(m.contato || m.nome))}</span><b>${esc(m.contato || m.nome)}</b>${m.favorito ? `<span class="ct-fav" title="Favorito">★</span>` : ""}${exemploTag(m)}</div></td>
-            <td>${esc(m.nome)}${ig ? `<small class="ct-ig">@${esc(ig)}${m.seguidores ? ` · ${esc(m.seguidores)}` : ""}</small>` : ""}${m.nicho ? `<small class="ct-ig">${esc(m.nicho)}</small>` : ""}</td>
-            <td>${m.email ? `<a class="link-mini" href="mailto:${esc(m.email)}">${esc(m.email)}</a>` : ""}</td>
-            <td><label class="ct-pill" style="${estiloStatus(situacaoDe(m))}"><i class="ct-dot"></i><select class="ct-status" data-ct-status="${id}" aria-label="Status">${SITUACOES.map((s) => `<option value="${esc(s.v)}" ${s.v === situacaoDe(m) ? "selected" : ""}>${esc(s.t)}</option>`).join("")}</select></label></td>
-            <td><b class="ct-resp">${esc(m.responsavel || "")}</b></td>
-            <td>${esc(m.origem || "")}</td>
-            <td style="white-space:nowrap">${fmtData(m.ultimo_contato)}${atrasado(m) ? `<small class="ct-atraso">sem retorno</small>` : ""}</td>
+            <td class="ct-c-marca"><div class="ct-pessoa"><span class="ct-av">${esc(iniciais(m.nome))}</span><div class="ct-nomes"><b>${esc(m.nome)}</b>${m.favorito ? ` <span class="ct-fav" title="Favorito">★</span>` : ""}${exemploTag(m)}${m.contato && m.contato.trim().toLowerCase() !== String(m.nome || "").trim().toLowerCase() ? `<small class="ct-ig">Contato: ${esc(m.contato)}</small>` : ""}${ig ? `<small class="ct-ig">@${esc(ig)}${m.seguidores ? ` · ${esc(m.seguidores)}` : ""}</small>` : ""}${m.nicho ? `<small class="ct-ig">${esc(m.nicho)}</small>` : ""}</div></div></td>
+            <td class="ct-c-email">${m.email ? `<a class="link-mini" title="${esc(m.email)}" href="mailto:${esc(m.email)}">${esc(m.email)}</a>` : ""}</td>
+            <td class="ct-c-status"><label class="ct-pill" style="${estiloStatus(situacaoDe(m))}"><i class="ct-dot"></i><select class="ct-status" data-ct-status="${id}" aria-label="Status">${SITUACOES.map((s) => `<option value="${esc(s.v)}" ${s.v === situacaoDe(m) ? "selected" : ""}>${esc(s.t)}</option>`).join("")}</select></label></td>
+            <td class="ct-c-origem">${esc(m.origem || "")}</td>
+            <td class="ct-c-data">${fmtData(m.ultimo_contato)}${atrasado(m) ? `<small class="ct-atraso">sem retorno</small>` : ""}</td>
             <td class="ct-mais"><button type="button" class="icone-btn" data-ct-menu="${id}" aria-label="Mais opções">⋯</button></td>
           </tr>`;
         }).join("")}</tbody></table></div>
-      <p style="font-size:11.5px;color:var(--suave);margin:8px 2px 0">${plural(lista.length, "contato", "contatos")}${estadoMarcas.busca ? " em todas as abas" : ""}. Toque na linha para abrir o perfil.</p>`;
+      <p style="font-size:11.5px;color:var(--suave);margin:8px 2px 0">${plural(filtradas.length, "contato", "contatos")}${estadoMarcas.busca ? " em todas as abas" : ""}. Toque na linha para abrir o perfil.</p>
+      ${paginas > 1 ? `<nav class="ct-pag" aria-label="Páginas"><button type="button" class="btn" data-ct-pag="-1" ${estadoMarcas.pag ? "" : "disabled"}>‹ Anterior</button><span>${iniPag + 1} a ${iniPag + lista.length} de ${filtradas.length}</span><button type="button" class="btn" data-ct-pag="1" ${estadoMarcas.pag < paginas - 1 ? "" : "disabled"}>Próxima ›</button></nav>` : ""}`;
+    $$("[data-ct-pag]", caixa).forEach((b) => b.addEventListener("click", () => { estadoMarcas.pag += Number(b.dataset.ctPag); desenharListaMarcas(); caixa.scrollIntoView({ block: "start" }); }));
     const todos = $("#ct-todos", caixa);
     if (todos) todos.addEventListener("change", () => { lista.forEach((m) => todos.checked ? estadoMarcas.sel.add(String(m.id)) : estadoMarcas.sel.delete(String(m.id))); desenharListaMarcas(); });
     $$("[data-ct-sel]", caixa).forEach((c) => c.addEventListener("change", () => { c.checked ? estadoMarcas.sel.add(c.dataset.ctSel) : estadoMarcas.sel.delete(c.dataset.ctSel); desenharListaMarcas(); }));
