@@ -16,10 +16,10 @@
   // O aplicativo só roda dentro do painel (cada página é uma aba). Aberto sozinho, volta para o painel.
   if (window.top === window.self) location.replace("../#dashboard");
 </script>
-<script src="../../js/banco.js?v=202612172320"></script>
-<script src="../../js/dialogos.js?v=202612172320"></script>
-<script src="../../js/metricool-ig.js?v=202612172320"></script>
-<script src="../../js/corretor.js?v=202612172320"></script>
+<script src="../../js/banco.js?v=202612172335"></script>
+<script src="../../js/dialogos.js?v=202612172335"></script>
+<script src="../../js/metricool-ig.js?v=202612172335"></script>
+<script src="../../js/corretor.js?v=202612172335"></script>
 <script>
   // Usa o mesmo banco e o mesmo login do painel (projeto Admin UGC)
   window.APP_CONFIG = { SUPABASE_URL: window.BANCO_URL, SUPABASE_ANON_KEY: window.BANCO_CHAVE };
@@ -2247,7 +2247,7 @@
 .apv-pal input{position:absolute;inset:0;opacity:0;width:100%;height:100%;cursor:pointer}
 .apv-pal i{display:block;width:26px;height:26px;border-radius:8px;border:1px solid rgba(107,74,53,.18)}
 </style>
-<link rel="stylesheet" href="../../css/jovial.css?v=202612172320">
+<link rel="stylesheet" href="../../css/jovial.css?v=202612172335">
 </head>
 <body>
 <div id="root"></div>
@@ -4036,12 +4036,16 @@ function Dashboard({ocultar, alternarOcultar, abrirAba, mudar, state, updateStat
     (state.roteiros||[]).filter(r=>prontoParaPostar(r) && r.dataPublicacao===iso && !planner.some(p=>p.roteiroId===r.id)).forEach(r=>lista.push({id:"rp-"+r.id, hora:"", texto:`Postar: ${r.titulo}`, sub:[r.cliente, r.plataforma].filter(Boolean).join(" · "), pagina:"roteiros"}));
     // posts prontos com a data já passada: sobem para hoje como atrasados
     if(iso===hoje) (state.roteiros||[]).filter(r=>prontoParaPostar(r) && r.dataPublicacao && r.dataPublicacao<iso).forEach(r=>lista.push({id:"ra-"+r.id, hora:"", atrasado:true, texto:`Postar: ${r.titulo}`, sub:`Atrasado desde ${dataBR(r.dataPublicacao).slice(0,5)}${r.cliente ? " · "+r.cliente : ""}`, pagina:"roteiros"}));
-    ativos.filter(j=>j.prazoEntrega===iso).forEach(j=>lista.push({id:"e-"+j.id, hora:"", texto:`Entregar ${j.marca}`, sub:descricaoJob(j), pagina:"jobs", job:j}));
+    // 17/12/2026 (pedido da Mari): job depois da aprovação (aguardando postagem, pedido de NF, pagamento) não tem mais prazo de entrega;
+    // só a data do post continua valendo no "Aguardando postagem"
+    const posAprov = (j) => statusSemAtraso(j.status);
+    ativos.filter(j=>j.prazoEntrega===iso && !posAprov(j)).forEach(j=>lista.push({id:"e-"+j.id, hora:"", texto:`Entregar ${j.marca}`, sub:descricaoJob(j), pagina:"jobs", job:j}));
     // datas de cada conteúdo do job (roteiro, conteúdo e postagem da Publi)
     ativos.forEach(j=>{
       const e = j.entregaveis || {};
       ["videos","fotos","stories"].forEach(t=>(e[t]||[]).forEach(it=>{
         const ref = {job:j, item:it, tipoItem:t}; // nov/2026: o Dashboard conclui a tarefa no conteúdo do job
+        if(posAprov(j)){ if(j.status===ST_AG_POST && j.categoria==="Publi" && it.prazoPostagem===iso) lista.push({id:"o-"+it.id, hora:"", texto:`Publicar: ${it.label}`, sub:j.marca+" · Publi", pagina:"jobs", ...ref}); return; }
         if(it.prazoRoteiro===iso) lista.push({id:"r-"+it.id, hora:"", texto:`${it.semAprovRoteiro ? "Roteiro pronto" : "Entregar roteiro"}: ${it.label}`, sub:j.marca, pagina:"jobs", ...ref});
         if(!it.semAprovacao && it.prazoConteudo===iso) lista.push({id:"c-"+it.id, hora:"", texto:`Enviar para aprovação: ${it.label}`, sub:j.marca, pagina:"jobs", ...ref});
         if(it.dataEntrega===iso) lista.push({id:"d-"+it.id, hora:"", texto:`Entregar conteúdo final: ${it.label}`, sub:j.marca+" · "+(j.categoria||"UGC"), pagina:"jobs", ...ref});
@@ -7321,7 +7325,8 @@ function OrgCard({j, onEdit, onDelete, onMarkPaid, onDuplicate, onDragStart}){
   const entregaFinal = entregasDoJob(j).slice(-1)[0] || "";
   const publicacao = j.categoria==="Publi" ? postagemDoJob(j) : "";
   const prazo = publicacao || entregaFinal || j.prazoEntrega || "";
-  const atrasado = prazo && diasAte(prazo)<0 && !ehFinalizado(j.status);
+  const semAtraso = ehFinalizado(j.status) || (statusSemAtraso(j.status) && j.status!==ST_AG_POST);
+  const atrasado = prazo && diasAte(prazo)<0 && !semAtraso;
   const unidade = nv && !nf && !ns ? (total>1?"vídeos":"vídeo") : (total>1?"entregas":"entrega");
   return (
     <div className="org-card" draggable onDragStart={(ev)=>onDragStart(ev, j.id)} onClick={()=>onEdit(j)}>
@@ -7354,8 +7359,8 @@ function OrgCard({j, onEdit, onDelete, onMarkPaid, onDuplicate, onDragStart}){
         <span className={"org-valor"+(permuta?" permuta":"")}><Icon name={permuta?"redeem":"payments"} size={14}/>{permuta ? "Permuta" : fmtMoneyCur(j.valor, j.moeda)}</span>
         {!permuta && <span className={"org-selo"+(pago?" pago":"")}><Icon name={pago?"check_circle":"schedule"} size={12}/>{pago?"Pago":"A receber"}</span>}
       </div>
-      {entregaFinal ? <div className={"org-data"+(diasAte(entregaFinal)<0 && !ehFinalizado(j.status)?" atraso":"")}><Icon name="event" size={13}/>Entrega final {dataBR(entregaFinal)}</div> : null}
-      {publicacao ? <div className={"org-data"+(diasAte(publicacao)<0 && !ehFinalizado(j.status)?" atraso":"")}><Icon name="event" size={13}/>Publicação {dataBR(publicacao)}</div> : null}
+      {entregaFinal ? <div className={"org-data"+(diasAte(entregaFinal)<0 && !semAtraso && !ehPosAprovacao(j.status)?" atraso":"")}><Icon name="event" size={13}/>Entrega final {dataBR(entregaFinal)}</div> : null}
+      {publicacao ? <div className={"org-data"+(diasAte(publicacao)<0 && !semAtraso?" atraso":"")}><Icon name="event" size={13}/>Publicação {dataBR(publicacao)}</div> : null}
       {!entregaFinal && !publicacao && prazo ? <div className={"org-data"+(atrasado?" atraso":"")}><Icon name="event" size={13}/>Prazo {dataBR(prazo)}</div> : null}
     </div>
   );
