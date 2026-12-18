@@ -66,9 +66,9 @@ html:not(.no-app),html:not(.no-app) body{background:#fbf5e6}
 
 /* abas do aplicativo (Jobs, Financeiro...): o título do topo é o título da página */
 #titulo-aba em{font-style:inherit}
-html.app-gestao #titulo-aba:not([data-nome="financeiro"],[data-nome="tiktokshop"]){font-family:var(--tit);font-weight:400;font-size:28px;letter-spacing:-.025em;color:var(--tinta)}
-html.app-gestao #titulo-aba:not([data-nome="financeiro"],[data-nome="tiktokshop"]) em{font-style:italic;font-weight:800;background:linear-gradient(transparent 56%,var(--grifo) 56%,var(--grifo) 94%,transparent 94%);padding:0 .12em}
-@media (max-width:900px){html.app-gestao #titulo-aba:not([data-nome="financeiro"],[data-nome="tiktokshop"]){font-size:22px}}
+.topo #titulo-aba{font-family:var(--tit);font-weight:400;font-size:28px;letter-spacing:-.025em;color:var(--tinta)}
+#titulo-aba em{font-style:italic;font-weight:800;background:linear-gradient(transparent 56%,var(--grifo) 56%,var(--grifo) 94%,transparent 94%);padding:0 .12em}
+@media (max-width:900px){.topo #titulo-aba{font-size:22px}}
 
 /* Letras maiores (17/12/2026, pedido da Mari: "as letras ficaram pequenas, aumente igual estava antes") */
 @media (min-width:901px){
@@ -82,3 +82,14 @@ html.app-gestao #titulo-aba:not([data-nome="financeiro"],[data-nome="tiktokshop"
 .mdc .mdc-aba.ativa,.mdc .mdc-cal-sem,.mdc .mdc-data-bloco{background:var(--creme2)}
 .mdc .mdc-adesivo:not(.k2,.k3,.k4){background:var(--creme1);color:var(--escuro)}
 .mdc .mdc-btn.amarelo,.mdc-janela .mdc-btn.amarelo,.mdc-gaveta .mdc-btn.amarelo{background:var(--creme2);border-color:#dccfbf}
+
+/* CABEÇALHO ÚNICO (18/12/2026, pedido da Mari: "uma bagunça, cheio de informação"): o título fica só no topo do painel */
+.topo #titulo-aba{flex:0 1 auto}
+.topo .olho-valores{margin-left:auto}
+.btn-info{flex:0 0 auto;width:24px;height:24px;border-radius:50%;border:1px solid rgba(107,74,53,.35);background:transparent;color:#7a6355;font:italic 600 13px/1 var(--tit);cursor:pointer;padding:0}
+.btn-info:hover,.btn-info[aria-expanded="true"]{background:var(--creme2)}
+.btn-info[hidden],.conteudo:has(#aba-md:not([hidden])) .btn-info{display:none}
+.cr-pagina:has(#cr-grade) .cr-cabeca h2,.cr-pagina:has(#cr-grade) .cr-cabeca p,.rs-cabeca .rs-titulo,#aba-planejar .pc2-titulo{display:none}
+.so-uma .page-head:not(.jb-head)>div:first-child:has(>.page-title):not(:has(button,select,input)){display:none}
+.so-uma .page-head:not(.jb-head):has(>div:first-child>.page-title){justify-content:flex-end}
+.so-uma .page-head:not(.jb-head):not(:has(button,select,input,a)){display:none}
