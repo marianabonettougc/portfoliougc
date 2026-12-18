@@ -16,10 +16,10 @@
   // O aplicativo só roda dentro do painel (cada página é uma aba). Aberto sozinho, volta para o painel.
   if (window.top === window.self) location.replace("../#dashboard");
 </script>
-<script src="../../js/banco.js?v=202612172335"></script>
-<script src="../../js/dialogos.js?v=202612172335"></script>
-<script src="../../js/metricool-ig.js?v=202612172335"></script>
-<script src="../../js/corretor.js?v=202612172335"></script>
+<script src="../../js/banco.js?v=202612172350"></script>
+<script src="../../js/dialogos.js?v=202612172350"></script>
+<script src="../../js/metricool-ig.js?v=202612172350"></script>
+<script src="../../js/corretor.js?v=202612172350"></script>
 <script>
   // Usa o mesmo banco e o mesmo login do painel (projeto Admin UGC)
   window.APP_CONFIG = { SUPABASE_URL: window.BANCO_URL, SUPABASE_ANON_KEY: window.BANCO_CHAVE };
@@ -698,7 +698,7 @@
   @media (max-width:700px){ .db-bombou-lista{ grid-template-columns:minmax(0,1fr); } .db-bombou-card{ grid-template-columns:80px minmax(0,1fr); } }
   a.db-insp-txt{ color:inherit; text-decoration:none; }
   .db-logo{ width:38px; height:38px; border-radius:50%; background:#fff; border:1px solid var(--db-linha); display:inline-flex; align-items:center; justify-content:center; overflow:hidden; flex-shrink:0; box-shadow:0 1px 4px rgba(61,43,32,.08); }
-  .db-logo img{ width:100%; height:100%; object-fit:cover; }
+  .db-logo img{ width:100%; height:100%; object-fit:contain; padding:4px; box-sizing:border-box; } /* 17/12/2026: logo comprida (ex.: Pantene, L'Oréal) aparece inteira, sem cortar */
   .db-logo-vazio{ background:var(--db-bege); color:var(--db-cafe); font-family:var(--db-serif); font-size:18px; }
   .db-salvar{ border:0; background:none; cursor:pointer; padding:2px; color:var(--db-texto) !important; display:inline-flex; flex-shrink:0; }
   .db-salvar.ok .db-ic{ fill:var(--db-escuro); }
@@ -2247,7 +2247,7 @@
 .apv-pal input{position:absolute;inset:0;opacity:0;width:100%;height:100%;cursor:pointer}
 .apv-pal i{display:block;width:26px;height:26px;border-radius:8px;border:1px solid rgba(107,74,53,.18)}
 </style>
-<link rel="stylesheet" href="../../css/jovial.css?v=202612172335">
+<link rel="stylesheet" href="../../css/jovial.css?v=202612172350">
 </head>
 <body>
 <div id="root"></div>
