@@ -288,7 +288,7 @@ async function gerarSemana(adm: any, inf: any, seg: string) {
     influencer_id: inf.id, plataforma: "shopee", data: p.data, horario: HORA_TIPO[p.tipo], formato: FORMATO_TIPO[p.tipo], tipo: p.tipo, titulo: p.titulo, descricao: p.descricao, aprovacao: "rascunho",
     evento_id: p.fase ? (evs || []).find((e: any) => Math.abs(diasEntre(e.inicio, p.data)) <= 1)?.id || null : null,
   }));
-  const { error } = await adm.from("md_acoes").upsert(linhas, { onConflict: "influencer_id,data,tipo", ignoreDuplicates: true });
+  const { error } = await adm.from("md_acoes").insert(linhas);
   if (error) throw new Error(error.message);
   return linhas.length;
 }
