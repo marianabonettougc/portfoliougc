@@ -319,7 +319,7 @@
   // mesmo cabeçalho e as mesmas abas de Conteúdos em cima dele. As outras abas voltam para #planejar na parte certa.
   // nov/2026 (pedido da Mari: "pode juntar"): Meus roteiros entrou no Quadro de produção. Esta página (#quadro) virou só o
   // editor de roteiros, aberto pelo cartão; as abas são as mesmas de Conteúdos, com o Quadro aceso e um Voltar.
-  const PARTES_CONTEUDOS = [["geral", "Esta semana"], ["quadro", "Quadro de produção"], ["cal", "Calendário"], ["ideias", "Ideias"]];
+  const PARTES_CONTEUDOS = [["geral", "Fazer agora"], ["quadro", "Produção"], ["cal", "Calendário"], ["ideias", "Ideias"]];
   function pintarCabConteudos(nome) {
     const cab = $("#cab-conteudos");
     if (!cab) return;
