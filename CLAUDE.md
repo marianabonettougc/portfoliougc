@@ -679,3 +679,6 @@ Pedido da Mari: três áreas no menu Conteúdo (Conteúdos, Meus roteiros, Refer
 - Aba Marcas > Sazonal (#sazonal, desenharSazonal em js/admin.js, classes .sz-*): datas do ano com janela para abordar, ideia, números e marcas que combinam pelas palavras (nicho ou nome). Dados em configuracoes "marcas_sazonal" {focos, campanhas [{id, nome, data, de, ate, ideia, palavras, sugestoes}]}; sem nada salvo usa SAZ_PADRAO. Marcas da Prospecção (app_state.data.prospeccoes) aparecem com "Trazer" (copia para a tabela marcas como lead, sem apagar da Prospecção).
 - Focos (padrão Casa bonita e Volta às aulas) entram primeiro em "Abordar hoje", antes das favoritas, até o fim da janela. Nome repetido não entra duas vezes na fila.
 - Abordar hoje: bloco marrom #5a3e2e com cartões claros e ícones dos canais; amarelo só na etiqueta da data.
+
+## MD Marketplaces, ajustes de visual (18/12/2026, pedido da Mari)
+- No painel (semTitulo) abas e "Nova divulgação" ficam na mesma linha, sem descrição nem Minimizar/Expandir. Visão geral: Para hoje + Campanhas à esquerda, Ranking + Próximos 7 dias à direita. Sem dado mostra "–" (nunca 0%). Filtro de loja em pílulas (data-fplat), vale também na Visão geral. Ajustes no fim do css/md.css.

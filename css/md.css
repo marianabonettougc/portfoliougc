@@ -158,7 +158,7 @@
 .mdc-falta b.pq{font-size:14px}
 
 /* pipeline */
-.mdc-pipe{display:grid;grid-template-columns:repeat(4,minmax(240px,1fr));gap:12px;overflow-x:auto;padding-bottom:8px;align-items:start}
+.mdc-pipe{display:grid;grid-template-columns:repeat(4,minmax(180px,1fr));gap:12px;overflow-x:auto;padding-bottom:8px;align-items:start}
 .mdc-coluna{background:var(--mdc-bege);border-radius:18px;padding:10px;min-height:240px;border:1.5px solid transparent;transition:border-color .15s,background .15s}
 .mdc-coluna.alvo{border-color:var(--mdc-verde);background:var(--mdc-verde2)}
 .mdc-coluna header{display:flex;align-items:center;gap:8px;padding:4px 6px 0}
@@ -369,3 +369,28 @@ body.mdc-app{margin:0;background:var(--mdc-fundo);-webkit-font-smoothing:antiali
 .mdc-entrar .mdc-bloco{width:min(420px,100%);text-align:center;display:flex;flex-direction:column;gap:12px}
 .mdc-passos{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:6px;font-size:13px}
 @media (max-width:640px){.mdc-app-corpo{padding:16px 14px 90px}.mdc-app-topo{padding-left:14px;padding-right:14px}}
+
+/* ---------- Ajustes de visual (18/12/2026) ---------- */
+.mdc b,.mdc-pos,.mdc h3 em,.mdc h2 em{font-variant-numeric:lining-nums}
+/* classes soltas do painel (.geral, .ok) vazavam para cá e quebravam a data e as etiquetas */
+.mdc .mdc-data-bloco{display:block;margin:0}
+.mdc .mdc-data-bloco small{display:block;margin-top:2px}
+.mdc .mdc-plat,.mdc .mdc-tag{margin:0;min-height:0;gap:0;border:0;align-self:center}
+.mdc .mdc-plat{padding:1px 9px}.mdc .mdc-tag{padding:1px 8px;border-radius:999px;font-size:11px}
+.mdc-falta b{margin-bottom:4px}
+.mdc-h3-data{font:400 12px "Poppins",sans-serif;color:var(--mdc-suave);margin-left:6px;white-space:nowrap}
+.mdc-vazio-p .mdc-btn{margin-top:10px}
+.mdc-kpi:not(.alerta) .mdc-adesivo.k3{background:var(--mdc-verde2);color:var(--mdc-verde)}
+.mdc-saude.neutra{background:var(--mdc-bege);color:var(--mdc-suave)}
+.mdc-plats{padding-left:10px;border-left:1px solid var(--mdc-linha2)}
+/* no painel o título já está no topo: abas e "Nova divulgação" na mesma linha */
+.mdc.sem-tit{display:flex;flex-wrap:wrap;align-items:center;gap:14px 12px}
+.mdc.sem-tit>.mdc-abas{order:1;margin:0;min-width:0}
+.mdc.sem-tit>.mdc-cab{order:2;margin:0 0 0 auto}
+.mdc.sem-tit>.mdc-cab>div:first-child{display:none}
+.mdc.sem-tit>.mdc-corpo{order:3;flex:0 0 100%;min-width:0}
+#aba-md>.mb-ferramentas-secoes,.conteudo:has(#aba-md:not([hidden])) #desc-aba{display:none}
+@media (min-width:641px) and (max-width:1250px){.mdc-infs{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (min-width:1251px){.mdc-infs{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media (max-width:640px){.mdc.sem-tit>.mdc-cab{width:100%;margin:0}.mdc-plats{padding-left:0;border-left:0}}
+.mdc-kpi small{padding-right:34px}

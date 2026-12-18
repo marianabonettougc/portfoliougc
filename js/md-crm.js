@@ -110,7 +110,7 @@
       const atrasadas = st.acoes.filter((a) => estagio(a) === "atrasada").length;
       const ola = st.eu.papel === "influencer" ? st.eu.nome.split(" ")[0] : st.eu.papel === "dona" ? "Mari" : "MD";
       raiz.innerHTML = `
-        <div class="mdc">
+        <div class="mdc${opc.semTitulo ? " sem-tit" : ""}">
           <header class="mdc-cab">
             <div>
               <small class="mdc-sobre">MD · Marketplaces · ${esc(diaLongo(st.hoje))}</small>
@@ -134,58 +134,67 @@
     function barraFiltros(comBusca = true) {
       return `<div class="mdc-filtros">
         ${equipe() ? `<div class="mdc-pilulas"><button class="mdc-pil${!st.fInf ? " on" : ""}" data-finf="">Todas</button>${st.influencers.map((i) => `<button class="mdc-pil${st.fInf === i.id ? " on" : ""}" data-finf="${i.id}">${avatar(i)}${esc(i.nome.split(" ")[0])}</button>`).join("")}</div>` : ""}
-        <select class="mdc-sel" data-fplat><option value="">Shopee e Mercado Livre</option><option value="shopee">Só Shopee</option><option value="mercadolivre">Só Mercado Livre</option></select>
+        <div class="mdc-pilulas mdc-plats" role="group" aria-label="Plataforma">${[["", "Todas as lojas"], ["shopee", "Shopee"], ["mercadolivre", "Mercado Livre"]].map(([k, t]) => `<button class="mdc-pil${st.fPlat === k ? " on" : ""}" data-fplat="${k}" aria-pressed="${st.fPlat === k}">${t}</button>`).join("")}</div>
         ${comBusca ? `<label class="mdc-busca">${IC.busca}<input type="search" placeholder="Buscar" value="${esc(st.busca)}" data-busca></label>` : ""}
       </div>`;
     }
     function ligarFiltros(el, redesenhar) {
       el.querySelectorAll("[data-finf]").forEach((b) => b.onclick = () => { st.fInf = b.dataset.finf; gravar("mdc-finf", st.fInf); redesenhar(); });
-      const sp = el.querySelector("[data-fplat]"); if (sp) { sp.value = st.fPlat; sp.onchange = () => { st.fPlat = sp.value; redesenhar(); }; }
+      el.querySelectorAll("[data-fplat]").forEach((b) => b.onclick = () => { st.fPlat = b.dataset.fplat; redesenhar(); });
       const bu = el.querySelector("[data-busca]"); if (bu) bu.oninput = () => { st.busca = bu.value; clearTimeout(bu._t); bu._t = setTimeout(() => { redesenhar(); const n = raiz.querySelector("[data-busca]"); if (n) { n.focus(); n.setSelectionRange(n.value.length, n.value.length); } }, 250); };
     }
 
     // ---------- Visão geral ----------
     function pGeral(el) {
+      const daPlat = (a) => !st.fPlat || a.plataforma === st.fPlat || a.plataforma === "ambas";
       const mesIni = st.hoje.slice(0, 8) + "01", mesFim = somaDias(somaDias(mesIni, 32).slice(0, 8) + "01", -1);
-      const doMes = st.acoes.filter((a) => a.data >= mesIni && a.data <= mesFim && (!st.fInf || a.influencer_id === st.fInf));
+      const doMes = st.acoes.filter((a) => a.data >= mesIni && a.data <= mesFim && daPlat(a) && (!st.fInf || a.influencer_id === st.fInf));
       const feitas = doMes.filter((a) => a.feito).length;
-      const atrasadas = st.acoes.filter((a) => estagio(a) === "atrasada" && (!st.fInf || a.influencer_id === st.fInf));
-      const hoje = st.acoes.filter((a) => a.data === st.hoje && (!st.fInf || a.influencer_id === st.fInf));
-      const prox = st.eventos.filter((e) => (e.fim || e.inicio) >= st.hoje);
+      const atrasadas = st.acoes.filter((a) => estagio(a) === "atrasada" && daPlat(a) && (!st.fInf || a.influencer_id === st.fInf));
+      const hoje = st.acoes.filter((a) => a.data === st.hoje && daPlat(a) && (!st.fInf || a.influencer_id === st.fInf));
+      const prox = st.eventos.filter((e) => (e.fim || e.inicio) >= st.hoje && (!st.fPlat || e.plataforma === st.fPlat || e.plataforma === "geral" || e.plataforma === "ambas"));
+      const semana = st.acoes.filter((a) => !a.feito && a.data > st.hoje && a.data <= somaDias(st.hoje, 7) && daPlat(a) && (!st.fInf || a.influencer_id === st.fInf)).sort((x, y) => x.data.localeCompare(y.data));
       const taxa = doMes.length ? Math.round((feitas / doMes.length) * 100) : 0;
       el.innerHTML = `
         ${equipe() ? barraFiltros(false) : ""}
         <div class="mdc-kpis">
           <div class="mdc-kpi"><span class="mdc-adesivo">${IC.cal}</span><small>Planejadas no mês</small><b>${doMes.length}</b><em>${MESES[dt(st.hoje).getMonth()]}</em></div>
-          <div class="mdc-kpi"><span class="mdc-adesivo k2">${IC.check}</span><small>Taxa de entrega</small><b>${taxa}%</b><div class="mdc-barra"><i style="width:${taxa}%"></i></div><em>${feitas} de ${doMes.length} com check</em></div>
-          <div class="mdc-kpi${atrasadas.length ? " alerta" : ""}"><span class="mdc-adesivo k3">!</span><small>Atrasadas</small><b>${atrasadas.length}</b><em>sem check depois da data</em></div>
+          <div class="mdc-kpi"><span class="mdc-adesivo k2">${IC.check}</span><small>Taxa de entrega</small><b>${doMes.length ? taxa + "%" : "–"}</b><div class="mdc-barra"><i style="width:${taxa}%"></i></div><em>${doMes.length ? `${feitas} de ${doMes.length} com check` : "nada planejado ainda"}</em></div>
+          <div class="mdc-kpi${atrasadas.length ? " alerta" : ""}"><span class="mdc-adesivo k3">${atrasadas.length ? "!" : IC.check}</span><small>Atrasadas</small><b>${atrasadas.length}</b><em>${atrasadas.length ? "sem check depois da data" : "tudo em ordem"}</em></div>
           <div class="mdc-kpi"><span class="mdc-adesivo k4">${IC.ia}</span><small>Próxima campanha</small><b>${prox[0] ? (diasAte(prox[0].inicio) > 0 ? diasAte(prox[0].inicio) + "<span>dias</span>" : "agora") : "-"}</b><em>${prox[0] ? esc(prox[0].nome) : "nenhuma"}</em></div>
         </div>
         <div class="mdc-duas">
+          <div class="mdc-col">
           <section class="mdc-bloco">
-            <div class="mdc-bloco-cab"><h3>Para <em>hoje</em></h3><button class="mdc-link" data-ir="pipeline">Ver pipeline</button></div>
+            <div class="mdc-bloco-cab"><h3>Para <em>hoje</em> <small class="mdc-h3-data">${esc(diaLongo(st.hoje))}</small></h3><button class="mdc-link" data-ir="pipeline">Ver pipeline</button></div>
             <div class="mdc-linhas" data-hoje></div>
             ${atrasadas.length ? `<div class="mdc-bloco-cab" style="margin-top:18px"><h3>Ficaram <em>sem check</em></h3></div><div class="mdc-linhas" data-atr></div>` : ""}
           </section>
+            <section class="mdc-bloco"><div class="mdc-bloco-cab"><h3>Campanhas <em>chegando</em></h3><button class="mdc-link" data-ir="campanhas">Todas</button></div><div class="mdc-prox" data-prox></div></section>
+          </div>
           <div class="mdc-col">
             ${equipe() ? `<section class="mdc-bloco"><div class="mdc-bloco-cab"><h3>Ranking do <em>mês</em></h3><button class="mdc-link" data-ir="influencers">Fichas</button></div><div class="mdc-ranking" data-rank></div></section>` : ""}
-            <section class="mdc-bloco"><div class="mdc-bloco-cab"><h3>Campanhas <em>chegando</em></h3><button class="mdc-link" data-ir="campanhas">Todas</button></div><div class="mdc-prox" data-prox></div></section>
+            <section class="mdc-bloco"><div class="mdc-bloco-cab"><h3>Próximos <em>7 dias</em></h3><button class="mdc-link" data-ir="calendario">Calendário</button></div><div class="mdc-linhas" data-semana></div></section>
           </div>
         </div>`;
       ligarFiltros(el, () => pGeral(el));
       el.querySelectorAll("[data-ir]").forEach((b) => b.onclick = () => irPara(b.dataset.ir));
       const h = el.querySelector("[data-hoje]");
-      h.innerHTML = hoje.length ? "" : `<p class="mdc-vazio-p">Nada no cronograma de hoje.</p>`;
+      h.innerHTML = hoje.length ? "" : `<div class="mdc-vazio-p">Nada no cronograma de hoje.${equipe() ? `<br><button class="mdc-btn" data-planejar>${IC.mais}Planejar divulgação</button>` : ""}</div>`;
+      h.querySelector("[data-planejar]")?.addEventListener("click", () => janelaAcao({ data: st.hoje, influencer_id: st.fInf }));
+      const sm = el.querySelector("[data-semana]");
+      sm.innerHTML = semana.length ? "" : `<p class="mdc-vazio-p">Nada planejado para os próximos 7 dias.</p>`;
+      semana.slice(0, 6).forEach((a) => { const l = linhaAcao(a); l.querySelector(".mdc-linha-txt > span").prepend(dataCurta(a.data) + " · "); sm.appendChild(l); });
       hoje.forEach((a) => h.appendChild(linhaAcao(a)));
       const at = el.querySelector("[data-atr]"); if (at) atrasadas.slice(-8).reverse().forEach((a) => at.appendChild(linhaAcao(a)));
       const rk = el.querySelector("[data-rank]");
       if (rk) {
         const lin = st.influencers.map((i) => {
-          const l = st.acoes.filter((a) => a.influencer_id === i.id && a.data >= mesIni && a.data <= mesFim);
+          const l = st.acoes.filter((a) => a.influencer_id === i.id && daPlat(a) && a.data >= mesIni && a.data <= mesFim);
           const f = l.filter((a) => a.feito).length; const atr = l.filter((a) => estagio(a) === "atrasada").length;
           return { i, f, t: l.length, atr, pct: l.length ? Math.round((f / l.length) * 100) : 0 };
         }).sort((a, b) => b.pct - a.pct || b.f - a.f);
-        rk.innerHTML = lin.map((x, k) => `<button class="mdc-rank" data-inf="${x.i.id}"><span class="mdc-pos">${k + 1}</span>${avatar(x.i)}<span class="mdc-rank-nome">${esc(x.i.nome)}${x.atr ? `<small class="mdc-vermelho">${x.atr} atrasada${x.atr > 1 ? "s" : ""}</small>` : `<small>${x.f} de ${x.t} feitas</small>`}</span><span class="mdc-rank-barra"><i style="width:${x.pct}%;background:${esc(x.i.cor)}"></i></span><b>${x.pct}%</b></button>`).join("") || `<p class="mdc-vazio-p">Sem influencers ativas.</p>`;
+        rk.innerHTML = lin.map((x, k) => `<button class="mdc-rank" data-inf="${x.i.id}"><span class="mdc-pos">${x.f ? k + 1 : "–"}</span>${avatar(x.i)}<span class="mdc-rank-nome">${esc(x.i.nome)}${x.atr ? `<small class="mdc-vermelho">${x.atr} atrasada${x.atr > 1 ? "s" : ""}</small>` : `<small>${x.t ? `${x.f} de ${x.t} feitas` : "sem divulgações no mês"}</small>`}</span><span class="mdc-rank-barra"><i style="width:${x.pct}%;background:${esc(x.i.cor)}"></i></span><b>${x.t ? x.pct + "%" : "–"}</b></button>`).join("") || `<p class="mdc-vazio-p">Sem influencers ativas.</p>`;
         rk.querySelectorAll("[data-inf]").forEach((b) => b.onclick = () => { st.fichaInf = b.dataset.inf; irPara("influencers"); });
       }
       el.querySelector("[data-prox]").innerHTML = prox.slice(0, 5).map((e) => cartaoMiniEvento(e)).join("") || `<p class="mdc-vazio-p">Nenhuma data cadastrada.</p>`;
@@ -319,8 +328,8 @@
         const s = statsDe(i);
         return `<button class="mdc-inf-card" data-inf="${i.id}" style="--cor:${esc(i.cor)}">
           <div class="mdc-inf-topo">${avatar(i, true)}<div><b>${esc(i.nome)}</b><small>${esc(i.instagram || "Influencer")}</small></div>
-            <span class="mdc-saude ${s.atr.length ? "ruim" : s.pct >= 80 || !s.passadas.length ? "boa" : "media"}">${s.atr.length ? s.atr.length + " atrasada" + (s.atr.length > 1 ? "s" : "") : "em dia"}</span></div>
-          <div class="mdc-inf-nums"><span><b>${s.pct}%</b>entrega</span><span><b>${s.feitas.length}</b>feitas</span><span><b>${s.prox.length}</b>planejadas</span></div>
+            <span class="mdc-saude ${!s.l.length ? "neutra" : s.atr.length ? "ruim" : s.pct >= 80 || !s.passadas.length ? "boa" : "media"}">${s.atr.length ? s.atr.length + " atrasada" + (s.atr.length > 1 ? "s" : "") : s.l.length ? "em dia" : "sem planos"}</span></div>
+          <div class="mdc-inf-nums"><span><b>${s.passadas.length ? s.pct + "%" : "–"}</b>entrega</span><span><b>${s.feitas.length}</b>feitas</span><span><b>${s.prox.length}</b>planejadas</span></div>
           <div class="mdc-barra"><i style="width:${s.pct}%;background:${esc(i.cor)}"></i></div>
           <div class="mdc-inf-pe"><span>Próxima: <b>${s.prox[0] ? dataCurta(s.prox[0].data) + " · " + esc(s.prox[0].titulo) : "nada planejado"}</b></span>
           <span>Último check: <b>${s.ult ? quando(s.ult.feito_em) : "-"}</b></span></div>
