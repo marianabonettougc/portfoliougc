@@ -2306,7 +2306,7 @@
   .badge.badge-padrao{ box-sizing:border-box; flex:0 0 124px; width:124px; height:28px; padding:0 8px; justify-content:center; font-size:12px; font-weight:500; line-height:1; letter-spacing:0; text-transform:none; white-space:nowrap; }
   @media(max-width:700px){ .badge.badge-padrao{ flex-basis:104px; width:104px; } }
 </style>
-<link rel="stylesheet" href="../../css/jovial.css?v=202612181730">
+<link rel="stylesheet" href="../../css/jovial.css?v=202612181930">
 </head>
 <body>
 <div id="root"></div>
@@ -10340,7 +10340,29 @@ function AnalisesCNPJ({state, abrirMes}){
   );
 }
 
+// dez/2026 (pedido da Mari): nota que ela emitiu e só está no Finanças CPF (entrada com "Tem NF? Sim", fora as que vieram
+// do CNPJ) também gasta o limite do MEI, pelo valor cheio, mesmo quando parte foi repassada.
+function useNotasDoCpf(){
+  const [r,setR] = useState({lista:[], erro:false});
+  useEffect(()=>{
+    let vivo = true;
+    const ler = async ()=>{
+      try{
+        const {data, error} = await supabaseClient.from("financeiro_contas").select("dados").eq("id","mari").maybeSingle();
+        if(error) throw error;
+        const lista = (((data||{}).dados||{}).lancamentos||[]).filter(l=>l.tipo==="entrada" && l.origem!=="pj" && (l.temNF || l.nf));
+        if(vivo) setR({lista, erro:false});
+      }catch(e){ if(vivo) setR(a=>({...a, erro:true})); }
+    };
+    ler();
+    const volta = ()=>{ if(!document.hidden) ler(); };
+    document.addEventListener("visibilitychange", volta);
+    return ()=>{ vivo = false; document.removeEventListener("visibilitychange", volta); };
+  },[]);
+  return r;
+}
 function Financeiro({state, updateState, go, pessoal, semTopo}){
+  const notasCpf = useNotasDoCpf();
   const [modal,setModal] = useState(false);
   const [editing,setEditing] = useState(null);
   const now = new Date();
@@ -10758,14 +10780,16 @@ function Financeiro({state, updateState, go, pessoal, semTopo}){
 
       {pageTab==="Notas e MEI" && (()=>{
         const anoAtual = now.getFullYear();
-        const faturamentoAno = state.transacoes.filter(t=>{
+        const notasCpfAno = notasCpf.lista.filter(l=>String(l.data).slice(0,4)===String(anoAtual));
+        const cpfRecebido = fcSoma(notasCpfAno.filter(l=>l.pago)), cpfAReceber = fcSoma(notasCpfAno.filter(l=>!l.pago));
+        const faturamentoAno = cpfRecebido + state.transacoes.filter(t=>{
           const d = new Date(t.data+"T00:00:00");
           return t.tipo==="receita" && t.status==="Confirmado" && d.getFullYear()===anoAtual;
         }).reduce((a,b)=>a+Number(b.valor||0),0);
         const tetoMEI = 81000;
         const pct = Math.min(100, (faturamentoAno/tetoMEI)*100);
         // já recebido + o que ainda está previsto para entrar até dezembro
-        const projecaoAnual = faturamentoAno + fcSoma(state.transacoes.filter(t=>t.tipo==="receita" && t.status!=="Confirmado" && String(t.data).slice(0,4)===String(anoAtual)));
+        const projecaoAnual = faturamentoAno + cpfAReceber + fcSoma(state.transacoes.filter(t=>t.tipo==="receita" && t.status!=="Confirmado" && String(t.data).slice(0,4)===String(anoAtual)));
         const das = fcProximoDas(state);
         const totalDocs = (state.documentosFiscais||[]).length + (state.jobs||[]).reduce((a,j)=>a+[(j.nf||{}).caminho,(j.trafegoPago||{}).contratoCaminho,(j.pagamento||{}).comprovanteCaminho].filter(Boolean).length,0);
 
@@ -10802,6 +10826,8 @@ function Financeiro({state, updateState, go, pessoal, semTopo}){
                   <span>Falta: {fmtMoney(Math.max(0,tetoMEI-faturamentoAno))}</span>
                 </div>
                 <div style={{fontSize:13, color:"var(--graphite-soft)"}}>Previsão até dezembro (recebido + a receber): <strong style={{color:"var(--graphite)"}}>{fmtMoney(projecaoAnual)}</strong></div>
+                {cpfRecebido>0 && <div style={{fontSize:13, color:"var(--graphite-soft)", marginTop:6}}>Inclui {fmtMoney(cpfRecebido)} de notas lançadas no Finanças CPF, pelo valor cheio (com o que foi repassado).</div>}
+                {notasCpf.erro && <div style={{fontSize:13, color:"var(--wine)", marginTop:6}}>Não consegui ler as notas do Finanças CPF agora, então elas podem estar fora desta conta.</div>}
                 {pct>=90 && (
                   <div style={{display:"flex", gap:8, alignItems:"flex-start", background:"var(--sand)", borderRadius:10, padding:"10px 12px", fontSize:13, marginTop:12}}>
                     <Icon name="warning" size={16} style={{color:"var(--wine)"}}/>
