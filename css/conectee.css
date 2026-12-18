@@ -119,4 +119,6 @@
 .cnt .lista .av{width:40px;height:40px;font-size:15px}
 .cnt .lista .inf button{flex:none;min-height:38px;padding:6px 12px;white-space:nowrap}
 @media(max-width:900px){.cnt #cnt-v-influencers .tools{flex-wrap:wrap}.cnt #cnt-v-influencers .tools input{flex:1 0 100%}.cnt #cnt-v-influencers .tools select{flex:1;max-width:none}
-.cnt .lista .inf{grid-template-columns:minmax(0,1fr) auto;gap:8px}.cnt .lista .inf>.links,.cnt .lista .inf>small,.cnt .lista [data-cp]{display:none}}
+.cnt .lista .inf{grid-template-columns:minmax(0,1fr);gap:8px}.cnt .lista .inf>.row:last-child button{flex:1}.cnt .lista .inf>.links,.cnt .lista .inf>small,.cnt .lista [data-cp]{display:none}}
+.cnt .inf>.row:last-child button{flex:1 1 auto}.cnt .lista .inf>.row:last-child{flex-wrap:nowrap}
+@media(min-width:901px){.cnt .lista .inf>.row:last-child button{flex:none}}
