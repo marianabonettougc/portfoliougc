@@ -488,9 +488,12 @@
     const mes = hoje.slice(0, 7);
     const publicados = C.filter((c) => c.status === "Publicado" && String(c.data || "").slice(0, 7) === mes).length;
     const atrasados = C.filter((c) => c.data && c.data < hoje && !["Publicado", "Pronto"].includes(c.status));
-    const COLS = [["Ideia", "Sem roteiro"], ["Roteirizado", "Roteirizado"], ["Para gravar", "Para gravar"], ["Em edição", "Em edição"], ["Pronto", "Pronto"]];
-    const prox = C.filter((c) => c.data >= hoje && c.data <= menos(hoje, -13) && c.status !== "Publicado");
-    const cartao = (c) => `<button type="button" class="rs-pp" data-conteudo="${c.id}"><b>${esc(c.tema || "sem tema")}</b><small>${esc([c.formato, c.funil].filter(Boolean).join(" · "))}</small><span>${c.data ? (c.data < hoje ? `<em class="atraso">${diaBR(c.data)}</em>` : diaBR(c.data)) : "sem data"}</span></button>`;
+    // Agenda por dia (18/12/2026): o tema é o que aparece primeiro; dia sem post não ocupa lugar.
+    const ETAPA = { Ideia: "Sem roteiro" };
+    const SEMANA = ["domingo", "segunda", "terça", "quarta", "quinta", "sexta", "sábado"];
+    const prox = C.filter((c) => c.data >= hoje && c.data <= menos(dom, -7) && c.status !== "Publicado").sort((a, b) => (a.data + (a.horario || "")).localeCompare(b.data + (b.horario || "")));
+    const item = (c) => `<button type="button" class="rs-ag-item" data-conteudo="${c.id}"><b>${esc(c.tema || "Sem tema ainda")}</b><span class="rs-ag-pe"><i class="rs-ag-etapa e-${c.status.replace(/\s/g, "")}">${esc(ETAPA[c.status] || c.status)}</i>${esc([c.formato, c.funil].filter(Boolean).join(" · "))}</span></button>`;
+    const bloco = (titulo, l) => `<div class="rs-ag-sem"><h4>${titulo}<small>${l.length} post${l.length === 1 ? "" : "s"}</small></h4>${l.length ? [...new Set(l.map((c) => c.data))].map((dia) => `<div class="rs-ag-dia${dia === hoje ? " hoje" : ""}"><div class="rs-ag-data"><b>${Number(dia.slice(8, 10))}</b><small>${dia === hoje ? "hoje" : SEMANA[new Date(dia + "T12:00:00").getDay()]}</small></div><div class="rs-ag-itens">${l.filter((c) => c.data === dia).map(item).join("")}</div></div>`).join("") : `<p class="rs-vazio">Nenhum post marcado.</p>`}</div>`;
     return `
     <div class="rs-faixa-info">${ICO.cal}<span>Lido de <b>Conteúdos</b> do painel. Para mudar, use o Quadro de produção ou o Calendário editorial.</span></div>
     <div class="rs-kpis">
@@ -500,9 +503,9 @@
       ${kpi(3, "Publicados no mês", num(publicados), "", `${prontos.length} pronto${prontos.length === 1 ? "" : "s"} para postar`, ICO.ok)}
     </div>
     ${atrasados.length ? `<p class="faixa faixa-erro">${atrasados.length} conteúdo${atrasados.length === 1 ? "" : "s"} com data de publicação que já passou e ainda não ${atrasados.length === 1 ? "foi publicado" : "foram publicados"}. Nada foi mudado: confira no Quadro de produção.</p>` : ""}
-    <div class="rs-cartao"><div class="rs-cab"><h3>Próximas 2 semanas</h3>
+    <div class="rs-cartao"><div class="rs-cab"><h3>O que vem <em>por aí</em></h3>
       <div class="rs-botoes"><button type="button" class="btn" data-pc="quadro">Quadro de produção ${ICO.seta}</button><button type="button" class="btn" data-pc="cal">Calendário editorial ${ICO.seta}</button></div></div>
-      <div class="rs-pipeline">${COLS.map(([s, t]) => { const l = prox.filter((c) => c.status === s); return `<div class="rs-col"><p><i class="s-${s.replace(/\s/g, "")}"></i>${t}<small>${l.length}</small></p>${l.length ? l.map(cartao).join("") : `<span class="rs-col-vazia">Nada aqui</span>`}</div>`; }).join("")}</div>
+      <div class="rs-agenda">${bloco("Esta semana", prox.filter((c) => c.data <= dom))}${bloco("Semana que vem", prox.filter((c) => c.data > dom))}</div>
     </div>`;
   }
 
