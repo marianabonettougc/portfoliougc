@@ -2799,12 +2799,17 @@ function resetEntregaveisConcluido(entregaveis){
   const reset = (arr,tipo)=>arr.map(i=>({...i, concluido:false, roteiroStatus:STATUS_OPTIONS_BY_TIPO[tipo][0]}));
   return { videos: reset(entregaveis.videos||[],"videos"), fotos: reset(entregaveis.fotos||[],"fotos"), stories: reset(entregaveis.stories||[],"stories") };
 }
+/* Follow-up só existe em job fechado em contato com a marca (Direto ou Prospecção).
+   Ação de plataforma, inclusive Seu Influencer, não tem (pedido da Mari, 18/12/2026). */
+function jobTemFollowup(job){
+  if(!job || (job.plataformasFechamento||[]).length) return false;
+  if(job.origemFechamento !== "direto" && job.origemFechamento !== "painel") return false;
+  const origem = String(job.origemContato || "").trim().toUpperCase();
+  return !PLATAFORMAS_UGC.includes(origem);
+}
 function syncFollowups(followups, job){
   followups = followups || [];
-  const origem = String(job.origemContato || "").trim().toUpperCase();
-  const podeFollowup = origem === "SEU INFLUENCER";
-  // Plataformas e outras origens não recebem follow-up automático.
-  if(!podeFollowup) return followups.filter(f=>f.jobId!==job.id);
+  if(!jobTemFollowup(job)) return followups; // os antigos ficam guardados, só não aparecem nem contam
   // Só agenda depois que o conteúdo final foi entregue (ou quando há uma data real de entrega registrada).
   const entregue = job.status === "Conteúdo Entregue" || !!job.dataEntregaReal;
   if(!entregue) return followups;
@@ -4032,7 +4037,7 @@ function Dashboard({ocultar, alternarOcultar, abrirAba, mudar, state, updateStat
   const jobs = (state.jobs || []).map(comPrazoDosItens);
   const planner = state.planner || [];
   const jobsFollowup = state.jobs || [];
-  const followups = (state.followups || []).filter(f=>{ const j=jobsFollowup.find(x=>x.id===f.jobId); return !j || String(j.origemContato||"").trim().toUpperCase()==="SEU INFLUENCER"; });
+  const followups = (state.followups || []).filter(f=>{ const j=jobsFollowup.find(x=>x.id===f.jobId); return !j || jobTemFollowup(j); });
   const tarefas = state.tarefasDia || [];
   const ativos = jobs.filter(j=>!JOB_FINISHED.includes(j.status) && !jobCaiu(j.status));
   const andamento = ativos.filter(j=>!["Aguardando Aprovação","Conteúdo Entregue"].includes(j.status));
@@ -7944,7 +7949,7 @@ Se tiver algum feedback ou quiser fechar mais alguma coisa, me chama 💛`;
   }
 
   const jobsFollowup = state.jobs || [];
-  const followupsValidos = (state.followups || []).filter(f=>{ const j=jobsFollowup.find(x=>x.id===f.jobId); return !j || String(j.origemContato||"").trim().toUpperCase()==="SEU INFLUENCER"; });
+  const followupsValidos = (state.followups || []).filter(f=>{ const j=jobsFollowup.find(x=>x.id===f.jobId); return !j || jobTemFollowup(j); });
   const pendentes = followupsValidos.filter(f=>f.status==="Pendente").sort((a,b)=>new Date(a.dataFollowup||a.dataEntrega)-new Date(b.dataFollowup||b.dataEntrega));
   const feitos = followupsValidos.filter(f=>f.status==="Feito").sort((a,b)=>new Date(b.concluidoEm||b.criadoEm)-new Date(a.concluidoEm||a.criadoEm));
   const shown = tab==="Pendentes" ? pendentes : feitos;
@@ -7967,7 +7972,7 @@ Se tiver algum feedback ou quiser fechar mais alguma coisa, me chama 💛`;
         <div className="empty">
           <Icon name="call"/>
           <div className="empty-title">{tab==="Pendentes" ? "Nenhum follow-up pendente" : "Nenhum follow-up concluído ainda"}</div>
-          <div className="empty-sub">{tab==="Pendentes" ? "São criados automaticamente 2 dias após a entrega final, somente para ações fechadas pelo Seu Influencer." : "Follow-ups marcados como feitos aparecem aqui."}</div>
+          <div className="empty-sub">{tab==="Pendentes" ? "São criados automaticamente 2 dias após a entrega final, nos jobs fechados direto com a marca ou pela prospecção. Ação de plataforma não entra." : "Follow-ups marcados como feitos aparecem aqui."}</div>
         </div>
       ) : shown.map(f=>{
         const dataAgendada = f.dataFollowup || f.dataEntrega;
