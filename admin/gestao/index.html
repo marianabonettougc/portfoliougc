@@ -2800,7 +2800,7 @@ function resetEntregaveisConcluido(entregaveis){
   return { videos: reset(entregaveis.videos||[],"videos"), fotos: reset(entregaveis.fotos||[],"fotos"), stories: reset(entregaveis.stories||[],"stories") };
 }
 /* Follow-up só existe em job fechado em contato com a marca (Direto ou Prospecção).
-   Ação de plataforma, inclusive Seu Influencer, não tem (pedido da Mari, 18/12/2026). */
+   Ação de plataforma (inclusive Seu Influencer) e de agência não tem (pedido da Mari, 18/12/2026). */
 function jobTemFollowup(job){
   if(!job || (job.plataformasFechamento||[]).length) return false;
   if(job.origemFechamento !== "direto" && job.origemFechamento !== "painel") return false;
@@ -6818,6 +6818,8 @@ function normalizarStatusJobs(state){
     if(/^aguardando postagem$/i.test(j.status||"") && j.status!==ST_AG_POST) n = {...n, status:ST_AG_POST};
     // "Finalizado" antigo: pago (ou permuta) vai para o Histórico, sem pagamento fica nos Ativos aguardando
     if(j.status==="Finalizado") n = {...n, status: finalDoJob(j)};
+    // job que veio por agência (ex.: Lara) não é contato direto com a marca (pedido da Mari, 18/12/2026)
+    if(n.origemFechamento==="direto" && /\blara\b|ag[eê]ncia/i.test(n.origemContato||"")) n = {...n, origemFechamento:"agencia"};
     // BrandLovers virou Creators Ads (pedido da Mari, dez/2026)
     if((n.plataformasFechamento||[]).some(x=>/^brand\s*lovers?$/i.test(x)) || /^brand\s*lovers?$/i.test(n.origemPlataformaPrincipal||"")){
       const tr = x => /^brand\s*lovers?$/i.test(x||"") ? "CREATORS ADS" : x;
@@ -7031,7 +7033,7 @@ function JobModal({onClose, onSave, onAutosave, initial, state, updateState}){
       <div className="job-origem">
         <div className="job-origem-lin">
           <span className="job-origem-tit">Onde fechou</span>
-          {[["plataforma","Plataforma"],["painel","Prospecção"],["direto","Direto com a marca"]].map(([v,l])=>(
+          {[["plataforma","Plataforma"],["painel","Prospecção"],["agencia","Agência"],["direto","Direto com a marca"]].map(([v,l])=>(
             <button type="button" key={v} className={"job-pilula"+(f.origemFechamento===v?" on":"")}
               onClick={()=>setF(p=>{ const nv = p.origemFechamento===v ? "" : v; return {...p, origemFechamento:nv, prospeccaoId: nv==="painel"?(p.prospeccaoId||""):"", plataformasFechamento: nv==="plataforma"?(p.plataformasFechamento||[]):[]}; })}>{l}</button>
           ))}
@@ -7080,6 +7082,7 @@ function JobModal({onClose, onSave, onAutosave, initial, state, updateState}){
                 </select>
               </Field>
         </div>}
+        {f.origemFechamento==="agencia" && <input className="job-origem-txt" value={f.origemContato||""} onChange={e=>set("origemContato",e.target.value)} placeholder="Qual agência? Ex.: Lara"/>}
         {f.origemFechamento==="direto" && <input className="job-origem-txt" value={f.origemContato||""} onChange={e=>set("origemContato",e.target.value)} placeholder="Como chegou? Ex.: indicação, e-mail, Instagram..."/>}
       </div>
         </section>
@@ -7972,7 +7975,7 @@ Se tiver algum feedback ou quiser fechar mais alguma coisa, me chama 💛`;
         <div className="empty">
           <Icon name="call"/>
           <div className="empty-title">{tab==="Pendentes" ? "Nenhum follow-up pendente" : "Nenhum follow-up concluído ainda"}</div>
-          <div className="empty-sub">{tab==="Pendentes" ? "São criados automaticamente 2 dias após a entrega final, nos jobs fechados direto com a marca ou pela prospecção. Ação de plataforma não entra." : "Follow-ups marcados como feitos aparecem aqui."}</div>
+          <div className="empty-sub">{tab==="Pendentes" ? "São criados automaticamente 2 dias após a entrega final, nos jobs fechados direto com a marca ou pela prospecção. Ação de plataforma ou de agência não entra." : "Follow-ups marcados como feitos aparecem aqui."}</div>
         </div>
       ) : shown.map(f=>{
         const dataAgendada = f.dataFollowup || f.dataEntrega;
