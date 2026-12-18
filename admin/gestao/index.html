@@ -17,6 +17,7 @@
   if (window.top === window.self) location.replace("../#dashboard");
 </script>
 <script src="../../js/banco.js?v=202612180145"></script>
+<script src="../../js/logo-marca.js?v=202612180300"></script>
 <script src="../../js/dialogos.js?v=202612180145"></script>
 <script src="../../js/metricool-ig.js?v=202612180145"></script>
 <script src="../../js/corretor.js?v=202612180145"></script>
@@ -3104,25 +3105,10 @@ const marcaBase = (m) => { let t = String(m||"").replace(/\(c[óo]pia\)/gi,"").t
 const produtoPortal = (job) => { const p = String((job&&job.produto)||"").trim(); if(p) return p;
   const m = String((job&&job.marca)||"").replace(/\(c[óo]pia\)/gi,"").trim(); return m && marcaBase(m) !== m ? m : ""; };
 // logo de uma marca: a do cadastro (job com o mesmo nome ou outro job da mesma marca)
-function infoLogo(marca, logos){
-  const k = chaveMarca(marca), b = chaveMarca(marcaBase(marca));
-  const lista = [logos[k], logos[b], ...Object.entries(logos).filter(([c])=>c!==k && c!==b && chaveMarca(marcaBase(c))===b).map(([,v])=>v)].filter(Boolean);
-  return lista.find(i=>i.manual) || lista.find(i=>i.logo && !/google\.com\/s2/.test(i.logo)) || lista.find(i=>i.dominio) || lista[0] || null;
-}
+// logo: a conta toda mora em js/logo-marca.js (a mesma no painel e no aplicativo)
+const infoLogo = (marca, logos) => window.MarcaLogo.info(marca, logos);
 // endereços para tentar, do melhor para o pior (o primeiro nítido fica)
-function candidatosLogo(info){
-  if(!info) return [];
-  if(info.manual && info.logo) return [info.logo];
-  const c = [];
-  if(info.logo && !/google\.com\/s2/.test(info.logo)) c.push(info.logo);
-  const d = info.dominio;
-  if(d){
-    c.push(`https://www.google.com/s2/favicons?domain=${d}&sz=256`);
-    if(/\.com\.br$/.test(d)) c.push(`https://www.google.com/s2/favicons?domain=${d.replace(/\.br$/,"")}&sz=256`);
-    c.push(`https://unavatar.io/${d}?fallback=false`);
-  }
-  return [...new Set(c)];
-}
+const candidatosLogo = (info) => window.MarcaLogo.candidatos(info);
 // reduz a imagem escolhida para 160px e devolve em data URL (fica salva junto com o painel)
 function logoParaDataUrl(src){
   return new Promise((ok,erro)=>{ const im = new Image(); im.crossOrigin = "anonymous";
@@ -4194,12 +4180,9 @@ function Dashboard({ocultar, alternarOcultar, abrirAba, mudar, state, updateStat
     })();
     return ()=>{ parar = true; };
   }, [jobs.map(j=>j.marca+"|"+j.status).join("|")]);
-  function trocarLogo(marca, novo){
-    const k = chaveMarca(marca), b = chaveMarca(marcaBase(marca));
-    mudar(s=>{ const l = {...(s.logosMarcas||{})};
-      if(novo){ l[k] = {...novo, dominio:(l[k]||{}).dominio||null, tentadoEm:Date.now(), v:3}; if(b!==k) l[b] = l[k]; }
-      else { delete l[k]; if(b!==k) delete l[b]; }
-      return {...s, logosMarcas:l}; });
+  async function trocarLogo(marca, novo){
+    if(novo && novo.logo && !novo.paleta){ try{ novo = {...novo, paleta: await paletaDaLogo(novo.logo)}; }catch(e){} }
+    mudar(s=>({...s, logosMarcas: window.MarcaLogo.trocar(s.logosMarcas, marca, novo)}));
   }
 
   // ----- inspirações: vídeos de referência transcritos (aba Roteiros do painel) -----
@@ -7733,12 +7716,9 @@ function Jobs({state, updateState}){
   const hojeJ = new Date();
   const dataTopo = hojeJ.toLocaleDateString("pt-BR",{weekday:"long", day:"numeric", month:"long"});
   const logos = state.logosMarcas || {};
-  function trocarLogo(marca, novo){
-    const k = chaveMarca(marca), b = chaveMarca(marcaBase(marca));
-    updateState(s=>{ const l = {...(s.logosMarcas||{})};
-      if(novo){ l[k] = {...novo, dominio:(l[k]||{}).dominio||null, tentadoEm:Date.now(), v:3}; if(b!==k) l[b] = l[k]; }
-      else { delete l[k]; if(b!==k) delete l[b]; }
-      return {...s, logosMarcas:l}; });
+  async function trocarLogo(marca, novo){
+    if(novo && novo.logo && !novo.paleta){ try{ novo = {...novo, paleta: await paletaDaLogo(novo.logo)}; }catch(e){} }
+    updateState(s=>({...s, logosMarcas: window.MarcaLogo.trocar(s.logosMarcas, marca, novo)}));
   }
 
   function onDragStart(e, id){ e.dataTransfer.setData("text/plain", id); }
@@ -9317,7 +9297,7 @@ function PaginaAprovacoes({state, updateState, so}){
           <button type="button" className={aba==="acessos"?"on":""} onClick={()=>trocarAba("acessos")}>Acessos das marcas</button>
         </div>
       </div>}
-      {aba==="acessos" && <AcessosMarcas jobs={state.jobs||[]} onJob={persistJob} logos={state.logosMarcas||{}} onLogo={(marca, novo)=>updateState(st=>{ const k = chaveMarca(marca), b = chaveMarca(marcaBase(marca)), l = {...(st.logosMarcas||{})}; const v = {...(l[k]||l[b]||{}), ...novo, tentadoEm:Date.now(), v:3}; l[k] = v; if(b!==k) l[b] = v; return {...st, logosMarcas:l}; })}/>}
+      {aba==="acessos" && <AcessosMarcas jobs={state.jobs||[]} onJob={persistJob} logos={state.logosMarcas||{}} onLogo={(marca, novo)=>updateState(st=>({...st, logosMarcas: window.MarcaLogo.trocar(st.logosMarcas, marca, novo.logo===null ? null : novo)}))}/>}
       {aba==="fila" && <UsoDosVideos/>}
       {aba==="fila" && <ComprasPortal jobs={state.jobs||[]}/>}
       {aba==="fila" && <CentralAprovacoes jobs={state.jobs||[]} onAbrir={(j)=>setEditing(j)} onSalvar={persistJob}/>}

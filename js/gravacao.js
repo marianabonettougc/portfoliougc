@@ -56,12 +56,14 @@
 
   async function carregar() {
     const b = window.banco, ler = async (q) => { const { data, error } = await q; if (error) throw error; return data || []; };
-    const [links, envs, evs, cfg] = await Promise.all([
+    const [links, envs, evs, cfg, app] = await Promise.all([
       ler(b.from("aprovacao_links").select("job_id, marca, produto, extra")),
       ler(b.from("aprovacao_envios").select("id, job_id, versao, titulo, situacao, conteudo, enviado_em").eq("tipo", "roteiro").order("enviado_em", { ascending: true })),
       ler(b.from("aprovacao_eventos").select("envio_id, parte, gancho, criado_em").eq("tipo", "aprovado")),
       ler(b.from("configuracoes").select("chave, valor").like("chave", "gravacao_%")),
+      ler(b.from("app_state").select("logos:data->logosMarcas").limit(1)),
     ]);
+    st.logos = (app[0] && app[0].logos) || {};
     const porJob = {}, ultimo = {};
     envs.forEach((e) => {
       ultimo[e.job_id] = e;
@@ -75,7 +77,7 @@
       });
       const c = cfg.find((x) => x.chave === "gravacao_" + e.id); let g = {};
       try { g = JSON.parse((c && c.valor) || "{}") || {}; } catch (_) { g = {}; }
-      const it = { id: e.id, marca: l.marca || "Sem marca", titulo: tem(e.titulo) || l.produto || "Roteiro", versao: e.versao, texto: e.conteudo, logo: (l.extra || {}).logo || "", blocos,
+      const it = { id: e.id, marca: l.marca || "Sem marca", titulo: tem(e.titulo) || l.produto || "Roteiro", versao: e.versao, texto: e.conteudo, blocos,
         marcas: g.marcas || {}, feito: !!g.feito, nova: ultimo[e.job_id].id !== e.id ? ultimo[e.job_id].versao : 0, em: e.enviado_em };
       // mudança feita aqui que ainda não chegou no banco continua valendo
       const p = st.pend[e.id]; if (p) aplicar(it, p);
@@ -126,9 +128,7 @@
 
   function pintar() { const it = st.itens.find((x) => x.id === st.aberto); if (it) pintarRoteiro(it); else pintarLista(); }
   const inicial = (it) => (esc(it.marca.trim().charAt(0).toUpperCase()));
-  const porLogo = (el, it) => { // ícone menor que 32 px é o globo genérico do Google: fica a inicial da marca
-    if (!el || !it.logo) return; const im = new Image();
-    im.onload = () => { if (im.naturalWidth < 32) return; el.textContent = ""; el.style.backgroundImage = `url(${JSON.stringify(it.logo)})`; }; im.src = it.logo; };
+  const porLogo = (el, it) => window.MarcaLogo.porFundo(el, it.marca, st.logos);
   function pintarLista() {
     const raiz = $("#aba-gravacao"), vis = st.itens.filter((x) => x.feito === st.feitos), n = st.itens.filter((x) => x.feito).length;
     raiz.innerHTML = `<div class="gv"><div class="gv-topo"><h2>${st.feitos ? "Já <em>gravados</em>" : "Hora de <em>gravar</em>"}</h2>

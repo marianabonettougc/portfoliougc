@@ -109,6 +109,23 @@
     const { data } = await banco().from("app_state").select("data, updated_at").limit(1).maybeSingle();
     return data;
   }
+  // troca a logo no cadastro único e nas Áreas do cliente desta marca
+  async function logoEmTudo(marca, novo) {
+    let ok = false;
+    for (let t = 0; t < 3 && !ok; t++) {
+      const a = await lerAppState(); if (!a) throw new Error("Não consegui ler o painel agora.");
+      const d = a.data || {}; d.logosMarcas = window.MarcaLogo.trocar(d.logosMarcas, marca, novo);
+      const { data: m, error } = await banco().from("app_state").update({ data: d, updated_at: new Date().toISOString() }).eq("updated_at", a.updated_at).select("updated_at");
+      if (error) throw new Error("Não consegui trocar a logo: " + error.message);
+      ok = !!(m && m.length); if (ok) st.logos = d.logosMarcas;
+    }
+    if (!ok) throw new Error("O painel estava salvando outra coisa. Tente trocar a logo de novo.");
+    const { data: ls, error } = await banco().from("aprovacao_links").select("job_id, marca, extra"); if (error) throw new Error(error.message);
+    for (const l of (ls || []).filter((x) => window.MarcaLogo.chave(x.marca) === window.MarcaLogo.chave(marca))) {
+      const { error: e2 } = await banco().from("aprovacao_links").update({ extra: { ...(l.extra || {}), logo: novo.logo, logos: [novo.logo], ...(novo.paleta ? { paleta: novo.paleta } : {}) } }).eq("job_id", l.job_id);
+      if (e2) throw new Error("A logo mudou no painel, mas não na Área do cliente: " + e2.message);
+    }
+  }
   async function carregar() {
     const [{ data: rs, error }, app] = await Promise.all([banco().from("roteiros_marca").select("*").order("atualizado_em", { ascending: false }), lerAppState()]);
     if (error) { $("#aba-roteirosmarca").innerHTML = `<div class="rm"><div class="rm-vazio">A tabela dos roteiros ainda não existe no banco (falta autorizar a criação). ${esc(error.message)}</div></div>`; return false; }
@@ -132,8 +149,10 @@
       const l = (links || []).find((x) => x.job_id === e.job_id) || {}, ex = l.extra || {};
       const j = st.jobs.find((x) => x.id === e.job_id);
       st.lista.push({ id: null, importado: true, marca: l.marca || (j && j.marca) || "Sem marca", job_id: e.job_id, envio_id: e.id,
-        logo: ex.logo || "", paleta: ex.paleta || null, campos: { titulo: l.produto || e.titulo || "" }, atualizado_em: e.enviado_em });
+        logo: "", paleta: ex.paleta || null, campos: { titulo: l.produto || e.titulo || "" }, atualizado_em: e.enviado_em });
     });
+    // logo e paleta vêm sempre do cadastro único (js/logo-marca.js)
+    st.lista.forEach((r) => { const i = window.MarcaLogo.info(r.marca, st.logos); if (i && i.logo) { r.logo = window.MarcaLogo.candidatos(i)[0] || ""; if (i.paleta) r.paleta = i.paleta; } });
     st.carregado = true;
     return true;
   }
@@ -182,8 +201,7 @@
       const ab = ss.reduce((a, s) => a + s.abriu, 0), ult = ss.map((s) => s.ultAbriu).filter(Boolean).sort().pop();
       const com = ss.reduce((a, s) => a + s.com, 0), sug = ss.reduce((a, s) => a + s.sug, 0);
       const cor = (m.paleta && m.paleta.principal) || "var(--bege)";
-      const logo = m.logo ? `background-image:url('${m.logo}');background-color:#fff` : `background-color:${cor}`;
-      let h = `<tr class="rm-marca" data-marca="${esc(k)}"><td><span class="rm-dot" style="${logo}"></span><b>${esc(m.marca)}</b></td><td>${rs.length}</td><td>${rs.length === 1 && ss[0].antes ? `<span class="rm-pil ok">v${ss[0].antes} aprovada</span> <span class="rm-pil${ss[0].sit === "enviado" ? "" : " aj"}">v${ss[0].env.versao} ${ss[0].sit === "enviado" ? "em revisão" : "com ajustes"}</span>` : pil}</td>
+      let h = `<tr class="rm-marca" data-marca="${esc(k)}"><td><span class="rm-dot" data-lm="${esc(m.marca)}" style="background-color:${cor}"></span><b>${esc(m.marca)}</b></td><td>${rs.length}</td><td>${rs.length === 1 && ss[0].antes ? `<span class="rm-pil ok">v${ss[0].antes} aprovada</span> <span class="rm-pil${ss[0].sit === "enviado" ? "" : " aj"}">v${ss[0].env.versao} ${ss[0].sit === "enviado" ? "em revisão" : "com ajustes"}</span>` : pil}</td>
         <td>${ab ? `👀 ${ab}x · ${dataHora(ult)}` : `<span style="color:var(--suave)">Ainda não abriu</span>`}</td>
         <td>${com ? `<span class="rm-pend">💬 ${com} comentário${com > 1 ? "s" : ""}</span>` : ""}${sug ? `<span class="rm-pend">✏️ ${sug} sugest${sug > 1 ? "ões" : "ão"}</span>` : ""}${!com && !sug ? "–" : ""}</td>
         <td><div class="rm-acoes"><button class="btn rm-excluir" data-exmarca="${esc(k)}" title="Excluir esta marca da lista">Excluir marca</button></div></td></tr>`;
@@ -201,6 +219,7 @@
       ${linhas ? `<table class="rm-tab"><thead><tr><th>Marca</th><th>Roteiros</th><th>Aprovação</th><th>Marca abriu</th><th>Pendências</th><th></th></tr></thead><tbody>${linhas}</tbody></table>`
         : `<div class="rm-tab rm-vazio">${st.finalizados ? "Nenhum roteiro aprovado ainda." : "Nenhum roteiro em andamento. Clique em + Novo roteiro."}</div>`}
     </div>`;
+    $$("[data-lm]", raiz).forEach((el) => window.MarcaLogo.porFundo(el, el.dataset.lm, st.logos));
     raiz.querySelector("[data-novo]").onclick = () => abrirEditor(novo());
     raiz.querySelector("[data-fin]").onclick = () => { st.finalizados = !st.finalizados; pintarLista(); };
     $$("tr.rm-marca", raiz).forEach((tr) => tr.onclick = () => { st.abertos[tr.dataset.marca] = !st.abertos[tr.dataset.marca]; pintarLista(); });
@@ -554,7 +573,7 @@
     const ocupado = async (b, txt, fn) => { const ant = b.textContent; b.disabled = true; b.textContent = txt; try { await fn(); } catch (e) { toast(e.message, true); } finally { b.disabled = false; b.textContent = ant; } };
     raiz.querySelector("[data-voltar]").onclick = async () => { await carregar(); pintarLista(); };
     raiz.querySelector("[data-job]").onchange = (e) => { const j = st.jobs.find((x) => x.id === e.target.value); lerCampos(raiz); if (j && !st.ed.marca) st.ed.marca = j.marca.split(/\s+[·|]\s+/)[0]; if (j && j.produto && !st.ed.campos.produto) st.ed.campos.produto = j.produto; pintarEditor(); };
-    raiz.querySelector("[data-logo]").onchange = async (e) => { const f = e.target.files[0]; if (!f) return; try { lerCampos(raiz); const x = await lerLogo(f); st.ed.logo = x.logo; st.ed.paleta = x.paleta; pintarEditor(); toast("Paleta tirada da logo. Ajuste as cores se quiser."); } catch (err) { toast(err.message, true); } };
+    raiz.querySelector("[data-logo]").onchange = async (e) => { const f = e.target.files[0]; if (!f) return; try { lerCampos(raiz); const x = await lerLogo(f); st.ed.logo = x.logo; st.ed.paleta = x.paleta; pintarEditor(); if (st.ed.marca) { await logoEmTudo(st.ed.marca, { logo: x.logo, paleta: x.paleta, manual: true }); toast("Logo trocada em todas as telas desta marca."); } else toast("Paleta tirada da logo. Ajuste as cores se quiser."); } catch (err) { toast(err.message, true); } };
     const bl = () => garantirBlocos(st.ed.campos);
     $$("[data-bloco]", raiz).forEach((x) => x.onclick = () => { lerCampos(raiz); st.ed.campos.sel = +x.dataset.bloco; pintarEditor(); });
     raiz.querySelector("[data-maisb]").onclick = () => { lerCampos(raiz); const k = st.ed.campos; k.blocos.push(blocoVazio(k.blocos.length === 1 ? "Stories" : "")); if (k.blocos.length === 2 && !k.blocos[0].nome) k.blocos[0].nome = "Reels"; k.sel = k.blocos.length - 1; pintarEditor(); };
@@ -615,7 +634,7 @@
       const a = await lerAppState(); if (!a) return;
       const d = a.data || {};
       const k = chaveMarca(r.marca);
-      if (r.logo || r.paleta) d.logosMarcas = { ...(d.logosMarcas || {}), [k]: { ...((d.logosMarcas || {})[k] || {}), ...(r.logo ? { logo: r.logo, manual: true } : {}), ...(r.paleta ? { paleta: r.paleta } : {}) } };
+      if (r.logo || r.paleta) d.logosMarcas = window.MarcaLogo.trocar(d.logosMarcas, r.marca, { ...(r.logo ? { logo: r.logo, manual: true } : {}), ...(r.paleta ? { paleta: r.paleta } : {}) });
       const j = (d.jobs || []).find((x) => x.id === r.job_id);
       if (j) {
         const c = r.briefing_campos || {};
