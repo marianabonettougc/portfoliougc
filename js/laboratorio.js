@@ -275,11 +275,11 @@
           <p>${esc(r.status === "erro" ? r.erro || "Deu erro" : r.legenda || "Post sem legenda")}</p></div>
           <div class="lab-acoes"><a class="btn" href="${esc(r.link)}" target="_blank" rel="noopener">Ver post</a><button class="btn" type="button" data-criar>Criar ideia</button></div></div>`;
       return `<article class="lab-card" data-id="${r.id}">
-        <div class="lab-card-topo">${i.tema ? `<span class="lab-tag">${esc(i.tema)}</span>` : ""}${i.formato ? `<small>${esc(i.formato)}</small>` : ""}${st.filtro === "ideias" && i.ordem && i.ordem <= 3 ? `<span class="lab-comece">Comece por aqui</span>` : ""}</div>
+        <div class="lab-card-topo">${i.tema ? `<span class="lab-tag">${esc(i.tema)}</span>` : ""}${st.filtro === "ideias" && i.ordem && i.ordem <= 3 ? `<span class="lab-comece">Comece aqui</span>` : ""}</div>
         <h3>${esc(id.titulo || "Ideia")}</h3>
         ${id.gancho ? `<p class="lab-fala">“${esc(id.gancho)}”</p>` : ""}
-        <a class="lab-base" href="${esc(r.link)}" target="_blank" rel="noopener">Inspirado em ${quem}</a>
-        <div class="lab-acoes">${st.filtro === "ideias" ? `<button class="btn btn-principal" type="button" data-gravar>Vou gravar</button>` : st.filtro === "gravar" ? `<button class="btn btn-principal" type="button" data-feito>Já gravei</button>` : ""}<button class="btn" type="button" data-abrir>Ver ideia</button>${st.filtro === "ideias" ? `<button class="lab-fora" type="button" data-fora>Descartar</button>` : ""}</div>
+        <a class="lab-base" href="${esc(r.link)}" target="_blank" rel="noopener">${i.formato ? esc(i.formato) + " inspirado" : "Inspirado"} em ${quem}</a>
+        <div class="lab-acoes">${st.filtro === "ideias" ? `<button class="btn btn-principal" type="button" data-gravar>Vou gravar</button>` : st.filtro === "gravar" ? `<button class="btn btn-principal" type="button" data-feito>Já gravei</button>` : ""}<button class="btn" type="button" data-abrir>Ver ideia</button></div>
       </article>`;
     }).join("") + `</div>`;
     const mudar = async (r, etapa, msg) => { try { await atualizar(r.id, { etapa }); pintar(); toast(msg); } catch (e) { toast(e.message, true); } };
@@ -289,7 +289,6 @@
       liga("[data-criar]", () => processar(r));
       liga("[data-gravar]", (e) => { e.currentTarget.disabled = true; mandarParaRoteiros(r); });
       liga("[data-feito]", () => mudar(r, "Gravado", "Marcado como gravado."));
-      liga("[data-fora]", () => mudar(r, "Descartada", "Foi para Descartados."));
     });
   }
 
