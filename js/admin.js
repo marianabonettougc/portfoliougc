@@ -287,7 +287,7 @@
   // ---------------------------------------------------------
   // MENU E ABAS
   // ---------------------------------------------------------
-  const TITULOS = { md: "MD · Marketplaces", portfolio: "Portfólio", marcas: "Marcas", sazonal: "Marcas: datas sazonais", calendario: "Planner", campanhas: "UGC's & Publis", aprovacoes: "Aprovações", roteirosmarca: "Aprovações", gravacao: "Aprovações", areacliente: "Aprovações", roteiros: "Editor de roteiros", checklist: "Checklist portfólio", dashboard: "Dashboard",
+  const TITULOS = { md: "MD · Marketplaces", portfolio: "Visitas do site", marcas: "Marcas", sazonal: "Marcas: datas sazonais", calendario: "Planner", campanhas: "UGC's & Publis", aprovacoes: "Aprovações", roteirosmarca: "Aprovações", gravacao: "Aprovações", areacliente: "Aprovações", roteiros: "Editor de roteiros", checklist: "Checklist portfólio", dashboard: "Dashboard",
     prospeccao: "Prospecção", followups: "Follow-ups", candidaturas: "Candidaturas", trafego: "Tráfego Pago", quadro: "Conteúdos", propostas: "Marcas: propostas do e-mail", central: "Referências", transcricao: "Transcrição de vídeos", analise: "Análise de transcrição", criar: "Criar roteiro",
     meusroteiros: "Referências", modelos: "Modelos", biblioteca: "Referências",
     financeiro: "Financeiro CNPJ", financeirocpf: "Financeiro CPF", tiktokshop: "TikTok Shop", config: "Configurações", transcritos: "Referências: transcrever e analisar", laboratorio: "Referências: meus salvos", editorial: "Referências: perfis que eu acompanho", edicao: "Edição de vídeos", planejar: "Conteúdos", ferarquivos: "Edição: organizar gravações", fercapa: "Edição: checar capa", estudio: "Edição: criação de fotos", ferideias: "Conteúdos: organizar ideia ou print", notificacoes: "Configurações: notificações no celular", metricas: "Redes sociais", moodboard: "Mood board da campanha", "creative-intelligence": "Creative Intelligence" };
@@ -299,7 +299,7 @@
   // no menu e as partes viram abas no topo da página (#sub-abas). "junto" = abas que acendem outra parte.
   const AREAS = [
     { menu: "roteirosmarca", partes: [["roteirosmarca", "Roteiros para marcas"], ["gravacao", "Gravação"], ["aprovacoes", "Aprovações"], ["areacliente", "Área do cliente"]] },
-    { menu: "portfolio", partes: [["portfolio", "Portfólio"], ["checklist", "Checklist do portfólio"]] },
+    { menu: "portfolio", partes: [["portfolio", "Visitas do site"], ["checklist", "Checklist do portfólio"]] },
     { menu: "central", partes: [["central", "Biblioteca"], ["transcritos", "Transcrever vídeo"], ["laboratorio", "Salvos do Instagram"], ["editorial", "Perfis que acompanho"]], junto: { analise: "transcritos" } },
     { menu: "config", partes: [["config", "Configurações gerais"], ["notificacoes", "Notificações no celular"]] },
     { menu: "edicao", partes: [["edicao", "Editar vídeo"], ["estudio", "Criação de fotos"], ["ferarquivos", "Organizar gravações"], ["fercapa", "Checar capa"]] },
@@ -369,7 +369,7 @@
     ferideias: "Escreva uma ideia ou cole um print e o painel organiza por categoria e funil, pronta para virar roteiro.",
     financeiro: "Entradas, saídas, notas fiscais e impostos do seu CNPJ (MEI). As campanhas de UGC's & Publis entram aqui sozinhas.",
     tiktokshop: "Amostras recebidas, vídeos do TikTok Shop, prazos de postagem e comissões.",
-    portfolio: "O que aparece no seu site: vídeos, marcas e textos do portfólio.",
+    portfolio: "Quem visitou seu portfólio, quais vídeos assistiu e quanto tempo ficou. Os vídeos do site ficam em Vídeos.",
     checklist: "O que ainda falta para deixar o seu portfólio completo.",
     config: "Ajustes gerais do painel e do aplicativo.",
     notificacoes: "Ative os avisos do painel no seu celular.",
