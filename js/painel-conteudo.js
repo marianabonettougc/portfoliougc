@@ -1104,7 +1104,7 @@
           <button type="button" class="pc5-tema${tema ? " tem" : ""}" data-tema="${seg}" title="Tema ou campanha da semana">${tema ? esc(tema) : "+ tema da semana"}</button></div>
         <div class="pc5-grade">${sem.map((d) => { const s2 = iso(d), ps = st.todos.filter((p) => p.data === s2).sort((a, b) => String(a.horario || "").localeCompare(String(b.horario || "")));
           const gravs = st.todos.filter((p) => p.data_gravacao === s2 && p.status !== "Publicado").map((p) => `<button type="button" class="pc3-pill k-grav" data-id="${p.id}" data-arrasta="grav:${p.id}">Gravar: ${esc(p.tema || "Sem título")}</button>`).join("");
-          const comp = (st.agenda || []).filter((x) => x.data === s2).map((x) => `<button type="button" class="pc3-pill k-comp" ${x.ir ? `data-ir="${x.ir}"` : ""} title="${esc(x.rotulo + ": " + x.texto)}">${esc(x.tipo === "publi" ? x.texto.split(":")[0] + " · " + x.rotulo.replace(/^PUBLI · /, "") : x.texto)}</button>`).join("");
+          const comp = (st.agenda || []).filter((x) => x.data === s2).map((x) => `<button type="button" class="pc3-pill k-comp" ${x.ir ? `data-ir="${x.ir}"` : ""} title="${esc(x.rotulo + ": " + x.texto)}">${esc(x.tipo === "publi" ? x.texto.split(":")[0] + " · " + x.rotulo.replace(/^PUBLI · /, "").split(/\s*[•|]\s*|\s+-\s+/)[0] : x.texto)}</button>`).join("");
           return `<div class="pc3-dia pc5-dia${s2 === iso(hoje) ? " hoje" : ""}" data-dia="${s2}"><div class="pc3-dia-cab"><span><small>${DIAS[(d.getDay() + 6) % 7]}</small><b>${d.getDate()}</b></span><button type="button" class="pc3-add" data-novo="${s2}" aria-label="Novo post em ${br(d)}">${ic.mais}</button></div>${ps.map(cartao5).join("")}${gravs}${comp}</div>`; }).join("")}</div></div>`;
     }).join("");
   }
