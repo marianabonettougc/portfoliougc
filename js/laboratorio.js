@@ -24,7 +24,7 @@
   const banco = () => window.banco;
   const fmtData = (iso) => { if (!iso) return ""; const d = new Date(iso); return isNaN(d) ? "" : d.toLocaleDateString("pt-BR"); };
 
-  const st = { pronto: false, lista: [], filtro: "todos", busca: "", fila: [], rodando: 0, faltaTabela: false };
+  const st = { pronto: false, lista: [], filtro: "ideias", tema: "", busca: "", fila: [], rodando: 0, faltaTabela: false };
 
   let tempoToast = null;
   function toast(texto, erro) {
@@ -78,11 +78,15 @@
     return datas;
   }
 
+  // ideia antiga gravada só como texto vira o formato novo
+  const arrumar = (r) => r && typeof r.ideia === "string" ? { ...r, ideia: { ideia: { titulo: r.ideia } }, status: "pronto" } : r;
+  const tituloDe = (r) => (r.ideia && r.ideia.ideia && r.ideia.ideia.titulo) || "";
+
   // ---------- banco ----------
   async function carregar() {
     const { data, error } = await banco().from("laboratorio").select("*").order("salvo_em", { ascending: false, nullsFirst: false }).order("criado_em", { ascending: false }).limit(3000);
     if (error) { st.faltaTabela = /laboratorio/.test(error.message || "") || error.code === "42P01" || error.code === "PGRST205"; st.lista = []; return; }
-    st.lista = data || [];
+    st.lista = (data || []).map(arrumar);
   }
   async function adicionar(itens, datas) {
     const existentes = new Set(st.lista.map((r) => r.codigo));
@@ -106,7 +110,7 @@
     const { data, error } = await banco().from("laboratorio").update(campos).eq("id", id).select().maybeSingle();
     if (error) throw new Error(error.message);
     const i = st.lista.findIndex((r) => r.id === id);
-    const novo = data || { ...(i >= 0 ? st.lista[i] : { id }), ...campos };
+    const novo = arrumar(data) || { ...(i >= 0 ? st.lista[i] : { id }), ...campos };
     if (i >= 0) st.lista[i] = novo;
     return novo;
   }
@@ -186,28 +190,29 @@
   const statusTxt = (r) => st.fila.includes(r.id) || r.status === "processando" ? ["Processando…", "amarelo"]
     : r.status === "pronto" ? ["Ideia pronta", "verde"] : r.status === "erro" ? ["Erro", "vermelho"] : ["Novo", "cinza"];
 
+  // cada salvo aparece em uma aba só
+  const VISTAS = [["ideias", "Ideias para gravar"], ["gravar", "Vou gravar"], ["semideia", "Salvos sem ideia"], ["gravados", "Gravados"], ["descartados", "Descartados"]];
+  const vistaDe = (r) => r.etapa === "Descartada" ? "descartados" : r.etapa === "Gravado" ? "gravados" : r.etapa === "Vou gravar" ? "gravar" : tituloDe(r) ? "ideias" : "semideia";
+  const daVista = () => st.lista.filter((r) => vistaDe(r) === st.filtro);
   function filtrados() {
     const b = st.busca.trim().toLowerCase();
-    return st.lista.filter((r) => {
-      if (st.filtro === "fila" && r.status !== "pronto") return false;
-      if (st.filtro === "novos" && !(r.status === "novo" || r.status === "erro")) return false;
-      if (["Vou gravar", "Gravado", "Descartada"].includes(st.filtro) && r.etapa !== st.filtro) return false;
-      if (st.filtro === "fila" && ["Gravado", "Descartada"].includes(r.etapa)) return false;
-      if (!b) return true;
+    return daVista().filter((r) => {
       const i = r.ideia || {};
+      if (st.tema && i.tema !== st.tema) return false;
+      if (!b) return true;
       return [r.perfil, r.legenda, r.transcricao, i.tema, i.formato, i.ideia && i.ideia.titulo, i.ideia && i.ideia.gancho].join(" ").toLowerCase().includes(b);
-    });
+    }).sort((x, y) => ((x.ideia && x.ideia.ordem) || 999) - ((y.ideia && y.ideia.ordem) || 999));
   }
 
   function montar(sec) {
     sec.innerHTML = `<div class="cr-pagina cr-pagina-larga lab">
-      <header class="cr-cabeca cr-cabeca-linha"><div><h2>Laboratório <em>criativo</em></h2><p>Os posts que você salva no Instagram viram banco de ideias: o painel lê, transcreve e transforma cada um em ideia de conteúdo.</p></div>
-        <div class="cr-acoes-topo"><button class="btn" type="button" id="lab-proc5">${ic.lampada}Processar próximos 5</button><button class="btn btn-principal" type="button" id="lab-proc20">Processar próximos 20</button></div></header>
-      <div class="lab-entrada">
+      <header class="cr-cabeca cr-cabeca-linha"><div><h2>Ideias dos meus <em>salvos</em></h2><p>Cada card é um vídeo seu, pensado em cima de um post que você salvou.</p></div>
+        <div class="cr-acoes-topo"><button class="btn" type="button" id="lab-mais">${ic.mais}Trazer salvos</button></div></header>
+      <div class="lab-entrada" id="lab-entrada" hidden>
         <div class="lab-col">
           <label class="lab-rotulo" for="lab-links">Colar links de posts salvos</label>
           <textarea id="lab-links" class="entrada" rows="3" placeholder="https://www.instagram.com/reel/...  (um por linha, pode colar vários)"></textarea>
-          <button class="btn btn-principal" type="button" id="lab-add">${ic.mais}Adicionar ao laboratório</button>
+          <button class="btn btn-principal" type="button" id="lab-add">${ic.mais}Adicionar</button>
         </div>
         <div class="lab-col">
           <span class="lab-rotulo">Trazer todos os salvos de uma vez</span>
@@ -216,15 +221,15 @@
 
         </div>
       </div>
-      <div class="lab-numeros" id="lab-numeros"></div>
-      <div class="cr-busca"><input type="search" id="lab-busca" placeholder="Buscar por perfil, tema, legenda ou ideia..." aria-label="Buscar"></div>
       <div class="cr-filtros"><div class="cr-chips" id="lab-filtros"></div></div>
+      <div class="lab-temas" id="lab-temas"></div>
+      <div class="cr-busca"><input type="search" id="lab-busca" placeholder="Buscar por perfil, tema, legenda ou ideia..." aria-label="Buscar"></div>
       <div id="lab-lista"></div>
     </div>`;
     $("#lab-add", sec).addEventListener("click", async () => {
       const itens = linksDoTexto($("#lab-links", sec).value);
       if (!itens.length) { toast("Não achei nenhum link de post do Instagram aí.", true); return; }
-      try { const n = await adicionar(itens); $("#lab-links", sec).value = ""; toast(n ? `${n} post${n > 1 ? "s" : ""} no laboratório.` : "Esses posts já estavam aqui."); pintar(); }
+      try { const n = await adicionar(itens); $("#lab-links", sec).value = ""; toast(n ? `${n} post${n > 1 ? "s" : ""} nos seus salvos.` : "Esses posts já estavam aqui."); pintar(); }
       catch (e) { toast("Não consegui salvar: " + e.message, true); }
     });
     $("#lab-arquivo", sec).addEventListener("change", async (e) => {
@@ -234,23 +239,25 @@
       const doPrograma = salvosDoPrograma(texto);
       const itens = doPrograma || linksDoTexto(texto);
       if (!itens.length) { toast("Não achei links de posts nesse arquivo. Envie o saved_posts.json do Instagram.", true); return; }
-      try { const n = await adicionar(itens, datasDoArquivo(texto)); toast(`${itens.length} salvos no arquivo, ${n} novos no laboratório.`); pintar(); }
+      try { const n = await adicionar(itens, datasDoArquivo(texto)); toast(`${itens.length} salvos no arquivo, ${n} novos nos seus salvos.`); pintar(); }
       catch (err) { toast("Não consegui salvar: " + err.message, true); }
     });
-    $("#lab-proc5", sec).addEventListener("click", () => processarVarios(5));
-    $("#lab-proc20", sec).addEventListener("click", () => processarVarios(20));
+    $("#lab-mais", sec).addEventListener("click", () => { const e = $("#lab-entrada", sec); e.hidden = !e.hidden; });
     $("#lab-busca", sec).addEventListener("input", (e) => { st.busca = e.target.value; pintarLista(); });
   }
 
   function pintar() {
     const sec = document.getElementById("aba-" + ABA);
     if (!sec || !$("#lab-lista", sec)) return;
-    const total = st.lista.length, prontos = st.lista.filter((r) => r.status === "pronto").length;
-    const transcritos = st.lista.filter((r) => r.transcricao).length, gravar = st.lista.filter((r) => r.etapa === "Vou gravar").length;
-    $("#lab-numeros", sec).innerHTML = [["Salvos", total], ["Transcritos", transcritos], ["Com ideia", prontos], ["Vou gravar", gravar]].map(([t, n]) => `<div class="lab-num"><b>${n}</b><span>${t}</span></div>`).join("");
-    const filtros = [["todos", "Todos"], ["fila", "Fila de ideias"], ["novos", "Sem processar"], ["Vou gravar", "Vou gravar"], ["Gravado", "Gravados"], ["Descartada", "Descartados"]];
-    $("#lab-filtros", sec).innerHTML = filtros.map(([k, t]) => `<button type="button" class="cr-chip${st.filtro === k ? " ativo" : ""}" data-f="${esc(k)}">${t}</button>`).join("");
-    $$("[data-f]", sec).forEach((b) => b.addEventListener("click", () => { st.filtro = b.dataset.f; pintar(); }));
+    $("#lab-filtros", sec).innerHTML = VISTAS.map(([k, t]) => [k, t, st.lista.filter((r) => vistaDe(r) === k).length]).filter(([k, , n]) => n || k === st.filtro || k === "ideias")
+      .map(([k, t, n]) => `<button type="button" class="cr-chip${st.filtro === k ? " ativo" : ""}" data-f="${k}">${t} (${n})</button>`).join("");
+    $$("[data-f]", sec).forEach((b) => b.addEventListener("click", () => { st.filtro = b.dataset.f; st.tema = ""; pintar(); }));
+    const temas = [...new Set(daVista().map((r) => r.ideia && r.ideia.tema).filter(Boolean))];
+    if (st.tema && !temas.includes(st.tema)) st.tema = "";
+    $("#lab-temas", sec).innerHTML = st.filtro === "semideia" ? `<span>Escolha um post e toque em "Criar ideia".</span><button type="button" class="btn" id="lab-proc5">${ic.lampada}Criar 5 ideias</button>`
+      : temas.length > 1 ? ["", ...temas].map((t) => `<button type="button" class="lab-tema${st.tema === t ? " ativo" : ""}" data-t="${esc(t)}">${esc(t || "Tudo")}</button>`).join("") : "";
+    $$("[data-t]", sec).forEach((b) => b.addEventListener("click", () => { st.tema = b.dataset.t; pintar(); }));
+    const p5 = $("#lab-proc5", sec); if (p5) p5.addEventListener("click", () => processarVarios(5));
     pintarLista();
   }
 
@@ -260,20 +267,41 @@
     if (st.faltaTabela) { caixa.innerHTML = `<p class="faixa faixa-erro">A tabela do Laboratório ainda não existe no banco.</p>`; return; }
     const lista = filtrados();
     if (!lista.length) { caixa.innerHTML = `<p class="cr-vazio">${ic.lampada}${st.lista.length ? "Nada nesse filtro." : "Cole links ou envie o arquivo dos seus salvos para começar."}</p>`; return; }
-    caixa.innerHTML = `<div class="lab-tabela">` + lista.slice(0, 300).map((r) => {
-      const [stt, cor] = statusTxt(r);
-      const i = r.ideia || {};
-      return `<div class="lab-linha" data-id="${r.id}">
-        <div class="lab-capa">${r.capa ? `<img src="${esc(r.capa)}" alt="" loading="lazy">` : ic.insta}</div>
-        <div class="lab-info"><b>${r.perfil ? "@" + esc(r.perfil) : esc(r.codigo || "post")}</b><small>${esc(r.tipo || "Instagram")}${r.salvo_em ? " · salvo em " + fmtData(r.salvo_em) : ""}</small></div>
-        <div class="lab-ideia">${i.ideia && i.ideia.titulo ? `<b>${esc(i.ideia.titulo)}</b><small>${esc(i.ideia.gancho || i.por_que_funciona || "")}</small>` : `<small>${r.status === "erro" ? esc(r.erro || "Deu erro") : "Ainda sem ideia"}</small>`}</div>
-        <div class="lab-tags">${i.tema ? `<span class="lab-tag">${esc(i.tema)}</span>` : ""}${i.formato ? `<span class="lab-tag">${esc(i.formato)}</span>` : ""}</div>
-        <span class="lab-status ${cor}">${stt}</span>
-        <span class="lab-etapa">${esc(r.etapa)}</span>
-        <button class="btn" type="button" data-abrir>Abrir${ic.seta}</button>
-      </div>`;
-    }).join("") + `</div>` + (lista.length > 300 ? `<p class="cr-sub">Mostrando 300 de ${lista.length}. Use a busca ou os filtros.</p>` : "");
-    $$(".lab-linha", caixa).forEach((l) => $("[data-abrir]", l).addEventListener("click", () => abrir(st.lista.find((r) => String(r.id) === l.dataset.id))));
+    const semIdeia = st.filtro === "semideia";
+    caixa.innerHTML = `<div class="${semIdeia ? "lab-salvos" : "lab-cards"}">` + lista.slice(0, 300).map((r) => {
+      const [stt, cor] = statusTxt(r), i = r.ideia || {}, id = i.ideia || {};
+      const quem = r.perfil ? "@" + esc(r.perfil) : "post salvo";
+      if (semIdeia) return `<div class="lab-salvo" data-id="${r.id}"><div><b>${quem}</b> <small>${esc(r.tipo || "Instagram")}${stt === "Novo" ? "" : ` · <span class="lab-status ${cor}">${stt}</span>`}</small>
+          <p>${esc(r.status === "erro" ? r.erro || "Deu erro" : r.legenda || "Post sem legenda")}</p></div>
+          <div class="lab-acoes"><a class="btn" href="${esc(r.link)}" target="_blank" rel="noopener">Ver post</a><button class="btn" type="button" data-criar>Criar ideia</button></div></div>`;
+      return `<article class="lab-card" data-id="${r.id}">
+        <div class="lab-card-topo">${i.tema ? `<span class="lab-tag">${esc(i.tema)}</span>` : ""}${i.formato ? `<small>${esc(i.formato)}</small>` : ""}${st.filtro === "ideias" && i.ordem && i.ordem <= 3 ? `<span class="lab-comece">Comece por aqui</span>` : ""}</div>
+        <h3>${esc(id.titulo || "Ideia")}</h3>
+        ${id.gancho ? `<p class="lab-fala">“${esc(id.gancho)}”</p>` : ""}
+        <a class="lab-base" href="${esc(r.link)}" target="_blank" rel="noopener">Inspirado em ${quem}</a>
+        <div class="lab-acoes">${st.filtro === "ideias" ? `<button class="btn btn-principal" type="button" data-gravar>Vou gravar</button>` : st.filtro === "gravar" ? `<button class="btn btn-principal" type="button" data-feito>Já gravei</button>` : ""}<button class="btn" type="button" data-abrir>Ver ideia</button>${st.filtro === "ideias" ? `<button class="lab-fora" type="button" data-fora>Descartar</button>` : ""}</div>
+      </article>`;
+    }).join("") + `</div>`;
+    const mudar = async (r, etapa, msg) => { try { await atualizar(r.id, { etapa }); pintar(); toast(msg); } catch (e) { toast(e.message, true); } };
+    $$("[data-id]", caixa).forEach((l) => {
+      const r = st.lista.find((x) => String(x.id) === l.dataset.id), liga = (sel, f) => { const b = $(sel, l); if (b) b.addEventListener("click", f); };
+      liga("[data-abrir]", () => abrir(r));
+      liga("[data-criar]", () => processar(r));
+      liga("[data-gravar]", (e) => { e.currentTarget.disabled = true; mandarParaRoteiros(r); });
+      liga("[data-feito]", () => mudar(r, "Gravado", "Marcado como gravado."));
+      liga("[data-fora]", () => mudar(r, "Descartada", "Foi para Descartados."));
+    });
+  }
+
+  // cria o roteiro em Meus roteiros (aparece no Quadro de produção) e passa o salvo para "Vou gravar"
+  async function mandarParaRoteiros(r) {
+    const i = r.ideia || {}, id = i.ideia || {};
+    if (!window.painelRoteiros || !window.painelRoteiros.salvarNoQuadro) { toast("Abra o editor de roteiros uma vez e tente de novo.", true); pintar(); return false; }
+    const conteudo = [id.gancho && "GANCHO:\n" + id.gancho, id.descricao && "IDEIA:\n" + id.descricao, i.por_que_funciona && "POR QUE FUNCIONA (referência):\n" + i.por_que_funciona, "REFERÊNCIA:\n" + r.link].filter(Boolean).join("\n\n");
+    const ok = await window.painelRoteiros.salvarNoQuadro({ id: "lab" + r.id + "-" + Date.now().toString(36), titulo: id.titulo, plataforma: "Instagram", status: "Em aberto", finalidade: "Conteúdos", etapa: "Ideias", conteudo, gancho: id.gancho || "", formato: i.formato || "", referencia: r.link, dataPublicacao: "" });
+    if (ok) { await atualizar(r.id, { etapa: "Vou gravar" }); toast("Pronto: a ideia está no Quadro de produção."); }
+    pintar();
+    return ok;
   }
 
   // ---------- janela de um post ----------
@@ -287,7 +315,7 @@
       dlg.addEventListener("click", (e) => { if (e.target === dlg) dlg.close(); });
     }
     const i = r.ideia || {}, id = i.ideia || {};
-    dlg.innerHTML = `<div class="janela-cabeca"><div><small class="janela-sobretitulo">Laboratório criativo</small><h2>${r.perfil ? "@" + esc(r.perfil) : "Post salvo"} · ${esc(r.tipo || "Instagram")}</h2></div>
+    dlg.innerHTML = `<div class="janela-cabeca"><div><small class="janela-sobretitulo">Ideia dos meus salvos</small><h2>${r.perfil ? "@" + esc(r.perfil) : "Post salvo"} · ${esc(r.tipo || "Instagram")}</h2></div>
         <button class="icone-btn" type="button" data-fechar aria-label="Fechar"><svg class="traco" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
       <div class="janela-corpo lab-janela">
         ${id.titulo ? `<section class="lab-bloco lab-destaque"><small>Ideia para você</small><h3>${esc(id.titulo)}</h3>${id.gancho ? `<p class="lab-gancho">“${esc(id.gancho)}”</p>` : ""}<p>${esc(id.descricao || "")}</p></section>` : ""}
@@ -302,24 +330,19 @@
         <button class="btn btn-perigo" type="button" data-excluir>Excluir</button>
         <span style="flex:1"></span>
         <button class="btn" type="button" data-processar>${r.status === "pronto" ? "Gerar de novo" : "Processar agora"}</button>
-        ${id.titulo ? `<button class="btn btn-principal" type="button" data-quadro>Mandar para Meus roteiros</button>` : ""}
+        ${id.titulo && !["Vou gravar", "Gravado"].includes(r.etapa) ? `<button class="btn btn-principal" type="button" data-quadro>Vou gravar</button>` : ""}
       </div>`;
     $("[data-fechar]", dlg).addEventListener("click", () => dlg.close());
     $$("[data-etapa]", dlg).forEach((b) => b.addEventListener("click", async () => { try { const n = await atualizar(r.id, { etapa: b.dataset.etapa }); pintar(); abrir(n); } catch (e) { toast(e.message, true); } }));
     $("[data-processar]", dlg).addEventListener("click", async () => { dlg.close(); await processar(r.status === "pronto" ? { ...r, status: "novo" } : r); const n = st.lista.find((x) => x.id === r.id); if (n && n.status === "pronto") abrir(n); else if (n && n.status === "erro") toast(n.erro || "Deu erro.", true); });
     $("[data-excluir]", dlg).addEventListener("click", async () => {
-      if (!(await painelDialogo.confirmar("Excluir esse post do laboratório?", { ok: "Excluir", perigo: true }))) return;
+      if (!(await painelDialogo.confirmar("Excluir esse post dos seus salvos?", { ok: "Excluir", perigo: true }))) return;
       const { error } = await banco().from("laboratorio").delete().eq("id", r.id);
       if (error) { toast(error.message, true); return; }
       st.lista = st.lista.filter((x) => x.id !== r.id); dlg.close(); pintar();
     });
     const q = $("[data-quadro]", dlg);
-    if (q) q.addEventListener("click", async () => {
-      if (!window.painelRoteiros || !window.painelRoteiros.salvarNoQuadro) { toast("Abra o editor de roteiros uma vez e tente de novo.", true); return; }
-      const conteudo = [id.gancho && "GANCHO:\n" + id.gancho, id.descricao && "IDEIA:\n" + id.descricao, i.por_que_funciona && "POR QUE FUNCIONA (referência):\n" + i.por_que_funciona, "REFERÊNCIA:\n" + r.link].filter(Boolean).join("\n\n");
-      const ok = await window.painelRoteiros.salvarNoQuadro({ id: "lab" + r.id + "-" + Date.now().toString(36), titulo: id.titulo, plataforma: "Instagram", status: "Em aberto", finalidade: "Conteúdos", etapa: "Ideias", conteudo, gancho: id.gancho || "", formato: i.formato || "", referencia: r.link, dataPublicacao: "" });
-      if (ok) { await atualizar(r.id, { etapa: "Vou gravar" }); pintar(); dlg.close(); toast("Roteiro criado. Ele aparece no Quadro de produção."); }
-    });
+    if (q) q.addEventListener("click", async () => { if (await mandarParaRoteiros(r)) dlg.close(); });
     if (!dlg.open) dlg.showModal();
   }
 
