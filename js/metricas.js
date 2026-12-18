@@ -28,6 +28,7 @@
   const hojeISO = () => { const d = new Date(); d.setMinutes(d.getMinutes() - d.getTimezoneOffset()); return d.toISOString().slice(0, 10); };
   const menos = (s, k) => { const t = new Date(s + "T12:00:00"); t.setDate(t.getDate() - k); return t.toISOString().slice(0, 10); };
   const soma = (a) => a.reduce((x, y) => x + (y || 0), 0);
+  const somaOuNada = (a) => (a.some((v) => v != null) ? soma(a) : null);
   const mediana = (a) => { const v = a.filter((x) => x != null).sort((x, y) => x - y); return v.length ? v[Math.floor(v.length / 2)] : null; };
   const variacao = (a, b) => (a == null || b == null || !b ? null : Math.round(((a - b) / b) * 1000) / 10);
   const primeira = (t, n = 70) => { const l = String(t || "").split("\n").map((x) => x.trim()).find((x) => x && !/^#/.test(x)) || String(t || "").trim(); return l.length > n ? l.slice(0, n - 1) + "…" : l || "sem legenda"; };
@@ -91,7 +92,7 @@
       tem: L.length > 0, inscritos: comSub.length ? N(comSub[comSub.length - 1].r[0]) : null,
       views: viewsA, viewsVar: variacao(viewsA, viewsB), videos: A.length ? soma(A.map((x) => N(x.r[2]))) : null,
       ganhos: A.length ? soma(A.map((x) => N(x.r[3]))) : null, perdidos: A.length ? soma(A.map((x) => N(x.r[4]))) : null,
-      porDia: Object.fromEntries(A.map((x) => [x.data, N(x.r[1]) || 0])),
+      porDia: Object.fromEntries(A.map((x) => [x.data, N(x.r[1])])),
       lista: ((st.redes && st.redes.youtube && st.redes.youtube.videos) || []).map((v) => ({ rede: "youtube", data: isoData(v[0]), legenda: v[1] || "", link: v[2] || "", img: v[3] || "", views: N(v[4]), curtidas: N(v[5]), coment: N(v[6]), formato: "Vídeo" })),
     };
   }
@@ -107,7 +108,7 @@
     return {
       tem: temNumero, seguidores: comSeg.length ? N(comSeg[comSeg.length - 1].r[0]) : null, novos: s(A, 1),
       views: s(A, 2), viewsVar: variacao(s(A, 2), s(B, 2)), alcance: s(A, 3), interacoes: inter, videos: s(A, 7),
-      porDia: Object.fromEntries(A.map((x) => [x.data, N(x.r[2]) || 0])), lista,
+      porDia: Object.fromEntries(A.map((x) => [x.data, N(x.r[2])])), lista,
     };
   }
   // dez/2026: a tarefa diária grava só "metricool_instagram" (st.ig, sempre atual); o "metricool_redes"
@@ -261,10 +262,10 @@
       for (let i = 0; i < datas.length; i += 7) {
         const sem = datas.slice(i, i + 7);
         rotulos.push(`sem. ${diaBR(sem[0])}`);
-        sIG.push(soma(sem.map((d) => porDiaIG[d] || 0))); sYT.push(soma(sem.map((d) => yt.porDia[d] || 0))); sTK.push(soma(sem.map((d) => tk.porDia[d] || 0)));
+        sIG.push(somaOuNada(sem.map((d) => porDiaIG[d] ?? null))); sYT.push(somaOuNada(sem.map((d) => yt.porDia[d] ?? null))); sTK.push(somaOuNada(sem.map((d) => tk.porDia[d] ?? null)));
       }
     } else {
-      rotulos = datas.map(diaBR); sIG = datas.map((d) => porDiaIG[d] || 0); sYT = datas.map((d) => yt.porDia[d] || 0); sTK = datas.map((d) => tk.porDia[d] || 0);
+      rotulos = datas.map(diaBR); sIG = datas.map((d) => porDiaIG[d] ?? null); sYT = datas.map((d) => yt.porDia[d] ?? null); sTK = datas.map((d) => tk.porDia[d] ?? null);
     }
 
     // melhor dia (Metricool: melhor horário do Instagram, valor maior = melhor)
@@ -305,7 +306,7 @@
       ${kpi(3, `Posts, ${st.dias} dias`, num(postsTot), "", partes || "nenhum post no período", ICO.video)}
     </div>
     <div class="rs-g2">
-      <div class="rs-cartao"><div class="rs-cab"><h3>Suas <em>views</em> por ${st.dias === 90 ? "semana" : "dia"}</h3><small>Instagram e YouTube${tk.tem ? " e TikTok" : ""}</small></div>
+      <div class="rs-cartao"><div class="rs-cab"><h3>Suas <em>views</em> por ${st.dias === 90 ? "semana" : "dia"}</h3><small>${tk.tem ? "Instagram, TikTok e YouTube" : "Instagram e YouTube"}</small></div>
         <div class="rs-num-grande"><strong>${curto(viewsTot)}</strong>${chipVar(varTot)}<small>nos últimos ${st.dias} dias</small></div>
         ${grafico([{ nome: "Instagram", cor: COR.instagram, valores: sIG }, { nome: "YouTube", cor: COR.youtube, valores: sYT }, { nome: "TikTok", cor: COR.tiktok, valores: sTK }], rotulos)}
       </div>
