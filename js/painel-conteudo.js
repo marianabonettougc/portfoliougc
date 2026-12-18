@@ -459,7 +459,7 @@
   function montar(sec) {
     sec.innerHTML = `<div class="cr-pagina cr-pagina-larga pc pc2">
       <header class="pc2-cab">
-        <div><small class="pc2-sobre">Seu estúdio de conteúdo</small><h2 class="pc2-titulo">Meus <em>conteúdos</em></h2></div>
+        <div><h2 class="pc2-titulo">Meus <em>conteúdos</em></h2></div>
         <div class="pc2-cab-acoes"><button class="btn pc2-btn-ano" type="button" data-pcaba="ano" title="Narrativa, ritmo, temas do ano e 2 meses à frente">${icAno}Planejar o ano</button><button class="btn btn-principal" type="button" id="pc-novo">${ic.mais}Novo conteúdo</button></div>
       </header>
       <nav class="sub-abas pc-abas" aria-label="Partes de Conteúdos">
@@ -526,7 +526,7 @@
       $$("[data-pcaba]", sec).forEach((b) => { b.classList.toggle("ativa", b.dataset.pcaba === aba); b.setAttribute("aria-current", b.dataset.pcaba === aba ? "page" : "false"); });
       $$("[data-pcpar]", sec).forEach((p) => { p.hidden = !p.dataset.pcpar.split(" ").includes(k); });
       $$("[data-pcsub]", sec).forEach((b) => b.classList.toggle("ativa", b.dataset.pcsub === k));
-      const pd = $("#pc-desc", sec); if (pd) { pd.textContent = DESC_PARTE[k] || ""; pd.hidden = !DESC_PARTE[k]; }
+      const pd = $("#pc-desc", sec); if (pd) { pd.textContent = DESC_PARTE[k] || ""; pd.hidden = true; }
       try { localStorage.setItem("pc-parte2", k); } catch (e) { /* sem armazenamento */ }
     };
     st.mostrarParte = mostrarParte;
@@ -853,10 +853,10 @@
   function pintarPlano() {
     const box = document.getElementById("pc-plano"); if (!box) return;
     const r = pl.atual;
-    const topo = `<div class="pc-plano-cab"><div><h3 class="pc2-h">Plano da <em>semana</em></h3><p class="pc-ajuda">Sua semana organizada pela IA: distribui ideias nos dias livres conforme seu ritmo, seus pilares e o equilíbrio entre atrair, conectar e vender.</p></div>
-      <div class="pc-plano-acoes">${pl.lista.length > 1 ? `<select class="entrada" id="pc-plano-sem" aria-label="Qual semana">${pl.lista.map((x, i) => `<option value="${i}" ${i === pl.idx ? "selected" : ""}>${brCurta(x.semana)} a ${brCurta(x.plano && x.plano.fim || x.semana)}</option>`).join("")}</select>` : ""}
+    const topo = `<div class="pc-plano-cab"><div><h3 class="pc2-h">Plano da <em>semana</em></h3></div>
+      <details class="pqv-mais"><summary title="Trocar de semana, montar de novo, foco">Opções</summary><div class="pc-plano-acoes">${pl.lista.length > 1 ? `<select class="entrada" id="pc-plano-sem" aria-label="Qual semana">${pl.lista.map((x, i) => `<option value="${i}" ${i === pl.idx ? "selected" : ""}>${brCurta(x.semana)} a ${brCurta(x.plano && x.plano.fim || x.semana)}</option>`).join("")}</select>` : ""}
       <button class="btn" type="button" id="pc-plano-gerar"${pl.gerando ? " disabled" : ""}>${pl.gerando ? "Montando…" : r ? "Surpreenda-me de novo" : "Surpreenda-me"}</button>
-      ${r ? `<button class="btn" type="button" id="pc-plano-editar">Editar foco</button><button class="btn btn-perigo" type="button" id="pc-plano-excluir">Excluir</button>` : ""}</div></div>`;
+      ${r ? `<button class="btn" type="button" id="pc-plano-editar">Editar foco</button><button class="btn btn-perigo" type="button" id="pc-plano-excluir">Excluir</button>` : ""}</div></details></div>`;
     if (!r) { box.innerHTML = topo + `<p class="pc-ajuda">Ainda não tem plano para esta semana. Clique em Surpreenda-me para montar sua grade automaticamente.</p>`; ligarPlano(box); return; }
     const p = r.plano || {}, c = p.contas || {};
     sincronizarPlano(p);
@@ -887,27 +887,31 @@
       // o cartão mostra o conteúdo como ele está agora (título, formato e horário editados aparecem aqui)
       const post = it.post_id && acharConteudo(it.post_id);
       if (post) { x.titulo = post.tema || x.titulo; x.fmt = post.formato || x.fmt; if (tipo === "postar") x.hora = post.horario || x.hora; }
-      return `<div class="pq-card pq-${tipo}${it.feito ? " feito" : ""}" draggable="true" data-item="${esc(it.id)}" data-onde="${onde}">
-        <div class="pq-card-topo"><span class="pq-ico">${IC_PL[tipo]}</span><span class="pq-tipo">${ROT_ITEM[tipo]}</span>
-          <span class="pq-acoes"><button type="button" class="pq-btn" data-mover="${esc(it.id)}" data-onde="${onde}" title="Mudar de dia" aria-label="Mudar de dia">${IC_PL.mover}</button>${it.post_id ? `<button type="button" class="pq-btn" data-post="${it.post_id}" title="Abrir e editar o conteúdo" aria-label="Abrir e editar o conteúdo">${IC_PL.abrir}</button>` : ""}<button type="button" class="pq-btn" data-tirar="${esc(it.id)}" data-onde="${onde}" title="Tirar do plano" aria-label="Tirar do plano">${IC_PL.tirar}</button></span></div>
-        <button type="button" class="pq-titulo" data-editar="${esc(it.id)}" data-onde="${onde}" title="Editar">${esc(x.titulo)}</button>
-        ${x.fmt ? `<div class="pq-sub">${esc(x.fmt)}</div>` : ""}
-        <div class="pq-rodape">${x.hora ? `<span class="pq-hora">${IC_PL.hora}${esc(x.hora)}</span>` : `<span></span>`}
-          <label class="pq-feito"><input type="checkbox" data-feito="${esc(it.id)}" data-onde="${onde}" ${it.feito ? "checked" : ""}><span>${it.feito ? IC_PL.ok + "Feito" : "Marcar feito"}</span></label></div>
+      return `<div class="pq-card pqv-item pq-${tipo}${it.feito ? " feito" : ""}" draggable="true" data-item="${esc(it.id)}" data-onde="${onde}">
+        <div class="pqv-txt"><button type="button" class="pq-titulo" data-editar="${esc(it.id)}" data-onde="${onde}" title="Abrir">${esc(x.titulo)}</button>
+          <div class="pqv-pe"><span class="pqv-tipo">${ROT_ITEM[tipo]}</span>${esc([x.fmt, x.hora].filter(Boolean).join(" · "))}</div></div>
+        <div class="pqv-lado"><label class="pq-feito"><input type="checkbox" data-feito="${esc(it.id)}" data-onde="${onde}" ${it.feito ? "checked" : ""}><span>${it.feito ? IC_PL.ok + "Feito" : "Marcar feito"}</span></label>
+          <span class="pq-acoes"><button type="button" class="pq-btn" data-mover="${esc(it.id)}" data-onde="${onde}" title="Mudar de dia" aria-label="Mudar de dia">${IC_PL.mover}</button><button type="button" class="pq-btn" data-tirar="${esc(it.id)}" data-onde="${onde}" title="Tirar do plano" aria-label="Tirar do plano">${IC_PL.tirar}</button></span></div>
       </div>`;
     };
     const hj = iso(hoje);
+    // dez/2026 (pedido da Mari: "bagunçada, não dá vontade de ler"): hoje em destaque, o resto em lista, sem rolar de lado
+    const dias = p.dias || [], temHoje = dias.some((d) => d.data === hj);
+    const linha = (d) => { const its = tarefas(d), eHoje = d.data === hj; return `<div class="pq-col pqv-dia${eHoje ? " hoje" : ""}${its.length ? "" : " vazia"}" data-dia="${d.data}">
+        <div class="pqv-data"><small>${eHoje ? "hoje" : esc(String(d.nome).slice(0, 3).toLowerCase())}</small><b>${Number(d.data.slice(8, 10))}</b></div>
+        <div class="pqv-itens">${its.map((it) => cartao(it, d.data)).join("") || `<p class="pqv-livre">Dia livre</p>`}</div>
+        <button type="button" class="pq-btn pq-add" data-add-dia="${d.data}" title="Colocar um conteúdo neste dia" aria-label="Colocar um conteúdo neste dia">${ic.mais}</button></div>`; };
+    const passados = temHoje ? dias.filter((d) => d.data < hj) : [], abertos = passados.flatMap(tarefas).filter((it) => !it.feito).length;
+    const fim = dias.length ? dias[dias.length - 1].data : hj, corte = fim > hj ? fim : hj;
+    const depois = st.todos.filter((x) => x.data && x.data > corte && x.status !== "Publicado").sort((x, y) => (x.data + (x.horario || "")).localeCompare(y.data + (y.horario || ""))).slice(0, 5);
     box.innerHTML = topo + `
       ${r.foco ? `<p class="pc-plano-foco"><b>Foco:</b> ${esc(r.foco)}</p>` : ""}
-      <div class="pq-resumo"><div class="pq-resumo-linha"><span>${plural(feitas, "tarefa feita", "tarefas feitas")} de ${todas.length} · ${plural(todas.filter((it) => it.tipo === "postar").length, "post", "posts")}${p.novos ? ` (${plural(p.novos, "ideia nova", "ideias novas")} com roteiro)` : ""}</span><span>${pct}%</span></div><div class="pq-barra"><span style="width:${pct}%"></span></div>
-        <div class="pq-legenda"><span class="pq-leg pq-gravar">${IC_PL.gravar}Gravar</span><span class="pq-leg pq-postar">${IC_PL.postar}Postar</span></div></div>
+      <p class="pqv-resumo">${feitas} de ${todas.length} feitas nesta semana<span class="pq-barra"><span style="width:${pct}%"></span></span></p>
       ${p.aviso ? `<p class="faixa faixa-erro">${esc(p.aviso)}</p>` : ""}
-      <p class="pc-ajuda pq-dica">Arraste um cartão para outro dia (ou toque em ⇆) para mudar a data. Toque no título para editar. O + coloca um conteúdo naquele dia.</p>
-      <div class="pq-quadro">${(p.dias || []).map((d) => { const its = tarefas(d), passou = d.data < hj; return `<div class="pq-col${d.data === hj ? " hoje" : ""}${passou ? " passou" : ""}${its.length ? "" : " vazia"}" data-dia="${d.data}">
-        <div class="pq-col-topo"><span class="pq-ponto"></span><span class="pq-col-nome">${esc(d.nome)}${d.data === hj ? ` <em>hoje</em>` : ""}</span><span class="pq-col-data">${brCurta(d.data)}</span><span class="pq-col-n">${its.length}</span><button type="button" class="pq-btn pq-add" data-add-dia="${d.data}" title="Colocar um conteúdo neste dia" aria-label="Colocar um conteúdo neste dia">${ic.mais}</button></div>
-        ${its.map((it) => cartao(it, d.data)).join("") || `<div class="pq-vazio">Dia livre · arraste para cá</div>`}</div>`; }).join("")}</div>`;
-    const qd = $(".pq-quadro", box), colHoje = $(".pq-col.hoje", box);
-    if (qd && colHoje) qd.scrollLeft = Math.max(0, colHoje.offsetLeft - qd.offsetLeft - 8);
+      <div class="pqv">${(temHoje ? dias.filter((d) => d.data >= hj) : dias).map(linha).join("")}</div>
+      ${passados.length ? `<details class="pqv-dobra"${pl.verPassados ? " open" : ""}><summary>Dias que passaram${abertos ? ` · ${plural(abertos, "tarefa sem marcar", "tarefas sem marcar")}` : ""}</summary><div class="pqv">${passados.filter((d) => tarefas(d).length).map(linha).join("") || `<p class="pqv-livre">Nada planejado</p>`}</div></details>` : ""}
+      ${depois.length ? `<h4 class="pqv-sub">Vem depois</h4><div class="pqv">${depois.map((x) => { const d = deIso(x.data); return `<div class="pqv-dia"><div class="pqv-data"><small>${["dom", "seg", "ter", "qua", "qui", "sex", "sáb"][d.getDay()]}</small><b>${d.getDate()}</b></div><div class="pqv-itens"><div class="pqv-item"><div class="pqv-txt"><button type="button" class="pq-titulo" data-post="${x.id}">${esc(x.tema || "Sem título")}</button><div class="pqv-pe">${esc([brCurta(x.data), x.formato].filter(Boolean).join(" · "))}</div></div></div></div></div>`; }).join("")}</div>` : ""}`;
+    const dob = $(".pqv-dobra", box); if (dob) dob.addEventListener("toggle", () => { pl.verPassados = dob.open; });
     ligarPlano(box);
   }
   async function salvarPlano(campos) {
@@ -1165,10 +1169,8 @@
   function cartaoKanban(p) {
     const nicho = p.nicho || p.pilar, [bg] = corDoCartao(p), atrasado = pendente(p) && p.status !== ARQ;
     return `<article class="pc3-card qp-card${atrasado ? " atrasado" : ""}" draggable="true" data-id="${p.id}" tabindex="0" style="--pil:${bg}">
-      <div class="pc3-card-top"><span class="qp-tags">${nicho ? `<span class="qp-chip">${esc(nicho)}</span>` : `<span class="qp-chip qp-sem">sem nicho</span>`}${ehPubli(p) ? `<span class="qp-publi">Publi${p.marca ? " · " + esc(p.marca) : ""}</span>` : ""}</span><button type="button" class="pc3-menu" data-menu="${p.id}" aria-label="Opções">•••</button></div>
-      <b>${esc(p.tema || "Sem título")}</b>
-      <div class="qp-meta"><span>${esc([p.formato, ehPubli(p) ? "" : p.tipo_conteudo].filter(Boolean).join(" · ") || "Reels")}</span>${p.roteiro_id ? `<span class="qp-rot" title="Tem roteiro: abre dentro do cartão">${icRot}roteiro</span>` : ""}</div>
-      <div class="pc3-card-rodape">${p.data ? `<span class="${atrasado ? "qp-atraso" : ""}" title="${atrasado ? "Passou da data de publicação" : "Publicação"}">${icCal}${dataCurta(p.data)}</span>` : `<span class="vazio">sem data</span>`}${p.data_gravacao && p.status !== "Publicado" ? `<span title="Gravação">${icCam}${dataCurta(p.data_gravacao)}</span>` : ""}</div>
+      <div class="pc3-card-top"><b>${esc(p.tema || "Sem título")}</b><button type="button" class="pc3-menu" data-menu="${p.id}" aria-label="Opções">•••</button></div>
+      <div class="qpv-pe"><span class="${atrasado ? "qp-atraso" : ""}">${p.data ? dataCurta(p.data) : "sem data"}</span><span>${esc([p.formato || "Reels", ehPubli(p) ? p.marca || "Publi" : ""].filter(Boolean).join(" · "))}</span></div>
     </article>`;
   }
   function pintarKanban(sec) {
@@ -1178,21 +1180,22 @@
     const sel = (k, rot, ops) => `<select class="entrada" data-filtro="${k}" aria-label="${rot}"><option value="">${rot}</option>${ops.map((o) => `<option ${f[k] === o ? "selected" : ""}>${esc(o)}</option>`).join("")}</select>`;
     const foco = document.activeElement && document.activeElement.id === "pc-busca";
     const atrasados = st.todos.filter(pendente);
-    const comRot = st.todos.filter((p) => p.roteiro_id).length;
+    const nFil = [f.nicho, f.formato, f.funil, f.tipo].filter(Boolean).length; st.verCol = st.verCol || {};
     box.innerHTML = `<div class="pc3-painel qp">
-      <div class="qp-topo"><div><h3 class="pc2-h">Quadro de <em>produção</em></h3><p class="pc-ajuda">Cada cartão é um conteúdo, do roteiro ao publicado. O roteiro abre dentro do cartão${comRot ? ` (${comRot} ${comRot === 1 ? "cartão tem" : "cartões têm"} roteiro)` : ""}.</p></div>
+      <div class="qp-topo"><div><h3 class="pc2-h">Quadro de <em>produção</em></h3></div>
         <div class="qp-topo-acoes">${atrasados.length ? `<button type="button" class="btn qp-btn-arq" id="pc-arquivar">${atrasados.length} ${atrasados.length === 1 ? "atrasado" : "atrasados"}: arquivar</button>` : ""}<button type="button" class="btn" id="pc-novo-rot">${icRot}Novo roteiro</button></div></div>
-      <div class="pc3-painel-cab"><div class="pc2-filtros"><input class="entrada" type="search" id="pc-busca" placeholder="Buscar pelo título" value="${esc(f.q)}">
-        ${sel("nicho", "Nicho", nichos)}${sel("formato", "Formato", FORMATOS)}${sel("funil", "Funil", FUNIS)}${sel("tipo", "Tipo", ["Orgânico", "UGC", "Publi"])}
+      <div class="pc3-painel-cab"><div class="pc2-filtros"><input class="entrada" type="search" id="pc-busca" placeholder="Buscar pelo título" value="${esc(f.q)}"><button type="button" class="btn" id="pc-filtros" aria-expanded="${!!st.verFiltros}">Filtros${nFil ? ` (${nFil})` : ""}</button>
+        ${!st.verFiltros ? "" : `${sel("nicho", "Nicho", nichos)}${sel("formato", "Formato", FORMATOS)}${sel("funil", "Funil", FUNIS)}${sel("tipo", "Tipo", ["Orgânico", "UGC", "Publi"])}`}
         ${f.q || f.nicho || f.formato || f.funil || f.tipo ? `<button type="button" class="pc2-link" id="pc-limpar">limpar</button>` : ""}</div></div>
       <div class="pc2-kanban pc3-kanban">${COLUNAS.map((col) => {
         let cards = col === ARQ ? arq : lista.filter((p) => p.status === col);
         const total = cards.length;
         if (col === "Publicado" || col === ARQ) cards = cards.sort((a, b) => String(b.data || "").localeCompare(String(a.data || ""))).slice(0, 30);
         else cards = cards.sort((a, b) => String(a.data || "9").localeCompare(String(b.data || "9")));
+        const LIM = 5, curta = !f.q && !st.verCol[col], resto = curta ? Math.max(0, cards.length - LIM) : 0; if (resto) cards = cards.slice(0, LIM);
         const cor = COR_STATUS[col] || "#a87058", fechada = col === ARQ && !st.verArq;
         return `<section class="pc2-col pc3-col qp-col${col === ARQ ? " qp-arq" : ""}${fechada ? " fechada" : ""}" data-col="${esc(col)}" style="--cor:${cor}"><div class="pc2-col-cab"><i class="pc3-ponto"></i><b>${esc(nomeStatus(col))}</b><span>${total}</span>${col === ARQ ? `<button type="button" class="pc2-link qp-ver-arq" id="pc-ver-arq">${fechada ? "ver" : "fechar"}</button>` : `<button type="button" class="pc2-mais" data-criar="${esc(col)}" aria-label="Adicionar em ${esc(nomeStatus(col))}">${ic.mais}</button>`}</div>
-          <div class="pc2-col-lista">${fechada ? `<p class="pc2-vazio pc3-vazio">${total ? "Conteúdos que não vão sair. Arraste para cá ou toque em ver." : "Arraste para cá o que não vai mais sair"}</p>` : cards.map(cartaoKanban).join("") || `<p class="pc2-vazio pc3-vazio">Arraste para cá</p>`}</div></section>`;
+          <div class="pc2-col-lista">${fechada ? `<p class="pc2-vazio pc3-vazio">${total ? "Conteúdos que não vão sair. Arraste para cá ou toque em ver." : "Arraste para cá o que não vai mais sair"}</p>` : cards.map(cartaoKanban).join("") || `<p class="pc2-vazio pc3-vazio">Arraste para cá</p>`}${!fechada && (resto || (st.verCol[col] && !f.q && cards.length > LIM)) ? `<button type="button" class="qpv-mais" data-vercol="${esc(col)}">${resto ? `ver mais ${resto}` : "ver menos"}</button>` : ""}</div></section>`;
       }).join("")}</div></div>`;
     ligarCliques(box);
     const busca = $("#pc-busca", box);
@@ -1201,6 +1204,8 @@
     $$("[data-filtro]", box).forEach((x) => x.addEventListener("change", () => { st.filtro[x.dataset.filtro] = x.value; pintarKanban(sec); }));
     const lp = $("#pc-limpar", box); if (lp) lp.addEventListener("click", () => { st.filtro = { q: "", nicho: "", formato: "", funil: "", tipo: "" }; pintarKanban(sec); });
     const va = $("#pc-ver-arq", box); if (va) va.addEventListener("click", () => { st.verArq = !st.verArq; pintarKanban(sec); });
+    $("#pc-filtros", box).addEventListener("click", () => { st.verFiltros = !st.verFiltros; pintarKanban(sec); });
+    $$("[data-vercol]", box).forEach((b) => b.addEventListener("click", () => { st.verCol[b.dataset.vercol] = !st.verCol[b.dataset.vercol]; pintarKanban(sec); }));
     const nr = $("#pc-novo-rot", box); if (nr) nr.addEventListener("click", () => { if (window.painelSkill) window.painelSkill.criarRoteiro({}); });
     const ar = $("#pc-arquivar", box); if (ar) ar.addEventListener("click", async () => {
       const lista2 = st.todos.filter(pendente);
