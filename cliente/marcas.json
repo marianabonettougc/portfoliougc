@@ -101,5 +101,133 @@
         }
       ]
     }
+  },
+  "assai": {
+    "logo": "https://marianabonetto.com.br/cliente/logos/assai.png",
+    "paleta": {
+      "nome": "Assaí",
+      "principal": "#003399",
+      "titulo": "#00226B",
+      "destaque": "#FF8700",
+      "fundo": "#F2F5FC",
+      "cores": [
+        {
+          "hex": "#003399",
+          "nome": "Azul Assaí"
+        },
+        {
+          "hex": "#FF8700",
+          "nome": "Laranja"
+        },
+        {
+          "hex": "#FFD400",
+          "nome": "Amarelo"
+        },
+        {
+          "hex": "#E52A1B",
+          "nome": "Vermelho"
+        },
+        {
+          "hex": "#FFFFFF",
+          "nome": "Branco"
+        }
+      ]
+    }
+  },
+  "cooperenergy": {
+    "logo": "https://marianabonetto.com.br/cliente/logos/cooperenergy.png",
+    "paleta": {
+      "nome": "Cooper Energy",
+      "principal": "#E51D1F",
+      "titulo": "#111111",
+      "destaque": "#E51D1F",
+      "fundo": "#FDF3F3",
+      "cores": [
+        {
+          "hex": "#E51D1F",
+          "nome": "Vermelho Cooper"
+        },
+        {
+          "hex": "#111111",
+          "nome": "Preto"
+        },
+        {
+          "hex": "#FFFFFF",
+          "nome": "Branco"
+        }
+      ]
+    }
+  },
+  "lg": {
+    "logo": "https://marianabonetto.com.br/cliente/logos/lg.png",
+    "paleta": {
+      "nome": "LG",
+      "principal": "#A50034",
+      "titulo": "#5C001D",
+      "destaque": "#A50034",
+      "fundo": "#FBF2F5",
+      "cores": [
+        {
+          "hex": "#A50034",
+          "nome": "Vermelho LG"
+        },
+        {
+          "hex": "#6B6C6B",
+          "nome": "Cinza LG"
+        },
+        {
+          "hex": "#FFFFFF",
+          "nome": "Branco"
+        }
+      ]
+    }
+  },
+  "lgblackfriday": {
+    "logo": "https://marianabonetto.com.br/cliente/logos/lg.png",
+    "paleta": {
+      "nome": "LG",
+      "principal": "#A50034",
+      "titulo": "#5C001D",
+      "destaque": "#A50034",
+      "fundo": "#FBF2F5",
+      "cores": [
+        {
+          "hex": "#A50034",
+          "nome": "Vermelho LG"
+        },
+        {
+          "hex": "#6B6C6B",
+          "nome": "Cinza LG"
+        },
+        {
+          "hex": "#FFFFFF",
+          "nome": "Branco"
+        }
+      ]
+    }
+  },
+  "cooper": {
+    "logo": "https://marianabonetto.com.br/cliente/logos/cooperenergy.png",
+    "paleta": {
+      "nome": "Cooper Energy",
+      "principal": "#E51D1F",
+      "titulo": "#111111",
+      "destaque": "#E51D1F",
+      "fundo": "#FDF3F3",
+      "cores": [
+        {
+          "hex": "#E51D1F",
+          "nome": "Vermelho Cooper"
+        },
+        {
+          "hex": "#111111",
+          "nome": "Preto"
+        },
+        {
+          "hex": "#FFFFFF",
+          "nome": "Branco"
+        }
+      ]
+    }
   }
 }
