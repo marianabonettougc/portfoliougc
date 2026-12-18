@@ -2306,7 +2306,7 @@
   .badge.badge-padrao{ box-sizing:border-box; flex:0 0 124px; width:124px; height:28px; padding:0 8px; justify-content:center; font-size:12px; font-weight:500; line-height:1; letter-spacing:0; text-transform:none; white-space:nowrap; }
   @media(max-width:700px){ .badge.badge-padrao{ flex-basis:104px; width:104px; } }
 </style>
-<link rel="stylesheet" href="../../css/jovial.css?v=202612181700">
+<link rel="stylesheet" href="../../css/jovial.css?v=202612181730">
 </head>
 <body>
 <div id="root"></div>
@@ -10149,48 +10149,134 @@ function LinhaLancamento({t, state, onEditar, onExcluir, onStatus, onJob, simple
     </div>
   );
 }
+/* CUSTOS FIXOS (18/12/2026, pedido da Mari): assinaturas de aplicativos + DAS do mês. state.assinaturas [{id, nome, valor (por mês), cobrado, ciclo mensal|anual, dia}] */
+const APPS_SITE = {"canva":"canva.com","capcut":"capcut.com","chatgpt":"chatgpt.com","claude":"claude.ai","adobe":"adobe.com","lightroom":"adobe.com","premiere":"adobe.com","icloud":"icloud.com","google":"google.com","spotify":"spotify.com","figma":"figma.com","notion":"notion.so","metricool":"metricool.com","epidemic":"epidemicsound.com","instagram":"instagram.com","apple":"apple.com","netflix":"netflix.com","microsoft":"microsoft.com","ugcontrol":"ugcontrol.com.br"};
+const APPS_SUGESTAO = ["Canva","CapCut","Claude","ChatGPT","iCloud","Google One","Metricool","Adobe","Epidemic Sound","Spotify","Notion"];
+function IconeApp({nome}){
+  const [falhou,setFalhou] = useState(false);
+  const k = Object.keys(APPS_SITE).find(x=>String(nome||"").toLowerCase().includes(x));
+  useEffect(()=>setFalhou(false),[k]);
+  return <span className="cf-app">{k && !falhou ? <img src={`https://www.google.com/s2/favicons?domain=${APPS_SITE[k]}&sz=128`} alt="" onError={()=>setFalhou(true)}/> : String(nome||"?").trim().charAt(0).toUpperCase()}</span>;
+}
+// DAS do mês: o valor marcado em Notas e MEI > DAS; sem ele, o último valor que ela informou
+function fcDasDoMes(state, k){
+  const p = state.dasPagamentos||{}, tem = (x)=>x && x.valor!==undefined && x.valor!==null && x.valor!=="";
+  if(tem(p[k])) return Number(p[k].valor);
+  const ult = Object.keys(p).filter(x=>x<k && tem(p[x])).sort().pop();
+  return ult ? Number(p[ult].valor) : DAS_VALOR;
+}
+// assinatura ou DAS já lançado como despesa no mês não soma de novo
+function fcCustos(state, k){
+  const desp = state.transacoes.filter(t=>t.tipo==="despesa" && String(t.data||"").slice(0,7)===k);
+  const lancada = (nome)=>desp.some(t=>String(t.descricao||"").toLowerCase().includes(String(nome||"").trim().toLowerCase()));
+  const lista = state.assinaturas||[], apps = fcSoma(lista), das = fcDasDoMes(state, k);
+  const avulsas = fcSoma(desp.filter(t=>!/\bDAS\b/i.test(t.descricao||"") && !lista.some(a=>a.nome && String(t.descricao||"").toLowerCase().includes(String(a.nome).trim().toLowerCase()))));
+  return {apps, das, avulsas, fixo:apps+das, total:apps+das+avulsas, lancada};
+}
+function AssinaturaModal({inicial, onClose, onSave}){
+  const [f,setF] = useState({nome:"", ciclo:"mensal", dia:"", ...inicial, cobrado: inicial.cobrado!==undefined ? inicial.cobrado : (inicial.valor||"")});
+  const [erro,setErro] = useState(""), set = (k,v)=>setF(x=>({...x,[k]:v}));
+  function salvar(){
+    const v = Number(String(f.cobrado).replace(",",".")); if(!f.nome.trim()) return setErro("Escreva o nome do aplicativo."); if(!(v>0)) return setErro("Escreva quanto você paga.");
+    onSave({...f, id:f.id||uid(), nome:f.nome.trim(), cobrado:v, valor: f.ciclo==="anual" ? Math.round(v/12*100)/100 : v, dia: f.dia ? Math.min(31,Math.max(1,Number(f.dia))) : ""});
+  }
+  return <Modal title={f.id ? "Editar assinatura" : "Nova assinatura"} onClose={onClose}>
+    <Field label="Aplicativo"><input value={f.nome} onChange={e=>set("nome",e.target.value)} placeholder="Ex.: Canva"/></Field>
+    <Field label="Cobrança"><select value={f.ciclo} onChange={e=>set("ciclo",e.target.value)}><option value="mensal">Todo mês</option><option value="anual">Uma vez por ano</option></select></Field>
+    <Field label={f.ciclo==="anual" ? "Quanto você paga por ano (R$)" : "Quanto você paga por mês (R$)"}><input type="number" inputMode="decimal" step="0.01" value={f.cobrado} onChange={e=>set("cobrado",e.target.value)} placeholder="Valor que vem na fatura"/></Field>
+    <Field label="Dia da cobrança (opcional)"><input type="number" min="1" max="31" value={f.dia} onChange={e=>set("dia",e.target.value)} placeholder="Ex.: 10"/></Field>
+    {erro && <p style={{color:"#b3412d", fontSize:13.5}}>{erro}</p>}
+    <button className="btn btn-primary" style={{width:"100%", justifyContent:"center"}} onClick={salvar}>Salvar</button>
+  </Modal>;
+}
+function CustosCNPJ({state, updateState, irPara}){
+  const [form,setForm] = useState(null);
+  const k = fcHoje().slice(0,7), c = fcCustos(state,k), lista = [...(state.assinaturas||[])].sort((a,b)=>Number(b.valor)-Number(a.valor));
+  const n = new Date(), pagos = state.transacoes.filter(t=>fcReceita(t) && fcPago(t) && String(t.data).slice(0,4)===String(n.getFullYear()));
+  const media = fcSoma(pagos)/(n.getMonth()+1), dasPago = ((state.dasPagamentos||{})[k]||{}).pago;
+  const salvar = (a)=>{ updateState({...state, assinaturas: lista.some(x=>x.id===a.id) ? (state.assinaturas||[]).map(x=>x.id===a.id?a:x) : [...(state.assinaturas||[]), a]}); setForm(null); };
+  async function tirar(a){ if(await painelDialogo.confirmar(`Tirar ${a.nome} das assinaturas?`, {ok:"Tirar", perigo:true})) updateState({...state, assinaturas:(state.assinaturas||[]).filter(x=>x.id!==a.id)}); }
+  const faltam = APPS_SUGESTAO.filter(x=>!lista.some(a=>String(a.nome).toLowerCase().includes(x.toLowerCase())));
+  return <div className="fc">
+    <div className="fr-tres">
+      <div className="fr-num escuro"><span>Custo fixo por mês</span><b>{fmtMoney(c.fixo)}</b><small>Aplicativos + DAS</small></div>
+      <div className="fr-num"><span>Em um ano</span><b>{fmtMoney(c.fixo*12)}</b><small>Se nada mudar</small></div>
+      <div className="fr-num"><span>Peso no que você recebe</span><b>{media>0 ? Math.round(c.fixo/media*100)+"%" : "–"}</b><small>{media>0 ? `Média de ${fmtMoney(media)} por mês em ${n.getFullYear()}` : "Ainda sem recebimentos no ano"}</small></div>
+    </div>
+    <div className="card fr-card">
+      <div className="fc-cab"><h3>Meus <em>aplicativos</em></h3><button className="btn btn-primary" onClick={()=>setForm({})}><Icon name="add" size={17}/>Assinatura</button></div>
+      {lista.length===0 && <p className="fr-txt">Nenhum aplicativo cadastrado ainda. Toque num nome abaixo e coloque quanto você paga.</p>}
+      {lista.map(a=><div className="fr-lin" key={a.id} onClick={()=>setForm(a)}>
+        <IconeApp nome={a.nome}/>
+        <div className="fr-lin-n"><b>{a.nome}</b><small>{[a.ciclo==="anual" ? `${fmtMoney(a.cobrado)} por ano` : "Todo mês", a.dia && "dia "+a.dia].filter(Boolean).join(" · ")}</small></div>
+        <strong>{fmtMoney(a.valor)}<i>/mês</i></strong>
+        <button className="icon-btn" aria-label={"Tirar "+a.nome} onClick={e=>{ e.stopPropagation(); tirar(a); }}><Icon name="delete" size={18}/></button>
+      </div>)}
+      {faltam.length>0 && <div className="cf-sug"><span>Adicionar rápido</span>{faltam.map(x=><button key={x} onClick={()=>setForm({nome:x})}><IconeApp nome={x}/>{x}</button>)}</div>}
+    </div>
+    <div className="card fr-card">
+      <h3>Imposto do <em>MEI</em></h3>
+      <div className="fr-lin" onClick={()=>irPara("Notas e MEI")}><span className="cf-app"><Icon name="payments" size={22}/></span><div className="fr-lin-n"><b>DAS de {monthNames[n.getMonth()].toLowerCase()}</b><small>{dasPago ? "Pago" : "Vence dia 20"} · o valor muda em Notas e MEI, na aba DAS</small></div><strong>{fmtMoney(c.das)}<i>/mês</i></strong></div>
+    </div>
+    {form && <AssinaturaModal inicial={form} onClose={()=>setForm(null)} onSave={salvar}/>}
+  </div>;
+}
 function ResumoCNPJ({state, updateState, irPara, onEditar}){
   const [metas,setMetas] = useState(false);
-  const n = new Date(), mesK = fcHoje().slice(0,7), nomeMes = monthNames[n.getMonth()];
+  const n = new Date(), mesK = fcHoje().slice(0,7), nomeMes = monthNames[n.getMonth()], mesMin = nomeMes.toLowerCase();
   const doMes = (d) => d.slice(0,7)===mesK;
   const rec = state.transacoes.filter(fcReceita), abertas = rec.filter(t=>!fcPago(t)).sort((a,b)=>String(a.data).localeCompare(String(b.data)));
-  const recebido = fcSoma(rec.filter(t=>fcPago(t) && doMes(String(t.data)))), despesas = fcDespesas(state, doMes);
+  const pagosMes = rec.filter(t=>fcPago(t) && doMes(String(t.data))), recebido = fcSoma(pagosMes), custos = fcCustos(state, mesK);
   const atrasadas = abertas.filter(fcAtrasada), proximas = abertas.filter(t=>!fcAtrasada(t));
-  const meta = (state.metas||{})[mesK] || {};
+  const meta = (state.metas||{})[mesK] || {}, alvo = Number(meta.financeiro)||0, alvoAcoes = Number(meta.marcas)||0;
   const fechados = (state.jobs||[]).filter(j=>String(dataFechamentoJob(j)||"").slice(0,7)===mesK).length;
-  const notas = (state.jobs||[]).filter(jobPrecisaNota), das = fcProximoDas(state);
-  const semCodigo = !((state.contabilidade||{}).nfse||{}).codigoServico;
-  const avisos = [
-    ...atrasadas.map(t=>({k:t.id, t})),
-    notas.length && {k:"nf", ic:"receipt_long", tit:`${notas.length} ${notas.length===1?"nota":"notas"} para emitir`, sub:fmtMoney(fcSoma(notas))+(semCodigo?" · falta o código do serviço":""), ir:"Notas e MEI"},
-    das && das.dias<=10 && {k:"das", ic:"payments", tit:"DAS vence "+das.texto, sub:das.aviso || "Marque como pago depois de pagar.", ir:"Notas e MEI"}
-  ].filter(Boolean);
-  const barra = (rot, v, alvo, txt) => <div className="fc-meta"><div><span>{rot}</span><b>{txt}</b></div><i><u style={{width:Math.min(100,v/alvo*100)+"%"}}/></i></div>;
+  const notas = (state.jobs||[]).filter(jobPrecisaNota), das = fcProximoDas(state), semCodigo = !((state.contabilidade||{}).nfse||{}).codigoServico;
+  const jobDe = (t)=>(state.jobs||[]).find(j=>j.id===t.jobId);
+  const meses = Array.from({length:5},(_,i)=>{ const d = new Date(n.getFullYear(), n.getMonth()+i, 1), k = isoLocal(d).slice(0,7); return {k, nome:monthNames[d.getMonth()].slice(0,3), v:fcSoma(abertas.filter(t=>String(t.data).slice(0,7)===k))}; });
+  const teto = Math.max(1,...meses.map(m=>m.v)), curto = (v)=>window.OCULTAR_VALORES ? "•••" : v>=1000 ? (v/1000).toLocaleString("pt-BR",{maximumFractionDigits:1})+" mil" : String(Math.round(v));
+  const pct = alvo ? Math.round(recebido/alvo*100) : 0, volta = 2*Math.PI*52;
+  const meterMeta = (v)=>updateState({...state, metas:{...(state.metas||{}), [mesK]:{...meta, financeiro:v}}});
+  const semNada = !atrasadas.length && !notas.length && !(das && das.dias<=10);
   return (
     <div className="fc">
-      <div className="fc-topo">
-        <button className="fc-n escuro" onClick={()=>irPara("Lançamentos","previsao")}><span>A receber</span><b>{fmtMoney(fcSoma(abertas))}</b><small>{fmtMoney(fcSoma(abertas.filter(t=>doMes(String(t.data)))))} ainda em {nomeMes.toLowerCase()}</small></button>
-        <button className="fc-n" onClick={()=>irPara("Lançamentos","mes")}><span>Recebido em {nomeMes.toLowerCase()}</span><b>{fmtMoney(recebido)}</b><small>{(q=>q+(q===1?" pagamento":" pagamentos"))(rec.filter(t=>fcPago(t)&&doMes(String(t.data))).length)}</small></button>
-        <button className={"fc-n"+(atrasadas.length?" alerta":"")} onClick={()=>irPara("Lançamentos","mes")}><span>Atrasado</span><b>{fmtMoney(fcSoma(atrasadas))}</b><small>{atrasadas.length ? `${atrasadas.length} para cobrar` : "Tudo em dia"}</small></button>
-        <button className="fc-n" onClick={()=>irPara("Lançamentos","mes")}><span>Lucro do mês</span><b>{fmtMoney(recebido-despesas)}</b><small>{despesas>0 ? fmtMoney(despesas)+" de despesas" : "Nenhuma despesa lançada"}</small></button>
-      </div>
-      <div className="fc-duas">
-        <div className="card">
-          <h3>Para <em>resolver</em></h3>
-          {avisos.length===0 && <p className="fc-vazio">Nada pendente por aqui.</p>}
-          {avisos.map(a=>a.t ? (()=>{ const job = (state.jobs||[]).find(j=>j.id===a.t.jobId); return <div className="fc-aviso" key={a.k}><span className="fc-ic verm"><Icon name="schedule" size={17}/></span><div><b>{job?fcMarca(job.marca):a.t.descricao} atrasou</b><small>{fmtMoney(a.t.valor)} · era {dataBR(a.t.data).slice(0,5)}</small></div><BotaoCobrar t={a.t} job={job}/></div>; })()
-            : <div className="fc-aviso" key={a.k}><span className="fc-ic"><Icon name={a.ic} size={17}/></span><div><b>{a.tit}</b><small>{a.sub}</small></div><button className="btn btn-ghost btn-sm" onClick={()=>irPara(a.ir)}>Abrir</button></div>)}
-        </div>
-        <div className="card">
-          <div className="fc-cab"><h3>Meta de <em>{nomeMes.toLowerCase()}</em></h3><button className="btn btn-ghost btn-sm" onClick={()=>setMetas(true)}>{meta.financeiro||meta.marcas ? "Editar" : "Definir meta"}</button></div>
-          {!meta.financeiro && !meta.marcas && <p className="fc-vazio">Defina quanto quer receber e quantas ações quer fechar no mês.</p>}
-          {Number(meta.financeiro)>0 && barra("Recebido", recebido, Number(meta.financeiro), `${fmtMoney(recebido)} de ${fmtMoney(meta.financeiro)}`)}
-          {Number(meta.marcas)>0 && barra("Ações fechadas", fechados, Number(meta.marcas), `${fechados} de ${meta.marcas}`)}
+      <div className="fr-topo">
+        <button className="fr-num escuro fr-hero" onClick={()=>irPara("Lançamentos","previsao")}>
+          <span>A receber</span><b>{fmtMoney(fcSoma(abertas))}</b><small>{fmtMoney(meses[0].v)} em {mesMin}</small>
+          <div className="fr-barras">{meses.map(m=><div key={m.k}><em>{m.v ? curto(m.v) : "–"}</em><i style={{height:Math.max(4,m.v/teto*64)+"px"}}/><u>{m.nome}</u></div>)}</div>
+        </button>
+        <div className="fr-quatro">
+          <button className="fr-num" onClick={()=>irPara("Lançamentos","mes")}><span>Recebido em {mesMin}</span><b>{fmtMoney(recebido)}</b><small>{pagosMes.length} {pagosMes.length===1?"pagamento":"pagamentos"}</small></button>
+          <button className={"fr-num"+(atrasadas.length?" alerta":"")} onClick={()=>irPara("Lançamentos","mes")}><span>Atrasado</span><b>{fmtMoney(fcSoma(atrasadas))}</b><small>{atrasadas.length ? `${atrasadas.length} para cobrar` : "Tudo em dia"}</small></button>
+          <button className="fr-num" onClick={()=>irPara("Custos fixos")}><span>Custos do mês</span><b>{fmtMoney(custos.total)}</b><small>{custos.apps>0 ? "Aplicativos, DAS e despesas" : "Só o DAS. Falta pôr os apps"}</small></button>
+          <button className="fr-num" onClick={()=>irPara("Custos fixos")}><span>Sobra estimada</span><b>{fmtMoney(recebido-custos.total)}</b><small>Recebido menos os custos</small></button>
         </div>
       </div>
-      <div className="card">
-        <div className="fc-cab"><h3>Próximos a <em>entrar</em></h3><button className="btn btn-ghost btn-sm" onClick={()=>irPara("Lançamentos","previsao")}>Ver todos</button></div>
-        {proximas.length===0 ? <p className="fc-vazio">Nenhum valor previsto.</p> : proximas.slice(0,5).map(t=><LinhaLancamento key={t.id} t={t} state={state} onEditar={onEditar} simples/>)}
+
+      <div className="card fr-card">
+        <h3>Para <em>resolver</em></h3>
+        {semNada && <p className="fr-txt">Nada pendente. Tudo certo por aqui.</p>}
+        <div className="fr-res">
+          {atrasadas.map(t=>{ const job = jobDe(t), d = -fcDias(t.data); return <div className="fr-rc verm" key={t.id}><span className="fr-ic"><Icon name="schedule" size={24}/></span><small>Pagamento atrasado</small><b>{job?fcMarca(job.marca):t.descricao}</b><strong>{fmtMoney(t.valor)}</strong><p>Venceu há {d} {d===1?"dia":"dias"}</p><BotaoCobrar t={t} job={job}/></div>; })}
+          {notas.length>0 && <div className="fr-rc"><span className="fr-ic"><Icon name="receipt_long" size={24}/></span><small>Notas fiscais</small><b>{notas.length} para emitir</b><strong>{fmtMoney(fcSoma(notas))}</strong><p>{semCodigo ? "Falta o código do serviço" : "Prontas para conferir"}</p><button className="btn btn-ghost" onClick={()=>irPara("Notas e MEI")}>Abrir notas</button></div>}
+          {das && das.dias<=10 && <div className="fr-rc"><span className="fr-ic"><Icon name="payments" size={24}/></span><small>Imposto do MEI</small><b>DAS {das.dias===0?"vence hoje":das.dias===1?"vence amanhã":"em "+das.dias+" dias"}</b><strong>{fmtMoney(fcDasDoMes(state, das.iso.slice(0,7)))}</strong><p>{dataBR(das.iso).slice(0,5)}{das.aviso ? ", "+(new Date(das.iso+"T00:00:00").getDay()===0?"domingo":"sábado")+": confira na guia" : ""}</p><button className="btn btn-ghost" onClick={()=>irPara("Notas e MEI")}>Abrir DAS</button></div>}
+        </div>
+      </div>
+
+      <div className="card fr-card">
+        <div className="fc-cab"><h3>Meta de <em>{mesMin}</em></h3>{(alvo>0||alvoAcoes>0) && <button className="btn btn-ghost" onClick={()=>setMetas(true)}>Editar meta</button>}</div>
+        {alvo>0 ? <div className="fr-meta">
+          <div className="fr-anel"><svg viewBox="0 0 120 120"><circle cx="60" cy="60" r="52"/><circle className="on" cx="60" cy="60" r="52" strokeDasharray={`${Math.min(1,recebido/alvo)*volta} ${volta}`}/></svg><b>{pct}%</b></div>
+          <div className="fr-meta-t"><b>{recebido>=alvo ? "Meta batida!" : `Faltam ${fmtMoney(alvo-recebido)}`}</b><p>{fmtMoney(recebido)} recebidos de {fmtMoney(alvo)}.{recebido<alvo && meses[0].v>0 ? ` Com o que ainda está previsto, ${mesMin} fecha em ${fmtMoney(recebido+meses[0].v)}.` : ""}</p>{alvoAcoes>0 && <p>{fechados} de {alvoAcoes} ações fechadas.</p>}</div>
+        </div> : <div className="fr-meta-v"><p className="fr-txt">Quanto você quer receber em {mesMin}? Você já recebeu {fmtMoney(recebido)} e ainda tem {fmtMoney(meses[0].v)} previsto.</p>
+          <div className="fr-chips">{[3000,5000,8000].map(v=><button key={v} onClick={()=>meterMeta(v)}>{"R$ "+(v/1000)+" mil"}</button>)}<button className="outro" onClick={()=>setMetas(true)}>Outro valor</button></div>{alvoAcoes>0 && <p className="fr-txt">{fechados} de {alvoAcoes} ações fechadas.</p>}</div>}
+      </div>
+
+      <div className="card fr-card">
+        <div className="fc-cab"><h3>Próximos a <em>entrar</em></h3><button className="btn btn-ghost" onClick={()=>irPara("Lançamentos","previsao")}>Ver todos</button></div>
+        {proximas.length===0 ? <p className="fr-txt">Nenhum valor previsto.</p> : proximas.slice(0,5).map(t=>{ const job = jobDe(t), d = new Date(t.data+"T00:00:00"), hoje = t.data===fcHoje(); return <div className="fr-lin" key={t.id} onClick={()=>onEditar(t)}>
+          <span className={"fr-dia"+(hoje?" hoje":"")}><b>{d.getDate()}</b>{hoje ? "hoje" : monthNames[d.getMonth()].slice(0,3).toLowerCase()}</span>
+          <DbLogo marca={job?job.marca:t.descricao} logos={state.logosMarcas||{}}/>
+          <div className="fr-lin-n"><b>{job?fcMarca(job.marca):t.descricao}</b><small>{fcDetalhe(t,job)}</small></div><strong>{fmtMoneyCur(t.valor,t.moeda)}</strong></div>; })}
       </div>
       {metas && <MetasModal state={state} updateState={updateState} ano={n.getFullYear()} mes={n.getMonth()} onClose={()=>setMetas(false)}/>}
     </div>
@@ -10348,7 +10434,7 @@ function Financeiro({state, updateState, go, pessoal, semTopo}){
 
       <div className={pessoal ? "" : "fc-barra"}>
         <div className="tabs" style={pessoal ? {marginBottom:18, flexWrap:"wrap"} : undefined}>
-          {(pessoal ? ["Transações","Histórico Financeiro","Previsão","Evolução"] : ["Resumo","Lançamentos","Análises","Notas e MEI"]).map(t=>
+          {(pessoal ? ["Transações","Histórico Financeiro","Previsão","Evolução"] : ["Resumo","Lançamentos","Custos fixos","Análises","Notas e MEI"]).map(t=>
             <div key={t} className={"tab "+(pageTab===t?"active":"")} onClick={()=>setPageTab(t)}>{t}</div>
           )}
         </div>
@@ -10356,6 +10442,7 @@ function Financeiro({state, updateState, go, pessoal, semTopo}){
       </div>
 
       {pageTab==="Resumo" && <ResumoCNPJ state={state} updateState={updateState} irPara={irPara} onEditar={setEditing}/>}
+      {pageTab==="Custos fixos" && <CustosCNPJ state={state} updateState={updateState} irPara={irPara}/>}
       {pageTab==="Análises" && <AnalisesCNPJ state={state} abrirMes={(a,m)=>{ setYear(a); setMonth(m); setFilter("Todos"); setPeriodMode("mes"); setPageTab("Lançamentos"); }}/>}
       {pageTab==="Lançamentos" && (()=>{
         const desp = periodMode==="periodo" ? fcDespesas(state, d=>d>=periodStart && d<=periodEnd) : fcDespesas(state, d=>d.slice(0,7)===`${year}-${String(month+1).padStart(2,"0")}`);
