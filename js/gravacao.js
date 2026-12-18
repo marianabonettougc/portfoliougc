@@ -14,26 +14,43 @@
   const toast = (m, erro) => { const t = $("#toast"); if (!t) return; t.textContent = m; t.classList.toggle("erro", !!erro); t.classList.add("visivel"); clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.remove("visivel"), 3800); };
 
   const css = `
-  .gv{max-width:820px;margin:0 auto;padding:8px 4px 60px}
-  .gv-topo{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin-bottom:14px}
-  .gv-topo p{margin:0;color:var(--suave);font-size:13px}
-  .gv-item{display:flex;gap:14px;align-items:center;width:100%;text-align:left;background:var(--cartao);border:1px solid var(--linha);border-radius:14px;padding:14px 16px;margin-bottom:10px;cursor:pointer;font:inherit;color:var(--texto)}
-  .gv-item:hover{background:var(--principal-suave)}
-  .gv-logo{width:42px;height:42px;border-radius:50%;border:1px solid var(--linha);background:var(--bege) center/contain no-repeat;flex:none}
-  .gv-item>div{flex:1;min-width:0}.gv-item b,.gv-item small{display:block}.gv-item small{color:var(--suave);font-size:12.5px}
-  .gv-barra{height:6px;border-radius:9px;background:var(--bege);overflow:hidden;margin-top:8px}.gv-barra i{display:block;height:100%;background:var(--principal);transition:width .2s}
-  .gv-aviso{background:#f7ecc9;color:#7a5a12;border-radius:12px;padding:10px 14px;font-size:13px;margin:0 0 12px}
-  .gv-cab{position:sticky;top:0;z-index:3;background:var(--cartao);border:1px solid var(--linha);border-radius:14px;padding:12px 16px;margin-bottom:14px}
-  .gv h3{font-family:"DM Serif Display",serif;font-weight:400;color:#705548;font-size:22px;margin:18px 0 8px}
-  .gv-cena{background:var(--cartao);border:1px solid var(--linha);border-radius:14px;padding:16px 18px;margin-bottom:12px}
-  .gv-cena.ok{opacity:.6}.gv-cena h4{margin:0 0 8px;font-size:14px;color:var(--principal)}
-  .gv-fala{font-size:20px;line-height:1.45;margin:0 0 10px;white-space:pre-line}
-  .gv-det{font-size:14px;line-height:1.5;margin:0 0 6px;white-space:pre-line}.gv-det b{color:var(--principal)}
-  .gv-checks{display:flex;gap:8px;margin-top:12px}
-  .gv-check{flex:1;min-height:46px;border:1px solid var(--linha-forte);border-radius:12px;background:#fff;font:inherit;font-size:14px;font-weight:600;color:var(--texto);cursor:pointer}
+  #aba-gravacao>.mb-ferramentas-secoes{display:none}
+  .gv{max-width:980px;margin:0 auto;padding:6px 4px 70px;--gv-m:#5a3e2e;--gv-c:#f6eddf;--gv-c2:#efe4d3;--gv-g:#fceea8}
+  .gv em{font-style:italic;font-weight:800;background:linear-gradient(transparent 55%,var(--gv-g) 55%);padding:0 .08em}
+  .gv h2,.gv h3,.gv .gv-nome{font-family:"Playfair Display",serif;font-weight:400;color:var(--gv-m);margin:0}
+  .gv h2{font-size:30px;line-height:1.15}.gv h3{font-size:23px;margin:30px 0 14px}
+  .gv-topo{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin-bottom:20px}
+  .gv-pil{border:0;border-radius:999px;background:var(--gv-c2);color:var(--gv-m);font:inherit;font-size:13.5px;font-weight:600;padding:10px 18px;cursor:pointer}
+  .gv-pil.forte{background:var(--gv-m);color:#fff}
+  .gv-grade{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:16px}
+  .gv-item{display:flex;flex-direction:column;gap:16px;text-align:left;background:#fffdf8;border:1px solid var(--linha);border-radius:24px;padding:22px;cursor:pointer;font:inherit;color:var(--texto);transition:transform .18s,box-shadow .18s}
+  .gv-item:hover{transform:translateY(-3px);box-shadow:0 12px 28px rgba(90,62,46,.12)}
+  .gv-linha{display:flex;gap:14px;align-items:center}.gv-linha>div{flex:1;min-width:0}
+  .gv-logo{width:56px;height:56px;border-radius:18px;border:1px solid var(--linha);background:#fff center/78% no-repeat;flex:none;display:grid;place-items:center;font-family:"Playfair Display",serif;font-size:24px;color:var(--gv-m)}
+  .gv .gv-nome{font-size:21px;line-height:1.2}
+  .gv-sub{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;color:var(--suave);font-size:13px;line-height:1.4;margin-top:3px}
+  .gv-tags{display:flex;gap:6px;flex-wrap:wrap}.gv-tag{border-radius:999px;background:var(--gv-c);color:var(--gv-m);font-size:12px;font-weight:600;padding:5px 11px}.gv-tag.esp{background:none;border:1px dashed #cdb69b}
+  .gv-pe{display:flex;justify-content:space-between;font-size:13px;font-weight:600;color:var(--gv-m);margin-bottom:8px}
+  .gv-barra{height:9px;border-radius:9px;background:var(--gv-c2);overflow:hidden}.gv-barra i{display:block;height:100%;border-radius:9px;background:var(--gv-m);transition:width .3s}
+  .gv-cab{position:sticky;top:8px;z-index:3;background:#fffdf8;border:1px solid var(--linha);border-radius:24px;padding:16px 20px;margin-bottom:18px;box-shadow:0 8px 22px rgba(90,62,46,.08)}
+  .gv-anel{--p:0;width:62px;height:62px;border-radius:50%;flex:none;display:grid;place-items:center;background:radial-gradient(#fffdf8 60%,transparent 62%),conic-gradient(var(--gv-m) calc(var(--p)*1%),var(--gv-c2) 0);font-size:14px;font-weight:700;color:var(--gv-m)}
+  .gv-aviso{background:var(--gv-c);border-left:4px solid #c19a6b;color:var(--gv-m);border-radius:14px;padding:12px 16px;font-size:13.5px;line-height:1.5;margin:0 0 16px}
+  .gv-cena{display:grid;grid-template-columns:46px 1fr;gap:4px 16px;background:#fffdf8;border:1px solid var(--linha);border-radius:24px;padding:22px;margin-bottom:14px;transition:background .2s}
+  .gv-n{width:46px;height:46px;border-radius:50%;background:var(--gv-c2);color:var(--gv-m);display:grid;place-items:center;font-family:"Playfair Display",serif;font-size:20px;font-weight:700}
+  .gv-cena h4{margin:0;align-self:center;font-size:13px;letter-spacing:.06em;text-transform:uppercase;font-weight:600;color:#8a634b}
+  .gv-corpo{grid-column:2;min-width:0}
+  .gv-fala{font-size:21px;line-height:1.5;font-weight:500;color:#3d2b20;margin:8px 0 16px;white-space:pre-line}
+  .gv-dets{display:grid;gap:10px;background:var(--gv-c);border-radius:16px;padding:14px 16px;margin:8px 0 0}
+  .gv-det{display:grid;grid-template-columns:88px 1fr;gap:10px;font-size:14px;line-height:1.5;margin:0;white-space:pre-line;overflow-wrap:anywhere}.gv-det b{font-size:12px;font-weight:600;color:#8a634b;padding-top:2px}
+  .gv-checks{display:flex;gap:10px;margin-top:16px}
+  .gv-check{flex:1;max-width:230px;min-height:50px;display:flex;align-items:center;justify-content:center;gap:10px;border:1.5px solid #d9c5ab;border-radius:999px;background:#fff;font:inherit;font-size:14px;font-weight:600;color:var(--gv-m);cursor:pointer;transition:.15s}
+  .gv-check i{width:22px;height:22px;border-radius:50%;border:1.5px solid #c19a6b;display:grid;place-items:center;flex:none}.gv-check svg{width:13px;opacity:0}
   .gv-check[aria-pressed=true]{background:var(--verde-suave);border-color:var(--verde);color:var(--verde)}
-  .gv-vazio{padding:40px;text-align:center;color:var(--suave);background:var(--cartao);border:1px solid var(--linha);border-radius:14px}
-  .gv details{margin-top:16px;font-size:13.5px}.gv details pre{white-space:pre-wrap;font:inherit}
+  .gv-check[aria-pressed=true] i{background:var(--verde);border-color:var(--verde);color:#fff}.gv-check[aria-pressed=true] svg{opacity:1}
+  .gv-cena.ok{background:#fbf5e6}.gv-cena.ok .gv-n{background:var(--verde);color:#fff}.gv-cena.ok .gv-fala,.gv-cena.ok .gv-dets{opacity:.5}
+  .gv-vazio{padding:56px 24px;text-align:center;color:var(--suave);background:#fffdf8;border:1px dashed #cdb69b;border-radius:24px}
+  .gv details{margin-top:20px;font-size:13.5px;color:var(--suave)}.gv summary{cursor:pointer;font-weight:600;color:var(--gv-m)}.gv details pre{white-space:pre-wrap;font:inherit;line-height:1.6}
+  @media (max-width:700px){.gv h2{font-size:26px}.gv-grade{grid-template-columns:1fr}.gv-cena{padding:18px 16px;grid-template-columns:40px 1fr;gap:4px 12px}.gv-n{width:40px;height:40px;font-size:18px}.gv-corpo{grid-column:1/-1}.gv-det{grid-template-columns:1fr;gap:0}.gv-check{max-width:none;padding:0 8px}.gv-cab{top:64px;padding:12px 14px}.gv-cab .gv-logo{display:none}}
   `;
   function estilos() { if ($("#gv-css")) return; const s = document.createElement("style"); s.id = "gv-css"; s.textContent = css; document.head.appendChild(s); }
 
@@ -108,31 +125,35 @@
   }
 
   function pintar() { const it = st.itens.find((x) => x.id === st.aberto); if (it) pintarRoteiro(it); else pintarLista(); }
+  const inicial = (it) => (it.logo ? "" : esc(it.marca.trim().charAt(0).toUpperCase()));
+  const porLogo = (el, it) => { if (el && it.logo) el.style.backgroundImage = `url(${JSON.stringify(it.logo)})`; };
   function pintarLista() {
     const raiz = $("#aba-gravacao"), vis = st.itens.filter((x) => x.feito === st.feitos), n = st.itens.filter((x) => x.feito).length;
-    raiz.innerHTML = `<div class="gv"><div class="gv-topo"><p>Os roteiros aprovados entram aqui sozinhos. Abrir por aqui nunca conta como a marca abriu.</p>
-      <button class="btn" data-feitos>${st.feitos ? "← Para gravar" : `Já gravados (${n})`}</button></div>
-      ${vis.map((it) => { const c = conta(it), esp = it.blocos.filter((b) => !b.aprovado).length; return `<button type="button" class="gv-item" data-it="${it.id}"><span class="gv-logo"></span><div><b>${esc(it.marca)}</b><small>${esc(it.titulo)} · versão ${it.versao}</small>
-        <small>${c.ok} de ${c.total} gravados${esp ? ` · ${esp} roteiro${esp > 1 ? "s" : ""} ainda em aprovação` : ""}${it.nova ? ` · versão ${it.nova} em aprovação` : ""}</small><div class="gv-barra"><i style="width:${c.pct}%"></i></div></div></button>`; }).join("") || `<div class="gv-vazio">${st.feitos ? "Nenhum roteiro gravado ainda." : "Nenhum roteiro aprovado esperando gravação."}</div>`}</div>`;
+    raiz.innerHTML = `<div class="gv"><div class="gv-topo"><h2>${st.feitos ? "Já <em>gravados</em>" : "Hora de <em>gravar</em>"}</h2>
+      <button type="button" class="gv-pil" data-feitos>${st.feitos ? "← Para gravar" : `Já gravados · ${n}`}</button></div>
+      ${vis.length ? `<div class="gv-grade">${vis.map((it) => { const c = conta(it), esp = it.blocos.filter((b) => !b.aprovado).length; return `<button type="button" class="gv-item" data-it="${it.id}"><div class="gv-linha"><span class="gv-logo">${inicial(it)}</span><div><span class="gv-nome">${esc(it.marca)}</span><span class="gv-sub">${esc(it.titulo)}</span></div></div>
+        <div class="gv-tags"><span class="gv-tag">Versão ${it.versao} aprovada</span>${esp ? `<span class="gv-tag esp">${esp} em aprovação</span>` : ""}${it.nova ? `<span class="gv-tag esp">Versão ${it.nova} em aprovação</span>` : ""}</div>
+        <div style="margin-top:auto"><div class="gv-pe"><span>${c.ok} de ${c.total} gravados</span><span>${c.ok ? "Continuar" : "Começar"} →</span></div><div class="gv-barra"><i style="width:${c.pct}%"></i></div></div></button>`; }).join("")}</div>` : `<div class="gv-vazio">${st.feitos ? "Nenhum roteiro gravado ainda." : "Nenhum roteiro esperando gravação. Quando a marca aprovar, ele aparece aqui."}</div>`}</div>`;
     $$("[data-it]", raiz).forEach((b) => {
-      const it = st.itens.find((x) => x.id === +b.dataset.it); if (it.logo) $(".gv-logo", b).style.backgroundImage = `url(${JSON.stringify(it.logo)})`;
+      const it = st.itens.find((x) => x.id === +b.dataset.it); porLogo($(".gv-logo", b), it);
       b.onclick = () => { st.aberto = it.id; pintar(); window.scrollTo(0, 0); };
     });
     $("[data-feitos]", raiz).onclick = () => { st.feitos = !st.feitos; pintar(); };
   }
-  function progresso(raiz, it) { const c = conta(it); $("[data-num]", raiz).textContent = `${c.ok} de ${c.total} gravados`; $(".gv-barra i", raiz).style.width = c.pct + "%"; }
+  function progresso(raiz, it) { const c = conta(it); $("[data-num]", raiz).textContent = `${c.ok} de ${c.total} gravados`; const a = $(".gv-anel", raiz); a.textContent = c.pct + "%"; a.style.setProperty("--p", c.pct); }
   function pintarRoteiro(it) {
     const raiz = $("#aba-gravacao"), varios = it.blocos.length > 1;
-    const bt = (k, t) => `<button type="button" class="gv-check" data-k="${k}" aria-pressed="${!!it.marcas[k]}">${t}</button>`;
-    raiz.innerHTML = `<div class="gv"><div class="gv-topo"><button class="btn" data-voltar>← Voltar</button><button class="btn btn-principal" data-fim>${it.feito ? "Voltar para gravar" : "Concluir gravação"}</button></div>
-      <div class="gv-cab"><b>${esc(it.marca)}</b> · ${esc(it.titulo)} <small data-num></small><div class="gv-barra"><i></i></div></div>
+    const bt = (k, t) => `<button type="button" class="gv-check" data-k="${k}" aria-pressed="${!!it.marcas[k]}"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12l6 6L20 6"/></svg></i>${t}</button>`;
+    const det = (r, v) => (v ? `<p class="gv-det"><b>${r}</b><span>${esc(v)}</span></p>` : "");
+    const cartao = (c) => { const n = c.k[0] === "g" ? "G" : +c.k.split(":")[1] + 1, dets = det("Imagem", c.img) + det("Lettering", c.let) + det("Referência", c.ref);
+      return `<article class="gv-cena${chaves(c).every((k) => it.marcas[k]) ? " ok" : ""}"><span class="gv-n">${n}</span><h4>${esc(c.t)}</h4><div class="gv-corpo">${c.fala ? `<p class="gv-fala">${esc(c.fala)}</p>` : ""}${dets ? `<div class="gv-dets">${dets}</div>` : ""}
+        <div class="gv-checks">${bt("c:" + c.k, "Cena")}${c.fala ? bt("f:" + c.k, "Fala") : ""}</div></div></article>`; };
+    raiz.innerHTML = `<div class="gv"><div class="gv-topo"><button type="button" class="gv-pil" data-voltar>← Roteiros</button><button type="button" class="gv-pil forte" data-fim>${it.feito ? "Voltar para gravar" : "Concluir gravação"}</button></div>
+      <div class="gv-cab gv-linha"><span class="gv-logo">${inicial(it)}</span><div><span class="gv-nome">${esc(it.marca)}</span><span class="gv-sub">${esc(it.titulo)}</span><small data-num style="color:#8a634b;font-weight:600"></small></div><span class="gv-anel"></span></div>
       ${it.nova ? `<p class="gv-aviso">Esta é a versão ${it.versao}, aprovada. A versão ${it.nova} já foi enviada e ainda espera a marca aprovar: confira antes de gravar.</p>` : ""}
-      ${it.blocos.map((b) => `${varios ? `<h3>Roteiro ${b.i + 1}${tem(b.nome) ? " · " + esc(b.nome) : ""}</h3>` : ""}${!b.aprovado ? `<p class="gv-aviso">Ainda em aprovação. Ele aparece aqui quando a marca aprovar.</p>` : `
-        ${tem(b.noset) ? `<p class="gv-det"><b>No set:</b> ${esc(b.noset)}</p>` : ""}
-        ${cartoes(b).map((c) => `<article class="gv-cena${chaves(c).every((k) => it.marcas[k]) ? " ok" : ""}"><h4>${esc(c.t)}</h4>${c.fala ? `<p class="gv-fala">${esc(c.fala)}</p>` : ""}
-          ${c.img ? `<p class="gv-det"><b>Imagem:</b> ${esc(c.img)}</p>` : ""}${c.let ? `<p class="gv-det"><b>Lettering:</b> ${esc(c.let)}</p>` : ""}${c.ref ? `<p class="gv-det"><b>Referência:</b> ${esc(c.ref)}</p>` : ""}
-          <div class="gv-checks">${bt("c:" + c.k, "🎬 Cena gravada")}${c.fala ? bt("f:" + c.k, "🎙️ Fala gravada") : ""}</div></article>`).join("")}`}`).join("")}
+      ${it.blocos.map((b) => `${varios ? `<h3>Roteiro ${b.i + 1}${tem(b.nome) ? ` · <em>${esc(b.nome)}</em>` : ""}</h3>` : ""}${!b.aprovado ? `<p class="gv-aviso">Ainda em aprovação. Ele aparece aqui quando a marca aprovar.</p>` : `${tem(b.noset) ? `<p class="gv-aviso"><b>No set:</b> ${esc(b.noset)}</p>` : ""}${cartoes(b).map(cartao).join("")}`}`).join("")}
       <details><summary>Ver o roteiro completo</summary><pre>${esc(it.texto)}</pre></details></div>`;
+    porLogo($(".gv-logo", raiz), it);
     progresso(raiz, it);
     $("[data-voltar]", raiz).onclick = () => { st.aberto = null; pintar(); };
     $("[data-fim]", raiz).onclick = () => { mudar(it, { feito: !it.feito }); st.aberto = null; pintar(); toast(it.feito ? "Gravação concluída. Está em Já gravados." : "Voltou para a lista de gravar."); };
