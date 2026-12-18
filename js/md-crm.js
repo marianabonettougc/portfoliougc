@@ -14,7 +14,7 @@
 (function () {
   "use strict";
   const PLAT = { shopee: "Shopee", mercadolivre: "Mercado Livre", ambas: "Shopee + ML", geral: "Todas" };
-  const FORMATOS = ["Reels", "Stories", "Feed", "Carrossel", "TikTok", "Live", "Vídeo da loja", "Outro"];
+  const FORMATOS = ["Chamada de grupo", "Link do dia", "Reels", "Stories", "Feed", "Carrossel", "TikTok", "Live", "Vídeo da loja", "Outro"];
   const MESES = ["janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho", "agosto", "setembro", "outubro", "novembro", "dezembro"];
   const DSEM = ["domingo", "segunda", "terça", "quarta", "quinta", "sexta", "sábado"];
   const DCURTO = ["seg", "ter", "qua", "qui", "sex", "sáb", "dom"];
@@ -44,7 +44,7 @@
   function montar(raiz, opc) {
     const api = opc.api;
     const st = {
-      eu: null, influencers: [], eventos: [], acoes: [], hoje: hojeLocal(),
+      eu: null, influencers: [], eventos: [], acoes: [], rasc: [], hoje: hojeLocal(),
       parte: ler("mdc-parte") || "geral", fInf: ler("mdc-finf") || "", fPlat: "", busca: "", mes: null,
       ordem: { col: "data", asc: true }, fStatus: "", aberto: {}, acessos: null, verPassadas: false, fichaInf: null,
     };
@@ -89,13 +89,14 @@
     // ---------- carregar ----------
     async function carregar() {
       const d = await api("dados");
-      st.eu = d.eu; st.influencers = d.influencers; st.eventos = d.eventos; st.acoes = d.acoes; st.hoje = d.hoje || hojeLocal();
+      st.eu = d.eu; st.influencers = d.influencers; st.eventos = d.eventos; st.acoes = d.acoes.filter((a) => a.aprovacao !== "rascunho"); st.rasc = d.acoes.filter((a) => a.aprovacao === "rascunho"); st.hoje = d.hoje || hojeLocal();
       if (!st.mes) st.mes = st.hoje.slice(0, 7);
       if (st.fInf && !st.influencers.some((i) => i.id === st.fInf)) st.fInf = "";
     }
 
     function partes() {
       const l = [["geral", "Visão geral"], ["pipeline", equipe() ? "Pipeline" : "Minhas divulgações"], ["lista", "Lista"]];
+      if (dona()) l.splice(1, 0, ["aprovar", "Aprovar"]);
       if (equipe()) l.push(["influencers", "Influencers"]);
       l.push(["calendario", "Calendário"], ["campanhas", "Campanhas"]);
       (opc.extras || []).forEach((x) => l.push([x.id, x.nome]));
@@ -119,7 +120,7 @@
             </div>
             ${equipe() ? `<div class="mdc-cab-acoes"><button class="mdc-btn escuro" data-nova>${IC.mais}Nova divulgação</button></div>` : ""}
           </header>
-          <nav class="mdc-abas" role="tablist">${ps.map(([k, t]) => `<button type="button" class="mdc-aba${k === st.parte ? " ativa" : ""}" data-parte="${k}">${esc(t)}${k === "pipeline" && atrasadas ? `<span class="mdc-bola">${atrasadas}</span>` : ""}</button>`).join("")}</nav>
+          <nav class="mdc-abas" role="tablist">${ps.map(([k, t]) => `<button type="button" class="mdc-aba${k === st.parte ? " ativa" : ""}" data-parte="${k}">${esc(t)}${k === "aprovar" && st.rasc.length ? `<span class="mdc-bola ok">${st.rasc.length}</span>` : ""}${k === "pipeline" && atrasadas ? `<span class="mdc-bola">${atrasadas}</span>` : ""}</button>`).join("")}</nav>
           <div class="mdc-corpo" id="mdc-corpo"></div>
         </div>`;
       raiz.querySelectorAll("[data-parte]").forEach((b) => b.onclick = () => irPara(b.dataset.parte));
@@ -127,7 +128,7 @@
       const corpo = raiz.querySelector("#mdc-corpo");
       const extra = (opc.extras || []).find((x) => x.id === st.parte);
       if (extra) return extra.desenhar(corpo, { toast });
-      ({ geral: pGeral, pipeline: pPipeline, lista: pLista, influencers: pInfluencers, calendario: pCalendario, campanhas: pCampanhas, acessos: pAcessos })[st.parte](corpo);
+      ({ geral: pGeral, aprovar: pAprovar, pipeline: pPipeline, lista: pLista, influencers: pInfluencers, calendario: pCalendario, campanhas: pCampanhas, acessos: pAcessos })[st.parte](corpo);
     }
     function irPara(p) { st.parte = p; gravar("mdc-parte", p); desenhar(); }
 
@@ -224,6 +225,70 @@
       div.querySelector(".mdc-check").onclick = (ev) => { ev.stopPropagation(); if (podeMarcar(a)) a.feito ? marcar(a, false) : janelaCheck(a); };
       div.onclick = () => gaveta(a);
       return div;
+    }
+
+    // ---------- Aprovar (só a Mari): sugestões da semana; só depois do ok vão para o app delas ----------
+    function segunda(d) { return somaDias(d, -((dt(d).getDay() + 6) % 7)); }
+    const NOME_TIPO = { chamada: "Chamada de grupo", link: "Link do dia", reels: "Reels" };
+    const paraZap = (a) => `*${a.titulo}*\n${diaLongo(a.data)}${a.horario ? " · " + a.horario : ""} · ${a.formato || ""}\n\n${a.descricao || ""}${a.link ? "\n\n" + a.link : ""}`;
+    async function copiarTexto(t) { try { await navigator.clipboard.writeText(t); toast("Copiado. É só colar no WhatsApp."); } catch (e) { toast("Não deu para copiar."); } }
+    function pAprovar(el) {
+      if (!st.semana) st.semana = st.rasc.length ? segunda(st.rasc[0].data) : segunda(st.hoje);
+      const ini = st.semana, fim = somaDias(ini, 6);
+      const meu = (a) => a.data >= ini && a.data <= fim && (!st.fInf || a.influencer_id === st.fInf);
+      const ras = st.rasc.filter(meu), ok = st.acoes.filter((a) => a.aprovado_em && meu(a));
+      const dias = [0, 1, 2, 3, 4, 5, 6].map((n) => somaDias(ini, n));
+      el.innerHTML = `
+        <div class="mdc-filtros"><div class="mdc-pilulas"><button class="mdc-pil${!st.fInf ? " on" : ""}" data-finf="">Todas</button>${st.influencers.map((i) => `<button class="mdc-pil${st.fInf === i.id ? " on" : ""}" data-finf="${i.id}">${avatar(i)}${esc(i.nome.split(" ")[0])}</button>`).join("")}</div>
+          <div class="mdc-ap-sem"><button class="mdc-btn ico" data-sem="-7" aria-label="Semana anterior">${IC.voltar}</button><b>${dataCurta(ini)} a ${dataCurta(fim)}</b><button class="mdc-btn ico" data-sem="7" aria-label="Próxima semana">${IC.seta}</button></div></div>
+        <section class="mdc-bloco mdc-ap-topo"><div><h3>${ras.length ? `${ras.length} ${ras.length > 1 ? "roteiros esperando" : "roteiro esperando"} o seu <em>ok</em>` : ok.length ? "Semana <em>aprovada</em>" : "Semana sem <em>roteiros</em>"}</h3>
+          <p>Elas só veem no aplicativo o que você aprovar.${ok.length ? ` Já enviados: ${ok.length}.` : ""}</p></div>
+          <div class="mdc-ev-btns"><button class="mdc-btn" data-gerar>${IC.ia}Gerar sugestões da semana</button>${ras.length ? `<button class="mdc-btn escuro" data-todos>${IC.check}Aprovar e enviar ${ras.length > 1 ? "os " + ras.length : ""}</button>` : ""}</div></section>
+        ${dias.map((d) => {
+          const l = [...ras, ...ok].filter((a) => a.data === d).sort((x, y) => ["chamada", "reels", "link"].indexOf(x.tipo) - ["chamada", "reels", "link"].indexOf(y.tipo));
+          return l.length ? `<h4 class="mdc-ap-dia">${esc(diaLongo(d))}</h4><div class="mdc-ap-grade">${l.map(cartaoAprovar).join("")}</div>` : "";
+        }).join("")}`;
+      el.querySelectorAll("[data-finf]").forEach((b) => b.onclick = () => { st.fInf = b.dataset.finf; gravar("mdc-finf", st.fInf); pAprovar(el); });
+      el.querySelectorAll("[data-sem]").forEach((b) => b.onclick = () => { st.semana = somaDias(ini, Number(b.dataset.sem)); pAprovar(el); });
+      const achar = (b) => st.rasc.concat(st.acoes).find((a) => a.id === b.closest("[data-ap]").dataset.ap);
+      const enviar = async (ids, b) => {
+        b.disabled = true;
+        try { const r = await api("aprovar", { ids }); await carregar(); desenhar(); toast(`${r.acoes.length > 1 ? r.acoes.length + " enviados" : "Enviado"} para o aplicativo.${r.celulares ? "" : " Elas ainda não ativaram os avisos: mande também no WhatsApp."}`); }
+        catch (e) { toast(e.message); b.disabled = false; }
+      };
+      const todos = el.querySelector("[data-todos]");
+      if (todos) todos.onclick = async () => { if (await confirmar(`Enviar ${ras.length} ${ras.length > 1 ? "roteiros" : "roteiro"} para ${st.fInf ? inf(st.fInf).nome : "as meninas"}?`, { ok: "Enviar" })) enviar(ras.map((a) => a.id), todos); };
+      el.querySelectorAll("[data-ok]").forEach((b) => b.onclick = () => enviar([achar(b).id], b));
+      el.querySelectorAll("[data-ed]").forEach((b) => b.onclick = () => janelaAcao(achar(b)));
+      el.querySelectorAll("[data-zap]").forEach((b) => b.onclick = () => copiarTexto(paraZap(achar(b))));
+      el.querySelectorAll("[data-ref]").forEach((b) => b.onclick = async () => {
+        const a = achar(b), pedido = window.painelDialogo ? await window.painelDialogo.texto("O que você quer mudar neste roteiro? (vazio = outra ideia)", "", { linhas: 3 }) : window.prompt("O que mudar?");
+        if (pedido === null || pedido === undefined || pedido === false) return;
+        b.disabled = true; b.textContent = "Refazendo…";
+        try { const r = await api("roteiro_refazer", { id: a.id, pedido }); Object.assign(a, r.acao); st.apAberto = a.id; pAprovar(el); toast("Roteiro novo pronto."); } catch (e) { toast(e.message); b.disabled = false; b.textContent = "Refazer"; }
+      });
+      el.querySelector("[data-gerar]").onclick = async (ev) => {
+        const b = ev.currentTarget, alvo = st.fInf ? [inf(st.fInf)] : st.influencers; b.disabled = true; let n = 0;
+        try {
+          for (const i of alvo) for (let t = 0; ; t++) {
+            b.textContent = `Escrevendo para ${i.nome.split(" ")[0]}…`;
+            try { n += (await api("semana_gerar", { inicio: ini, influencer_id: i.id })).criadas; break; }
+            catch (e) { if (e.status !== 429 || t > 3) throw e; b.textContent = "Esperando o limite da IA…"; await new Promise((z) => setTimeout(z, 31000)); }
+          }
+          toast(n ? n + " sugestões prontas para ler." : "Essa semana já está completa.");
+        } catch (e) { toast(e.message); }
+        await carregar(); if (st.parte === "aprovar") desenhar();
+      };
+    }
+    function cartaoAprovar(a) {
+      const i = inf(a.influencer_id), ras = a.aprovacao === "rascunho";
+      const campo = (n) => ((a.descricao || "").match(new RegExp("^" + n + ": (.+)$", "m")) || [])[1] || "";
+      const dor = campo("DOR QUE RESOLVE");
+      return `<article class="mdc-ap${ras ? "" : " ok"}" data-ap="${a.id}" style="--cor:${esc(i.cor)}">
+        <div class="mdc-ap-cab">${avatar(i)}<b>${esc(i.nome.split(" ")[0])}</b><span class="mdc-tag${a.tipo === "chamada" ? " prev" : ""}">${esc(NOME_TIPO[a.tipo] || a.formato || "Divulgação")}</span>${ras ? "" : `<span class="mdc-tag ok">enviado</span>`}</div>
+        <h5>${esc(a.titulo)}</h5>${dor ? `<p>${esc(dor)}</p>` : ""}
+        <details${st.apAberto === a.id ? " open" : ""}><summary>Ler o roteiro</summary><div class="mdc-ap-rot">${esc(a.descricao || "Sem roteiro.").replace(/^([A-ZÀ-Ú][A-ZÀ-Ú0-9 ]{3,}:?)/gm, "<b>$1</b>")}</div></details>
+        <div class="mdc-ev-btns">${ras ? `<button class="mdc-btn pq escuro" data-ok>Aprovar e enviar</button><button class="mdc-btn pq" data-ed>Editar</button><button class="mdc-btn pq" data-ref>Refazer</button>` : `<button class="mdc-btn pq" data-zap>Copiar para o WhatsApp</button>`}</div></article>`;
     }
 
     // ---------- Pipeline ----------
@@ -590,13 +655,13 @@
         try {
           const r = await api("acao_salvar", { acoes: lista });
           for (const s of r.acoes) { const k = st.acoes.findIndex((x) => x.id === s.id); if (k >= 0) st.acoes[k] = s; else st.acoes.push(s); }
-          st.acoes.sort((x, y) => (x.data + (x.horario || "")).localeCompare(y.data + (y.horario || "")));
+          await carregar();
           d.close(); toast(r.acoes.length > 1 ? r.acoes.length + " divulgações criadas." : "Salvo."); desenhar();
         } catch (e) { toast(e.message); b.disabled = false; b.textContent = "Salvar"; }
       };
       d.querySelector("[data-excluir]")?.addEventListener("click", async () => {
         if (!(await confirmar("Excluir esta divulgação?", { ok: "Excluir", perigo: true }))) return;
-        try { await api("acao_excluir", { id: a.id }); st.acoes = st.acoes.filter((x) => x.id !== a.id); d.close(); toast("Excluída."); desenhar(); } catch (e) { toast(e.message); }
+        try { await api("acao_excluir", { id: a.id }); await carregar(); d.close(); toast("Excluída."); desenhar(); } catch (e) { toast(e.message); }
       });
     }
     function janelaEvento(e) {
@@ -638,11 +703,12 @@
         <label class="mdc-campo"><span>Nome</span><input class="mdc-in" name="nome" value="${esc(i.nome || "")}"></label>
         <div class="mdc-g2"><label class="mdc-campo"><span>Instagram</span><input class="mdc-in" name="ig" placeholder="@" value="${esc(i.instagram || "")}"></label>
         <label class="mdc-campo"><span>Cor</span><input class="mdc-in cor" type="color" name="cor" value="${esc(i.cor || "#a87058")}"></label></div>
+        <label class="mdc-campo"><span>Sobre ela, para os roteiros (rotina, casa, jeito de falar, produtos que já tem)</span><textarea class="mdc-in" name="estilo" rows="4">${esc(i.estilo || "")}</textarea></label>
         ${i.id ? `<label class="mdc-check-linha"><input type="checkbox" name="ativo" ${i.ativo !== false ? "checked" : ""}>Ativa (desmarque para tirar do CRM sem apagar o histórico)</label>` : ""}`,
         `<button class="mdc-btn" value="x">Cancelar</button><button class="mdc-btn escuro" type="button" data-salvar>Salvar</button>`);
       d.querySelector("[data-salvar]").onclick = async () => {
         const q = (n) => d.querySelector(`[name=${n}]`);
-        const item = { id: i.id, nome: q("nome").value.trim(), instagram: q("ig").value.trim(), cor: q("cor").value, ativo: i.id ? q("ativo").checked : true, ordem: i.ordem ?? st.influencers.length + 1 };
+        const item = { id: i.id, nome: q("nome").value.trim(), instagram: q("ig").value.trim(), cor: q("cor").value, estilo: q("estilo").value.trim(), ativo: i.id ? q("ativo").checked : true, ordem: i.ordem ?? st.influencers.length + 1 };
         try { await api("influencer_salvar", { item }); d.close(); st.acessos = null; await carregar(); toast("Salvo."); desenhar(); } catch (e) { toast(e.message); }
       };
     }
