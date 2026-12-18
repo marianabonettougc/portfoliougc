@@ -346,7 +346,7 @@
     quadro: "Editor de roteiros: escreva e ajuste o roteiro deste conteúdo. Ele volta para o Quadro de produção quando você terminar.",
     central: "Biblioteca: todos os vídeos e posts de referência que você guardou, para consultar e modelar nos seus roteiros.",
     transcritos: "Cole o link de um vídeo para tirar a transcrição e analisar as cenas, a voz e por que ele funciona.",
-    laboratorio: "Seus Salvos do Instagram (pastas \u201cProduzir vídeos assim\u201d e \u201cGravar em…\u201d) já analisados, prontos para virar ideia de conteúdo.",
+    laboratorio: "O que você salvou no Instagram, já virado em ideia de vídeo para você gravar.",
     editorial: "Perfis de referência que você acompanha: mostra os posts que foram acima do normal e explica por que o gancho funcionou.",
     metricas: "Os números do seu Instagram, TikTok e YouTube (pelo Metricool): crescimento, alcance, melhores dias e horários e o que está indo bem ou mal.",
     campanhas: "Todas as suas campanhas de UGC e publi, do briefing à entrega. Tudo o que você cadastra aqui entra sozinho no Financeiro.",
