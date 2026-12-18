@@ -363,6 +363,18 @@
       }
       if (!yt.videos) ruim.push(["Sem vídeo novo", `Nenhum vídeo ou Short publicado nos últimos ${st.dias} dias. Um repost dos Reels como Shorts aproveita o canal que já tem público.`]);
     } else if (!lista.length) ruim.push(["Sem números ainda", "O Metricool ainda não trouxe vídeos do TikTok. Confira a conexão do TikTok no Metricool."]);
+    else {
+      const tk = tiktok(J), vids = lista.filter((p) => p.views != null), med = mediana(vids.map((p) => p.views));
+      const top = [...vids].sort((a, b) => b.views - a.views)[0];
+      if (top && top.views > 0) bom.push(["Vídeo que mais rodou", `"${primeira(top.legenda, 60)}" teve ${num(top.views)} visualizações${med && vids.length > 2 && top.views >= med * 1.5 ? `, ${(top.views / med).toLocaleString("pt-BR", { maximumFractionDigits: 1 })}x a mediana do período` : ""}.`]);
+      const eng = vids.filter((p) => engPost(p) > 0).sort((a, b) => engPost(b) - engPost(a))[0];
+      if (eng && eng !== top) bom.push(["Vídeo que mais engajou", `"${primeira(eng.legenda, 50)}" teve ${pct(engPost(eng))} de interações sobre o alcance.`]);
+      if (tk.viewsVar != null && tk.viewsVar >= 10) bom.push(["Views subindo", `${pct(tk.viewsVar, 0)} mais visualizações que no período anterior.`]);
+      if (tk.viewsVar != null && tk.viewsVar <= -5) ruim.push(["Views caindo", `${pct(Math.abs(tk.viewsVar), 0)} menos visualizações que no período anterior.`]);
+      const meta = Number(st.perfil && st.perfil.ritmo && st.perfil.ritmo.porSemana) || 3, porSem = lista.length / (st.dias / 7);
+      (porSem >= meta ? bom : ruim).push([porSem >= meta ? "Frequência" : "Frequência abaixo da meta", `${porSem.toLocaleString("pt-BR", { maximumFractionDigits: 1 })} vídeos por semana no período, a meta é ${meta}.`]);
+      if (vids.length < 4) ruim.push(["Poucos vídeos para comparar", `Só ${vids.length} no período: leia como pista, não como regra.`]);
+    }
     return { bom, ruim };
   }
   function plataformas(J) {
@@ -418,6 +430,10 @@
     const porTag = (t) => posts.filter((p) => p.tag === t).length;
     const topV = [...posts].filter((p) => p.views).sort((a, b) => b.views - a.views)[0];
     const topE = [...posts].filter((p) => Number(p.views) > 0).sort((a, b) => (((b.curtidas || 0) + (b.comentarios || 0)) / b.views) - (((a.curtidas || 0) + (a.comentarios || 0)) / a.views))[0];
+    // A busca por hashtag às vezes vem sem visualizações: aí valem as curtidas.
+    const comCurt = posts.filter((p) => Number(p.curtidas) > 0);
+    const topC = [...comCurt].sort((a, b) => b.curtidas - a.curtidas)[0];
+    const tagTop = [...new Set(comCurt.map((p) => p.tag))].map((tag) => { const l = comCurt.filter((p) => p.tag === tag); return { tag, n: l.length, curtidas: soma(l.map((p) => p.curtidas)) }; }).sort((a, b) => b.curtidas - a.curtidas)[0];
     const quando = (s) => (s ? new Date(s).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }) : "");
     const ocupado = st.buscando || st.analisando || !!(T.run && T.run.id);
     const cartaoTopico = (t) => {
@@ -438,8 +454,12 @@
     return `
     <div class="rs-kpis">
       ${kpi(0, "Tópicos em alta", num(topicos.length), "", topicos.length ? `${topicos.filter((t) => t.calor === "Em alta").length} em alta agora` : "atualize para montar", ICO.fogo)}
-      ${kpi(1, "Post mais visto", topV ? curto(topV.views) : "sem dado", "", topV ? `#${esc(topV.tag)} · @${esc(topV.perfil)}` : "nas hashtags que você acompanha", ICO.play)}
-      ${kpi(2, "Interações por visualização", topE ? pct(((topE.curtidas || 0) + (topE.comentarios || 0)) / topE.views * 100, 1) : "sem dado", "", topE ? `#${esc(topE.tag)} · @${esc(topE.perfil)}` : "sem dados suficientes para calcular", ICO.coracao)}
+      ${topV ? kpi(1, "Post mais visto", curto(topV.views), "", `#${esc(topV.tag)} · @${esc(topV.perfil)}`, ICO.play)
+        : topC ? kpi(1, "Post mais curtido", curto(topC.curtidas), "", `#${esc(topC.tag)} · @${esc(topC.perfil)}`, ICO.coracao)
+        : kpi(1, "Posts lidos", num(posts.length), "", "nas hashtags que você acompanha", ICO.play)}
+      ${topE ? kpi(2, "Interações por visualização", pct(((topE.curtidas || 0) + (topE.comentarios || 0)) / topE.views * 100, 1), "", `#${esc(topE.tag)} · @${esc(topE.perfil)}`, ICO.coracao)
+        : tagTop ? kpi(2, "Hashtag com mais curtidas", `#${esc(tagTop.tag)}`, "", `${num(tagTop.curtidas)} curtidas em ${tagTop.n} post${tagTop.n === 1 ? "" : "s"}`, ICO.hash)
+        : kpi(2, "Hashtags ligadas", num(tags.filter((t) => t.ativo).length), "", "atualize para ler os posts", ICO.hash)}
       ${kpi(3, "Bombou nos perfis", num(st.bombou.length), "", "que você acompanha, 2x ou mais o normal", ICO.coroa)}
     </div>
     <div class="rs-cartao"><div class="rs-cab"><h3>Temas e hashtags monitorados</h3><small>${tags.filter((t) => t.ativo).length} ligadas${T.buscadoEm ? ` · lidas em ${quando(T.buscadoEm)}` : ""}</small></div>
