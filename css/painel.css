@@ -3291,3 +3291,13 @@ body.ed-tela-cheia-on{overflow:hidden}
   html.app-tela-cheia .conteudo{padding-top:env(safe-area-inset-top)}
 }
 @media (max-width:900px){html.app-gestao .desc-aba{display:none!important}}
+
+/* =========================================================
+   COMPUTADOR: JANELA DO JOB NA TELA INTEIRA (dez/2026, pedido da Mari: "no painel com as infos da ação ainda tô achando bagunçado")
+   O aplicativo avisa {telaCheiaApp} quando a janela do job abre. No computador o iframe passa a ocupar a tela toda
+   (por cima do menu e do título da página), assim a janela do job tem a altura da tela e não fica espremida.
+   ========================================================= */
+@media (min-width:901px){
+  html.app-tela-cheia .gestao-app,
+  html.app-tela-cheia .so-planner .gestao-app{position:fixed!important;inset:0!important;width:100vw!important;max-width:none!important;min-width:0!important;height:100vh!important;min-height:0!important;margin:0!important;border:0!important;border-radius:0!important;z-index:900!important;background:transparent!important}
+}
