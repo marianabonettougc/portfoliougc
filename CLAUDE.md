@@ -608,7 +608,7 @@ Pedido da Mari: três áreas no menu Conteúdo (Conteúdos, Meus roteiros, Refer
 ## Visual jovial com grifado (17/12/2026, pedido da Mari: "cansando daquela estética, amei esse grifado")
 - css/jovial.css, carregado por último em admin/index.html e admin/gestao/index.html (html class "no-app"). Vale acima das notas antigas de visual do painel (DM Serif, degradê, menu de vidro). Não vale para o site, /cliente/, /financeiro e /md.
 - Título = Playfair Display 400 + a palavra-chave em <em>: itálico 800 com marca-texto --grifo #f4ea8e na metade de baixo. Uma palavra por título. Título novo precisa do <em> na palavra-chave; cabecalho() e #titulo-aba (js/admin.js) põem na última palavra sozinhos.
-- Menu marrom escuro #3a271c com o item aberto em creme, fundo creme liso #fbf5e6, aba escolhida e cabeçalho do calendário em amarelo. Referência: tela "o calendário de 2027" da @deborapimentap_, só o estilo.
+- Menu branco com o item aberto em creme (era marrom escuro até 18/12/2026), fundo creme liso #fbf5e6, aba escolhida e cabeçalho do calendário em creme (ver "Paleta harmonizada"). Referência: tela "o calendário de 2027" da @deborapimentap_, só o estilo.
 - Para voltar: tirar o <link> do jovial.css nos dois arquivos.
 
 ## Fluxo dos jobs depois da aprovação + Campanhas em andamento (17/12/2026, pedido da Mari)
@@ -651,3 +651,8 @@ Pedido da Mari: três áreas no menu Conteúdo (Conteúdos, Meus roteiros, Refer
 - Melhor dia: as médias dos dias ficam parecidas, então a altura da barra é pela diferença entre o pior e o melhor dia e cada barra mostra a % do melhor dia.
 - Frase do topo e descrição da aba somam Instagram, TikTok e YouTube. Vídeos do TikTok ganham interacoes = curtidas + comentários + compartilhamentos (engajamento por vídeo).
 - A tarefa diária "Sincronizar Instagram, TikTok e YouTube (Metricool) no painel" (13h53) agora grava também os blocos tiktok e youtube do metricool_redes (antes só o metricool_instagram).
+
+## Paleta harmonizada do painel (18/12/2026, pedido da Mari: "o marrom e o amarelo assim não acho que tá combinando", "precisa manter minha paleta")
+- Continua só marrom, creme, branco e amarelo (ela recusou trocar por rosa), cada cor com um papel: marrom #5a3e2e só em destaque (um cartão, período escolhido, melhor dia, arco); cremes #efe4d3 e #f6eddf em abas escolhidas, etiquetas e ícones; branco #fffdf8 nos cartões e no menu; amarelo #FCEEA8 só de marca-texto nos títulos, no selo "melhor" e na forma do 3º cartão. Nunca bloco amarelo ao lado de bloco marrom nem letra amarela no marrom. Vale acima das notas anteriores de Redes sociais e do visual jovial.
+- Redes sociais: as formas orgânicas (.rs-blob) voltaram no canto de baixo dos cartões, pedido dela pela pegada jovial. Gráfico em tons de marrom (COR em js/metricas.js): TikTok #5a3e2e, YouTube #a06f4d, Instagram #c19a6b.
+- MD > Marketplaces dentro do painel segue a mesma divisão (fim de css/jovial.css); o /md/ das influencers não mudou.

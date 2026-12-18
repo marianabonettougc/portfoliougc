@@ -38,7 +38,7 @@
   const banco = () => window.banco;
   const DIAS = ["Seg", "Ter", "Qua", "Qui", "Sex", "Sáb", "Dom"];
   const REDES = { instagram: "Instagram", tiktok: "TikTok", youtube: "YouTube" };
-  const COR = { instagram: "#6b4a35", youtube: "#c27a52", tiktok: "#4f7a54" };
+  const COR = { instagram: "#c19a6b", youtube: "#a06f4d", tiktok: "#5a3e2e" };
 
   const st = {
     dias: ler("mtDias", 30), aba: ler("rsAba", "geral"), rede: ler("rsRede", "instagram"), ordem: "views",
