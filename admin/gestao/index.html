@@ -16,10 +16,10 @@
   // O aplicativo só roda dentro do painel (cada página é uma aba). Aberto sozinho, volta para o painel.
   if (window.top === window.self) location.replace("../#dashboard");
 </script>
-<script src="../../js/banco.js?v=202612180020"></script>
-<script src="../../js/dialogos.js?v=202612180020"></script>
-<script src="../../js/metricool-ig.js?v=202612180020"></script>
-<script src="../../js/corretor.js?v=202612180020"></script>
+<script src="../../js/banco.js?v=202612180030"></script>
+<script src="../../js/dialogos.js?v=202612180030"></script>
+<script src="../../js/metricool-ig.js?v=202612180030"></script>
+<script src="../../js/corretor.js?v=202612180030"></script>
 <script>
   // Usa o mesmo banco e o mesmo login do painel (projeto Admin UGC)
   window.APP_CONFIG = { SUPABASE_URL: window.BANCO_URL, SUPABASE_ANON_KEY: window.BANCO_CHAVE };
@@ -2296,7 +2296,7 @@
 .apv-pal input{position:absolute;inset:0;opacity:0;width:100%;height:100%;cursor:pointer}
 .apv-pal i{display:block;width:26px;height:26px;border-radius:8px;border:1px solid rgba(107,74,53,.18)}
 </style>
-<link rel="stylesheet" href="../../css/jovial.css?v=202612180020">
+<link rel="stylesheet" href="../../css/jovial.css?v=202612180030">
 </head>
 <body>
 <div id="root"></div>
@@ -7418,7 +7418,7 @@ function OrgCard({j, onEdit, onDelete, onMarkPaid, onDuplicate, onDragStart}){
 }
 // cartão da grade de UGC's & Publis (17/12/2026, pedido da Mari: alinhar as datas, selo Hoje na própria data,
 // ações sempre no pé, logo da marca, valor junto do status, Marcar pago só depois da entrega, duplicar/excluir no •••)
-function JobCard({j, onEdit, onDelete, onMarkPaid, onDuplicate, draggable, onDragStart, logos}){
+function JobCard({j, onEdit, onDelete, onMarkPaid, onDuplicate, draggable, onDragStart, logos, onLogo}){
   const [menu,setMenu] = useState(false);
   const hoje = todayISO();
   const totalV = qtdItens(j.entregaveis?.videos), totalF = qtdItens(j.entregaveis?.fotos), totalS = qtdItens(j.entregaveis?.stories);
@@ -7450,7 +7450,7 @@ function JobCard({j, onEdit, onDelete, onMarkPaid, onDuplicate, draggable, onDra
   return (
     <div className="kanban-card jc" draggable={draggable} onDragStart={draggable ? (e)=>onDragStart(e, j.id) : undefined}>
       <div className="jc-topo">
-        <DbLogo marca={j.marca} logos={logos||{}}/>
+        <DbLogo marca={j.marca} logos={logos||{}} onTrocar={onLogo ? (novo)=>onLogo(j.marca, novo) : undefined}/>
         <div className="jc-nome">
           <div className="jc-selos">
             {j.categoria && <Badge tone={FINALIDADE_TONE[j.categoria]||"gray"}>{j.categoria}</Badge>}
@@ -7850,7 +7850,7 @@ function Jobs({state, updateState}){
         <JobsTabela list={list} colunasStatus={colunasStatus} onEdit={setEditing} setStatus={setStatus} markPaid={markPaid} duplicate={duplicate} remove={remove} logos={logos}/>
       ) : (
         <div className="grid grid-3">
-          {list.map(j=><JobCard key={j.id} j={j} logos={logos} onEdit={setEditing} onDelete={remove} onMarkPaid={markPaid} onDuplicate={duplicate} draggable={false}/>)}
+          {list.map(j=><JobCard key={j.id} j={j} logos={logos} onLogo={async (m, novo)=>{ let paleta = null; if(novo && novo.logo){ try{ paleta = await paletaDaLogo(novo.logo); }catch(e){} } trocarLogo(m, novo ? {...novo, paleta} : null); }} onEdit={setEditing} onDelete={remove} onMarkPaid={markPaid} onDuplicate={duplicate} draggable={false}/>)}
         </div>
       )}
 

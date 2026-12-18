@@ -643,3 +643,4 @@ Pedido da Mari: três áreas no menu Conteúdo (Conteúdos, Meus roteiros, Refer
 - Tabela rastreios (sql-rastreio.sql; RLS dona). Cron "rastreio-2x-dia" às 11h07 e 23h07 UTC (8h07 e 20h07 de Brasília): quando o status muda, grava um lembrete (item_tipo rastreio) que vai para o celular e o e-mail. Entregue há 3 dias para de acompanhar (parado).
 - E-mail de loja sem código (ex.: Hoomy, só "saiu para entrega" com NF) não dá para rastrear: precisa do código ou do link de rastreio da transportadora.
 - Logo da Sensodyne: cliente/logos/sensodyne.png + cliente/marcas.json (azul #0048A8).
+- (17/12/2026) Logo do cartão da grade de UGC's & Publis é trocável (toque na logo: enviar arquivo ou colar link); a paleta sai da logo (paletaDaLogo) e vai junto em logosMarcas.
