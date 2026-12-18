@@ -3299,5 +3299,5 @@ body.ed-tela-cheia-on{overflow:hidden}
    ========================================================= */
 @media (min-width:901px){
   html.app-tela-cheia .gestao-app,
-  html.app-tela-cheia .so-planner .gestao-app{position:fixed!important;inset:0!important;width:100vw!important;max-width:none!important;min-width:0!important;height:100vh!important;min-height:0!important;margin:0!important;border:0!important;border-radius:0!important;z-index:900!important;background:transparent!important}
+  html.app-tela-cheia .so-planner .gestao-app{position:fixed!important;inset:0!important;width:var(--tc-w,100vw)!important;max-width:none!important;min-width:0!important;height:var(--tc-h,100vh)!important;min-height:0!important;margin:0!important;border:0!important;border-radius:0!important;z-index:900!important;background:transparent!important}
 }

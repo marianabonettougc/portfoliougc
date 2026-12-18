@@ -461,6 +461,17 @@
   }
   // (dez/2026, pedido da Mari: "a barra fica mexendo") no celular o aplicativo fica preso entre o topo e a barra de baixo,
   // como um app: a página de fora não rola, só o aplicativo rola por dentro. Mede o topo e a barra de verdade.
+  // (17/12/2026) no computador a janela do job ocupa a tela toda: o painel usa zoom (html e .conteudo), então a largura
+  // e a altura da tela são divididas pelo zoom somado para o iframe cobrir a tela inteira de verdade
+  function medirTelaCheia() {
+    const f = document.querySelector("#aba-gestao .gestao-app"); if (!f) return;
+    let z = 1, a = f.parentElement;
+    while (a) { const v = parseFloat(getComputedStyle(a).zoom); if (v && isFinite(v)) z *= v; a = a.parentElement; }
+    const r = document.documentElement.style;
+    r.setProperty("--tc-w", (window.innerWidth / z) + "px");
+    r.setProperty("--tc-h", (window.innerHeight / z) + "px");
+  }
+  window.addEventListener("resize", () => { if (document.documentElement.classList.contains("app-tela-cheia")) medirTelaCheia(); });
   function medirMoldura() {
     requestAnimationFrame(() => {
       const r = document.documentElement, topo = document.querySelector(".topo"), barra = document.getElementById("barra-app");
@@ -578,7 +589,7 @@
   // o aplicativo pede para trocar de aba quando você clica num atalho dele (ex.: do Dashboard para UGC's & Publis)
   window.addEventListener("message", (e) => {
     // (dez/2026) janela do job em tela cheia no celular: o topo do painel some (o aplicativo mostra o próprio cabeçalho)
-    if (e.origin === location.origin && e.data && "telaCheiaApp" in e.data) { document.documentElement.classList.toggle("app-tela-cheia", Boolean(e.data.telaCheiaApp)); medirMoldura(); return; }
+    if (e.origin === location.origin && e.data && "telaCheiaApp" in e.data) { document.documentElement.classList.toggle("app-tela-cheia", Boolean(e.data.telaCheiaApp)); medirTelaCheia(); medirMoldura(); return; }
     // o olho de dentro do aplicativo (Dashboard) avisa o painel para o botão do topo ficar igual
     if (e.origin === location.origin && e.data && "ocultarValores" in e.data && !e.data.aba) { ocultoAgora = Boolean(e.data.ocultarValores); pintarOlho(); return; }
     if (e.origin !== location.origin || !e.data || !e.data.aba || !TITULOS[e.data.aba]) return;
