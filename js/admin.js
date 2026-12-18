@@ -636,11 +636,11 @@
   }
 
   // Blocos do Portfólio que minimizam (lembrado no aparelho em localStorage "pfFechados")
-  const PF_FECHADOS = "pfFechados";
-  const pfFechados = () => { try { return JSON.parse(localStorage.getItem(PF_FECHADOS) || '["links"]'); } catch (e) { return ["links"]; } };
+  const PF_FECHADOS = "pfFechados2"; // 18/12/2026: chave nova, os blocos de detalhe começam fechados
+  const PF_FECHADOS_INI = ["links", "horarios", "botoes", "paginas", "dispositivos"];
+  const pfFechados = () => { try { return JSON.parse(localStorage.getItem(PF_FECHADOS)) || PF_FECHADOS_INI.slice(); } catch (e) { return PF_FECHADOS_INI.slice(); } };
   const pfGuardar = (lista) => { try { localStorage.setItem(PF_FECHADOS, JSON.stringify(lista)); } catch (e) {} };
   const SETA_MIN = '<svg class="traco" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>';
-  const PF_BLOCOS = ["leitura", "funil", "horarios", "grafico", "origens", "links", "ultimas", "dispositivos", "ultimos-videos", "mais-videos", "botoes", "paginas", "meus-videos"];
   function blocoPf(id, titulo, extra, corpo, classe) {
     const fechado = pfFechados().includes(id);
     return `<div class="bloco pf-bloco${fechado ? " fechado" : ""}${classe ? " " + classe : ""}" data-bloco="${id}">
@@ -739,23 +739,10 @@
     const faisca = (serie) => { const mx = Math.max(0, ...serie); return `<div class="pf-faisca" aria-hidden="true">${serie.map((n, i) => `<i class="${i === serie.length - 1 ? "hoje" : ""}" style="height:${mx > 0 ? Math.max(n > 0 ? 12 : 4, Math.round(n / mx * 100)) : 4}%" title="${dias[i].data.toLocaleDateString("pt-BR")}: ${n}"></i>`).join("")}</div>`; };
     const kpi = (rotulo, valor, serie, hojeTxt, vari, dica) => `<div class="pf-kpi"${dica ? ` title="${esc(dica)}"` : ""}><small>${rotulo}</small><div class="pf-kpi-linha"><div><strong>${valor}</strong><span class="pf-kpi-per">${diasPeriodo} dias</span>${chipVar(vari)}<em>${hojeTxt}</em></div>${serie ? faisca(serie) : ""}</div></div>`;
     const sVisitas = dias.map(d => d.n);
-    const sPessoas = serieDe(visitas, "data", true);
-    const sCliques = serieDe(cliques, "criado_em");
-    const sContatos = serieDe(contatos, "criado_em");
     const sPlays = serieDe(reproducoes, "criado_em");
-    const sitePorDia = {}; Object.values(siteRid).forEach(o => { const k = chaveDia(o.ini); const x = sitePorDia[k] || (sitePorDia[k] = { s: 0, n: 0 }); x.s += o.seg; x.n++; });
-    const sSite = dias.map(d => sitePorDia[d.chave] ? Math.round(sitePorDia[d.chave].s / sitePorDia[d.chave].n) : 0);
     const siteAntRid = {}; eventosAnt.filter(e => e.evento === "tempo_site" && e.reproducao_id).forEach(e => { siteAntRid[e.reproducao_id] = Math.max(siteAntRid[e.reproducao_id] || 0, numero(e.segundos)); });
     const siteAntV = Object.values(siteAntRid), siteAntMedio = siteAntV.length ? siteAntV.reduce((a, b) => a + b, 0) / siteAntV.length : 0;
     const ult = (s) => s[s.length - 1] || 0;
-    const kpisGeral = [
-      kpi("Visitas", total, sVisitas, `Hoje ${deHoje}`, variacao(total, visitasAnt.length), contar ? "" : "Só pessoas de fora"),
-      kpi("Visitantes únicos", visitantes, sPessoas, `Hoje ${ult(sPessoas)}`, variacao(visitantes, new Set(visitasAnt.map(v => v.visitante_id).filter(Boolean)).size), "Pessoas diferentes, contadas pelo navegador de cada uma"),
-      kpi("Cliques em botões", cliques.length, sCliques, `Hoje ${ult(sCliques)}`, variacao(cliques.length, eventosAnt.filter(e => e.evento === "click").length), "Toques em botões e links do site"),
-      kpi("Contatos", contatos.length, sContatos, `Hoje ${ult(sContatos)}`, variacao(contatos.length, contatosAnt.length), "Marcas que enviaram o formulário do site"),
-      kpi("Vídeos assistidos", reproducoes.length, sPlays, `Hoje ${ult(sPlays)}`, variacao(reproducoes.length, eventosAnt.filter(e => e.evento === "video_play").length), "Vezes que deram play em um vídeo"),
-      kpi("Tempo médio no site", siteMedio != null ? fmtSeg(siteMedio) : "-", sitesSeg.length ? sSite : null, sitesSeg.length ? `${plural(sitesSeg.length, "visita medida", "visitas medidas")}` : "aparece com as próximas visitas", siteMedio != null ? variacao(Math.round(siteMedio), Math.round(siteAntMedio)) : null, "Tempo com a página aberta e a pessoa mexendo")
-    ].join("");
     const kpisVideo = [
       kpi("Vídeos assistidos", reproducoes.length, sPlays, `Hoje ${ult(sPlays)}`, variacao(reproducoes.length, eventosAnt.filter(e => e.evento === "video_play").length)),
       kpi("Tempo vendo vídeos", videoTotal ? fmtSeg(videoTotal) : "-", null, siteTotal && videoTotal ? Math.min(100, Math.round(videoTotal / siteTotal * 100)) + "% do tempo no site" : "soma de todos os vídeos assistidos", null),
@@ -780,7 +767,7 @@
     // leitura do período: só o que os números mostram
     const leitura = [];
     const diz = (tipo, texto) => leitura.push({ tipo, texto });
-    if (total === 0) diz("ideia", "Ainda não chegou nenhuma visita de fora neste período. Coloque o link do portfólio na bio e mande para as marcas usando os links com etiqueta (aba Visitantes).");
+    if (total === 0) diz("ideia", "Ainda não chegou nenhuma visita de fora neste período. Coloque o link do portfólio na bio e mande para as marcas usando os links com etiqueta (aba Quem visitou).");
     else {
       const vv = variacao(total, visitasAnt.length);
       if (vv != null && vv >= 15) diz("bom", `As visitas subiram ${vv}% comparando com os ${diasPeriodo} dias anteriores (${visitasAnt.length} para ${total}).`);
@@ -810,10 +797,42 @@
       const voltaram = Object.values(vezes).filter(n => n > 1).length;
       if (voltaram) diz("bom", `${plural(voltaram, "pessoa voltou", "pessoas voltaram")} ao portfólio mais de uma vez.`);
     }
+    // ---- Resumo (18/12/2026, pedido da Mari: "melhor de ver e de entender") ----
+    const antes = (n, txt) => temAnt ? `<em>${diasPeriodo} dias antes: ${txt != null ? txt : n}</em>` : "";
+    const num = (rotulo, valor, sub, ant, classe) => `<div class="pfr-num${classe ? " " + classe : ""}"><small>${rotulo}</small><strong>${valor}</strong><span>${sub}</span>${ant}</div>`;
+    const conjAnt = (ev, cond) => new Set(eventosAnt.filter(e => e.evento === ev && (!cond || cond(e))).map(e => e.visitante_id).filter(Boolean)).size;
+    const pessoasAnt = new Set(visitasAnt.map(v => v.visitante_id).filter(Boolean)).size;
+    const numeros = num("Pessoas no site", visitantes, `${plural(total, "visita", "visitas")} · ${deHoje} hoje`, antes(pessoasAnt), "escuro")
+      + num("Tempo que ficam", siteMedio != null ? fmtSeg(siteMedio) : "–", sitesSeg.length ? "em média, por visita" : "ainda sem medição", siteAntV.length ? antes(0, fmtSeg(siteAntMedio)) : "")
+      + num("Vídeos assistidos", reproducoes.length, reproducoes.length ? `por ${plural(quemPlay.size, "pessoa", "pessoas")}` : "ninguém deu play ainda", antes(eventosAnt.filter(e => e.evento === "video_play").length))
+      + num("Clicaram em contato", quemContato.size, plural(contatos.length, "formulário enviado", "formulários enviados"), antes(conjAnt("click", ehContato)));
+    const frase = visitantes === 0 ? `Ninguém de fora abriu seu portfólio nos últimos ${diasPeriodo} dias.`
+      : `<em>${plural(visitantes, "pessoa", "pessoas")}</em> ${visitantes === 1 ? "abriu" : "abriram"} seu portfólio. ${quemPlay.size ? `${quemPlay.size} ${quemPlay.size === 1 ? "assistiu" : "assistiram"} a algum vídeo` : "Ninguém assistiu aos vídeos"} e ${quemContato.size ? `${quemContato.size} ${quemContato.size === 1 ? "clicou" : "clicaram"} em contato` : "ninguém clicou em contato"}.`;
+    // cada play vai para a última visita da mesma pessoa que começou antes dele
+    const playsDaVisita = new Map();
+    reproducoes.forEach(e => {
+      if (!e.visitante_id) return; const q = new Date(e.criado_em).getTime() + 60000;
+      const v = todasVisitas.filter(x => x.visitante_id === e.visitante_id && new Date(x.data).getTime() <= q).sort((a, b) => new Date(b.data) - new Date(a.data))[0];
+      if (v) playsDaVisita.set(v, [...(playsDaVisita.get(v) || []), e]);
+    });
+    const ontem = hoje(); ontem.setDate(ontem.getDate() - 1);
+    const quando = (x) => { const d = new Date(x), k = chaveDia(d); return (k === hc ? "Hoje" : k === chaveDia(ontem) ? "Ontem" : d.toLocaleDateString("pt-BR", { weekday: "short", day: "2-digit", month: "2-digit" }).replace(".", "")) + " às " + d.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" }); };
+    const corOrigem = (nome) => CORES_PF[Math.max(0, origens.findIndex(([n]) => n === nome)) % CORES_PF.length];
+    const nomeOrigem = (n) => /^direto/i.test(n) ? "Link direto" : n;
+    const cartoesVisita = ultimas.map(v => {
+      const minha = ehMinha(v), sg = tempoDaVisita(v), pl = playsDaVisita.get(v) || [], orig = v.origem || "Direto";
+      return `<li class="pfr-visita"><span class="pfr-origem" style="background:${corOrigem(orig)}" aria-hidden="true">${esc(nomeOrigem(orig).slice(0, 1))}</span>
+        <div class="pfr-quem"><b>${esc(nomeOrigem(orig))}${minha ? " <small>(sua)</small>" : ""}</b><small>${quando(v.data)} · ${esc(v.dispositivo || "aparelho não identificado")}${v.origem_detalhe ? " · " + esc(v.origem_detalhe) : ""}</small></div>
+        <div class="pfr-fez"><span class="${sg != null && sg >= 60 ? "bom" : ""}">${sg != null ? "Ficou " + fmtSeg(sg) : "Tempo não medido"}</span>${pl.length ? pl.slice(0, 3).map(e => { const s = segDe(e); return `<span class="bom">▶ ${esc(e.video_titulo || "Vídeo")}${s != null ? " · " + fmtSeg(s) : ""}</span>`; }).join("") + (pl.length > 3 ? `<span>+${pl.length - 3}</span>` : "") : `<span class="nada">Não viu vídeos</span>`}</div>
+        ${v.visitante_id ? `<button class="btn pf-fui" type="button" data-fui="${esc(v.visitante_id)}" data-meu="${minha ? "0" : "1"}">${minha ? "Não fui eu" : "Fui eu"}</button>` : ""}</li>`; });
+    const semVisita = `<p class="vazio">Quando alguém de fora abrir seu site, a visita aparece aqui.</p>`;
+    const PESO = { atencao: 0, ideia: 1, bom: 2 };
+    const dicas = leitura.slice().sort((a, b) => PESO[a.tipo] - PESO[b.tipo]);
+    const liDica = (l) => `<li class="${l.tipo}"><i aria-hidden="true">${ICO_LEIT[l.tipo]}</i><span>${esc(l.texto)}</span></li>`;
     const ICO_LEIT = { bom: "✓", atencao: "!", ideia: "→" };
     sec.innerHTML = `
       <div class="pf-topo">
-        <div class="pf-abas" role="tablist">${[["geral", "Análise geral"], ["videos", "Vídeos"], ["visitantes", "Visitantes"]].map(([k, t]) => `<button type="button" role="tab" class="pf-aba${abaPf === k ? " ativa" : ""}" data-pfaba="${k}" aria-selected="${abaPf === k}">${t}</button>`).join("")}</div>
+        <div class="pf-abas" role="tablist">${[["geral", "Resumo"], ["visitantes", "Quem visitou"], ["videos", "Vídeos"]].map(([k, t]) => `<button type="button" role="tab" class="pf-aba${abaPf === k ? " ativa" : ""}" data-pfaba="${k}" aria-selected="${abaPf === k}">${t}</button>`).join("")}</div>
         <div class="pf-periodo" role="group" aria-label="Período das métricas">${[7, 14, 30].map(n => `<button type="button" class="${diasPeriodo === n ? "ativa" : ""}" data-pfdias="${n}">${n} dias</button>`).join("")}</div>
       </div>
       <div class="ferramentas pf-ferr" style="margin-bottom:10px">
@@ -821,27 +840,29 @@
         <div class="direita">
           <label class="check-linha" style="margin:0;font-size:11.5px;color:var(--suave)" title="Desligado: as visitas dos seus aparelhos e da sua internet não entram nos números.">
             <input type="checkbox" id="contar-minhas"${contar ? " checked" : ""}> Contar minhas visitas</label>
-          <button class="btn" type="button" id="pf-min-todos">${pfFechados().length >= PF_BLOCOS.length ? "Abrir todos" : "Minimizar todos"}</button>
           <button class="btn" type="button" id="btn-atualizar">Atualizar</button>
         </div>
       </div>
       ${!contar && minhasVisitas.length ? `<p class="analytics-nota pf-minhas">${plural(minhasVisitas.length, "visita sua ficou", "visitas suas ficaram")} de fora (aparelhos e internet que você usa no painel, ou marcadas como "Fui eu").</p>` : ""}
       <div class="pf-parte" data-parte="geral"${abaPf === "geral" ? "" : " hidden"}>
-        <div class="pf-kpis">${kpisGeral}</div>
-        ${blocoPf("leitura", "Leitura do período e o que melhorar", `<span class="analytics-contagem">calculado pelos seus números</span>`, leitura.length ? `<ul class="pf-leitura">${leitura.map(l => `<li class="${l.tipo}"><i aria-hidden="true">${ICO_LEIT[l.tipo]}</i><span>${esc(l.texto)}</span></li>`).join("")}</ul>` : `<p class="vazio">Com mais visitas, as leituras aparecem aqui.</p>`, "pf-largo pf-destaque")}
+        <p class="pfr-frase">${frase}</p>
+        <div class="pfr-nums">${numeros}</div>
+        <div class="analytics-grade pfr-dupla">
+        ${blocoPf("funil", "Até onde <em>chegaram</em>", `<span class="analytics-contagem">pessoas</span>`, visitantes === 0 ? `<p class="vazio">O caminho aparece quando chegarem visitas.</p>` :
+          `<ol class="pfr-funil">${funil.slice(0, 4).map(([nome, n], i) => `<li><span class="pfr-barra" style="width:${i === 0 ? 100 : Math.max(n ? 8 : 2, Math.min(100, pct(n, visitantes)))}%"></span><b>${n}</b><span>${nome}</span><small>${i === 0 ? "" : pct(n, visitantes) + "%"}</small></li>`).join("")}</ol>`)}
+        ${blocoPf("leitura", "O que <em>melhorar</em>", "", dicas.length ? `<ul class="pf-leitura pfr-dicas">${dicas.slice(0, 3).map(liDica).join("")}</ul>${dicas.length > 3 ? `<details class="pfr-mais"><summary>Ver mais ${dicas.length - 3}</summary><ul class="pf-leitura pfr-dicas">${dicas.slice(3).map(liDica).join("")}</ul></details>` : ""}` : `<p class="vazio">Com mais visitas, as dicas aparecem aqui.</p>`)}
+        </div>
+        ${blocoPf("recentes", "Últimas <em>visitas</em>", ultimas.length > 4 ? `<button class="btn pf-fui" type="button" data-pfir="visitantes">Ver todas</button>` : "", ultimas.length ? `<ul class="pfr-visitas">${cartoesVisita.slice(0, 4).join("")}</ul>` : semVisita, "pf-largo")}
         <div class="analytics-grade">
-        ${blocoPf("grafico", `Visitas por dia`, `<span class="analytics-contagem">${diasPeriodo} dias</span>`, total === 0 ? `<p class="vazio">Quando chegarem novas visitas, o gráfico diário aparecerá aqui.</p>` :
+        ${blocoPf("grafico", `Visitas por <em>dia</em>`, `<span class="analytics-contagem">${diasPeriodo} dias</span>`, total === 0 ? `<p class="vazio">Quando chegarem novas visitas, o gráfico diário aparecerá aqui.</p>` :
           `<div class="grafico" role="img" aria-label="Visitas por dia nos últimos ${diasPeriodo} dias" style="grid-template-columns:repeat(${diasPeriodo},minmax(0,1fr))">${dias.map((d) => `
             <div class="coluna${d.chave === hc ? " hoje" : ""}" title="${d.data.toLocaleDateString("pt-BR")}: ${plural(d.n, "visita", "visitas")}">
               <span class="valor">${d.n || ""}</span><span class="barra" style="height:${maior > 0 ? (d.n / maior) * 100 : 0}%"></span><span class="dia">${d.data.getDate()}</span>
             </div>`).join("")}</div>`)}
-        ${blocoPf("origens", "De onde vêm os acessos", "", origens.length === 0 ? `<p class="vazio">As origens aparecerão aqui conforme novas visitas forem registradas.</p>` :
+        ${blocoPf("origens", "De onde <em>vieram</em>", "", origens.length === 0 ? `<p class="vazio">As origens aparecerão aqui conforme novas visitas forem registradas.</p>` :
           `<ul class="origens pf-origens">${origens.map(([nome, n], i) => `<li><span><i class="pf-ponto" style="background:${CORES_PF[i % CORES_PF.length]}"></i>${esc(nome)}</span><b>${n}</b><span class="trilho"><i style="width:${Math.round((n / total) * 100)}%;background:${CORES_PF[i % CORES_PF.length]}"></i></span>
             ${(() => { const det = detalhesDe(nome).filter(([d]) => d !== "sem detalhe"); return det.length ? `<ul class="pf-detalhes">${det.map(([d, k]) => `<li><span>${esc(d)}</span><b>${k}</b></li>`).join("")}</ul>` : ""; })()}</li>`).join("")}</ul>
-          <p class="analytics-nota">O Facebook e o Instagram contam só que a pessoa veio deles, não de qual post, story ou bio. Para saber o lugar exato, use os links com etiqueta (aba Visitantes).</p>`)}
-        ${blocoPf("funil", "Caminho até o contato", `<span class="analytics-contagem">pessoas diferentes</span>`, visitantes === 0 ? `<p class="vazio">O caminho aparece quando chegarem visitas.</p>` :
-          `<ol class="pf-funil">${funil.map(([nome, n], i) => `<li><div class="pf-funil-topo"><span>${nome}</span><b>${n}</b><small>${i === 0 ? "100%" : pct(n, visitantes) + "%"}</small></div><span class="trilho"><i style="width:${i === 0 ? 100 : Math.min(100, pct(n, visitantes))}%;background:${CORES_PF[i]}"></i></span></li>`).join("")}</ol>
-          <p class="analytics-nota">Cada passo conta pessoas diferentes; o último conta os formulários enviados pelo site.</p>`)}
+          <p class="analytics-nota">O Facebook e o Instagram contam só que a pessoa veio deles, não de qual post, story ou bio. Para saber o lugar exato, use os links com etiqueta (aba Quem visitou).</p>`)}
         ${blocoPf("horarios", "Quando acessam", "", total === 0 ? `<p class="vazio">Os horários aparecem quando chegarem visitas.</p>` :
           `<h3 class="pf-sub" style="margin-top:0">Por horário${maxHora ? ` <small>pico às ${picoHora}h</small>` : ""}</h3>
           <div class="pf-horas" role="img" aria-label="Visitas por hora do dia">${horas.map((n, h) => `<i title="${h}h: ${plural(n, "visita", "visitas")}" style="background:rgba(168,112,88,${n ? (0.18 + 0.82 * n / maxHora).toFixed(2) : 0.07})"></i>`).join("")}</div>
@@ -879,8 +900,8 @@
         <p style="font-size:11.5px;color:var(--suave);margin:8px 2px 0">Arraste pela alcinha para mudar a ordem em que os vídeos aparecem no site. O olhinho mostra ou esconde do site.</p>`, "pf-largo")}
       </div>
       <div class="pf-parte" data-parte="visitantes"${abaPf === "visitantes" ? "" : " hidden"}>
+        ${blocoPf("ultimas", "Quem <em>visitou</em>", `<span class="analytics-contagem">${ultimas.length ? "toque em Fui eu se alguma for sua" : ""}</span>`, ultimas.length ? `<ul class="pfr-visitas">${cartoesVisita.join("")}</ul>` : semVisita, "pf-largo")}
         <div class="analytics-grade">
-        ${blocoPf("ultimas", "Últimas visitas", `<span class="analytics-contagem">${ultimas.length ? "toque em Fui eu se alguma for sua" : ""}</span>`, ultimas.length ? `<div class="analytics-lista">${ultimas.map(v => { const minha = ehMinha(v); return `<div class="analytics-linha pf-visita"><div class="analytics-detalhe"><b>${esc(v.origem || "Direto")}${v.origem_detalhe ? " · " + esc(v.origem_detalhe) : ""}</b><small>${esc(v.dispositivo || "aparelho não identificado")} · ${esc(NOME_PAGINA(v.pagina))} · ${fmtHora(v.data)}${minha ? " · sua" : ""}</small>${(() => { const sg = tempoDaVisita(v); return sg != null ? `<small class="pf-tempo">Ficou ${fmtSeg(sg)} no site</small>` : ""; })()}</div>${v.visitante_id ? `<button class="btn pf-fui" type="button" data-fui="${esc(v.visitante_id)}" data-meu="${minha ? "0" : "1"}">${minha ? "Não fui eu" : "Fui eu"}</button>` : ""}</div>`; }).join("")}</div>` : `<p class="vazio">As visitas de pessoas de fora aparecerão aqui.</p>`)}
         ${blocoPf("dispositivos", "Dispositivos de acesso", `<span class="analytics-contagem">${total ? Math.round((visitas.filter(v => v.dispositivo).length / total) * 100) + "% identificados" : "0 acessos"}</span>`,
           (dispositivos.length ? `<ul class="origens dispositivos-acesso">${dispositivos.map(([nome, n]) => `<li><span>${nome === "Celular" ? "▯ " : nome === "Tablet" ? "▭ " : "▣ "}${esc(nome)}</span><b>${n}</b><span class="trilho"><i style="width:${Math.round((n / total) * 100)}%"></i></span><small>${Math.round((n / total) * 100)}%</small></li>`).join("")}</ul>` : `<p class="vazio">Os dispositivos aparecerão aqui conforme novas visitas forem registradas.</p>`)
           + (semDispositivo ? `<p class="analytics-nota">${semDispositivo} visita(s) antiga(s) sem identificação de dispositivo.</p>` : ""))}
@@ -901,12 +922,8 @@
       const bloco = b.closest(".pf-bloco"), fechado = i < 0;
       bloco.classList.toggle("fechado", fechado);
       b.setAttribute("aria-expanded", String(!fechado)); b.title = fechado ? "Abrir" : "Minimizar";
-      $("#pf-min-todos").textContent = pfFechados().length >= PF_BLOCOS.length ? "Abrir todos" : "Minimizar todos";
     }));
-    $("#pf-min-todos").addEventListener("click", () => {
-      pfGuardar(pfFechados().length >= PF_BLOCOS.length ? [] : PF_BLOCOS.slice());
-      desenhar("portfolio", desenharPortfolio);
-    });
+    $$("[data-pfir]", sec).forEach((b) => b.addEventListener("click", () => { const a = $(`[data-pfaba="${b.dataset.pfir}"]`, sec); if (a) a.click(); window.scrollTo(0, 0); }));
     const copiar = async (texto) => { try { await navigator.clipboard.writeText(texto); avisar("Link copiado"); } catch (e) { avisar("Não consegui copiar: " + texto, true); } };
     $$("[data-copiar]", sec).forEach((b) => b.addEventListener("click", () => copiar(b.dataset.copiar)));
     $("#pf-link-criar").addEventListener("click", () => {
