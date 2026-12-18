@@ -674,3 +674,8 @@ Pedido da Mari: três áreas no menu Conteúdo (Conteúdos, Meus roteiros, Refer
 ## Logo da marca num lugar só (18/12/2026, pedido da Mari: "quando atualiza em um lugar tem que atualizar todo o resto")
 - Fonte única: app_state.logosMarcas, lida e gravada SÓ por js/logo-marca.js (window.MarcaLogo: chave, info, candidatos, trocar, porFundo), no painel e no admin/gestao. Nenhuma tela guarda logo própria; tela nova usa MarcaLogo. chave() junta os nomes da mesma marca (• · | - "l", Aniversário, #01; CONHECIDAS e OUTRO_NOME, ex. OCA FRIDAY = Turma do Cabeça Oca). Vale a logo manual trocada por último (tentadoEm) e trocar() grava em todos os nomes.
 - Trocar no editor de Roteiros para marcas (logoEmTudo) também atualiza aprovacao_links.extra de todos os jobs da marca. No /cliente/ a logo do painel vence a de cliente/marcas.json.
+
+## Marcas: Sazonal e fila mais marcante (18/12/2026, pedido da Mari: "tá bem clara", "sempre tem que ficar bom visualmente")
+- Aba Marcas > Sazonal (#sazonal, desenharSazonal em js/admin.js, classes .sz-*): datas do ano com janela para abordar, ideia, números e marcas que combinam pelas palavras (nicho ou nome). Dados em configuracoes "marcas_sazonal" {focos, campanhas [{id, nome, data, de, ate, ideia, palavras, sugestoes}]}; sem nada salvo usa SAZ_PADRAO. Marcas da Prospecção (app_state.data.prospeccoes) aparecem com "Trazer" (copia para a tabela marcas como lead, sem apagar da Prospecção).
+- Focos (padrão Casa bonita e Volta às aulas) entram primeiro em "Abordar hoje", antes das favoritas, até o fim da janela. Nome repetido não entra duas vezes na fila.
+- Abordar hoje: bloco marrom #5a3e2e com cartões claros e ícones dos canais; amarelo só na etiqueta da data.

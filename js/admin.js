@@ -287,7 +287,7 @@
   // ---------------------------------------------------------
   // MENU E ABAS
   // ---------------------------------------------------------
-  const TITULOS = { md: "MD · Marketplaces", portfolio: "Portfólio", marcas: "Marcas", calendario: "Planner", campanhas: "UGC's & Publis", aprovacoes: "Aprovações", roteirosmarca: "Aprovações", gravacao: "Aprovações", areacliente: "Aprovações", roteiros: "Editor de roteiros", checklist: "Checklist portfólio", dashboard: "Dashboard",
+  const TITULOS = { md: "MD · Marketplaces", portfolio: "Portfólio", marcas: "Marcas", sazonal: "Marcas: datas sazonais", calendario: "Planner", campanhas: "UGC's & Publis", aprovacoes: "Aprovações", roteirosmarca: "Aprovações", gravacao: "Aprovações", areacliente: "Aprovações", roteiros: "Editor de roteiros", checklist: "Checklist portfólio", dashboard: "Dashboard",
     prospeccao: "Prospecção", followups: "Follow-ups", candidaturas: "Candidaturas", trafego: "Tráfego Pago", quadro: "Conteúdos", propostas: "Marcas: propostas do e-mail", central: "Referências", transcricao: "Transcrição de vídeos", analise: "Análise de transcrição", criar: "Criar roteiro",
     meusroteiros: "Referências", modelos: "Modelos", biblioteca: "Referências",
     financeiro: "Financeiro CNPJ: geral", financeirocpf: "Financeiro CPF", tiktokshop: "TikTok Shop", config: "Configurações", transcritos: "Referências: transcrever e analisar", laboratorio: "Referências: meus salvos", editorial: "Referências: perfis que eu acompanho", edicao: "Edição de vídeos", planejar: "Conteúdos", ferarquivos: "Edição: organizar gravações", fercapa: "Edição: checar capa", estudio: "Edição: criação de fotos", ferideias: "Conteúdos: organizar ideia ou print", notificacoes: "Configurações: notificações no celular", metricas: "Redes sociais", moodboard: "Mood board da campanha", "creative-intelligence": "Creative Intelligence" };
@@ -303,7 +303,7 @@
     { menu: "central", partes: [["central", "Biblioteca"], ["transcritos", "Transcrever vídeo"], ["laboratorio", "Salvos do Instagram"], ["editorial", "Perfis que acompanho"]], junto: { analise: "transcritos" } },
     { menu: "config", partes: [["config", "Configurações gerais"], ["notificacoes", "Notificações no celular"]] },
     { menu: "edicao", partes: [["edicao", "Editar vídeo"], ["estudio", "Criação de fotos"], ["ferarquivos", "Organizar gravações"], ["fercapa", "Checar capa"]] },
-    { menu: "marcas", partes: [["marcas", "Minhas marcas"], ["propostas", "Propostas do e-mail"], ["prospeccao", "Prospecção"], ["followups", "Follow-ups"], ["candidaturas", "Candidaturas"], ["trafego", "Tráfego pago"]] },
+    { menu: "marcas", partes: [["marcas", "Minhas marcas"], ["sazonal", "Sazonal"], ["propostas", "Propostas do e-mail"], ["prospeccao", "Prospecção"], ["followups", "Follow-ups"], ["candidaturas", "Candidaturas"], ["trafego", "Tráfego pago"]] },
   ];
   const areaDe = (nome) => AREAS.find((a) => a.partes.some(([k]) => k === nome) || (a.junto && a.junto[nome]));
   function pintarSubAbas(nome) {
@@ -351,6 +351,7 @@
     metricas: "Os números do seu Instagram, TikTok e YouTube (pelo Metricool): crescimento, alcance, melhores dias e horários e o que está indo bem ou mal.",
     campanhas: "Todas as suas campanhas de UGC e publi, do briefing à entrega. Tudo o que você cadastra aqui entra sozinho no Financeiro.",
     marcas: "Sua agenda de marcas: contatos e leads de cada marca, num lugar só.",
+    sazonal: "O que está chegando no calendário, quando abordar e quais marcas combinam com cada data.",
     propostas: "Propostas de marcas que chegaram no seu e-mail, para você responder e transformar em campanha.",
     prospeccao: "Marcas que você quer abordar e como anda a conversa com cada uma.",
     followups: "Lembretes para voltar a falar com as marcas depois de cada entrega e manter o relacionamento (e os próximos jobs).",
@@ -1173,6 +1174,7 @@
     }
     desenharListaMarcas();
     desenharFila();
+    if (abaAtual === "sazonal") desenharSazonal();
   }
 
   // ABORDAR HOJE (18/12/2026, pedido da Mari): 5 marcas "A enviar" por dia, favoritas primeiro e depois as mais antigas.
@@ -1196,12 +1198,14 @@
   async function carregarFila() {
     const [c, t] = await Promise.all([
       banco.from("configuracoes").select("valor").eq("chave", "abordar_hoje").maybeSingle(),
-      banco.from("app_state").select("templates:data->templates").limit(1).maybeSingle(),
+      banco.from("app_state").select("templates:data->templates, prospeccoes:data->prospeccoes").limit(1).maybeSingle(),
     ]);
     if (c.error) throw c.error;
     let v = null; try { v = c.data && c.data.valor ? (typeof c.data.valor === "string" ? JSON.parse(c.data.valor) : c.data.valor) : null; } catch (e) { /* começa de novo */ }
-    fila.cfg = v && Array.isArray(v.ids) ? { dia: v.dia, ids: v.ids.map(String), pulados: (v.pulados || []).map(String) } : { dia: "", ids: [], pulados: [] };
+    fila.cfg = v && Array.isArray(v.ids) ? { dia: v.dia, ids: v.ids.map(String), pulados: (v.pulados || []).map(String), foco: v.foco || "" } : { dia: "", ids: [], pulados: [] };
     fila.templates = t.data && Array.isArray(t.data.templates) ? t.data.templates : [];
+    fila.prospeccoes = t.data && Array.isArray(t.data.prospeccoes) ? t.data.prospeccoes : [];
+    await carregarSazonal();
   }
   async function guardarFila() {
     const { error } = await banco.from("configuracoes").upsert({ chave: "abordar_hoje", valor: JSON.stringify(fila.cfg), updated_at: new Date().toISOString() }, { onConflict: "chave" });
@@ -1211,9 +1215,14 @@
   function montarFila() {
     const c = fila.cfg, antes = JSON.stringify(c), hoje = hojeChave();
     if (c.dia !== hoje) { c.dia = hoje; c.ids = []; c.pulados = []; }
+    const focos = focosAtivos(), chaveFoco = focos.map((f) => f.id + ":" + f.palavras.join(",")).join("|");
+    if ((c.foco || "") !== chaveFoco) { c.foco = chaveFoco; c.ids = c.ids.filter((id) => { const m = dados.marcas.find((x) => String(x.id) === id); return m && situacaoDe(m) !== "lead"; }); }
+    const pesoFoco = (m) => { const i = focos.findIndex((f) => combinaSaz(m, f)); return i < 0 ? 99 : i; };
+    const nomes = new Set(c.ids.map((id) => normSaz((dados.marcas.find((m) => String(m.id) === id) || {}).nome)));
     c.ids = c.ids.filter((id) => dados.marcas.some((m) => String(m.id) === id));
     dados.marcas.filter((m) => situacaoDe(m) === "lead" && !m.exemplo && !c.ids.includes(String(m.id)) && !c.pulados.includes(String(m.id)))
-      .sort((a, z) => Number(Boolean(z.favorito)) - Number(Boolean(a.favorito)) || String(a.criado_em || "").localeCompare(String(z.criado_em || "")) || Number(a.id) - Number(z.id))
+      .sort((a, z) => pesoFoco(a) - pesoFoco(z) || Number(Boolean(z.favorito)) - Number(Boolean(a.favorito)) || String(a.criado_em || "").localeCompare(String(z.criado_em || "")) || Number(a.id) - Number(z.id))
+      .filter((m) => { const n = normSaz(m.nome); if (nomes.has(n)) return false; nomes.add(n); return true; })
       .slice(0, Math.max(0, FILA_TAM - c.ids.length)).forEach((m) => c.ids.push(String(m.id)));
     return JSON.stringify(c) !== antes;
   }
@@ -1235,13 +1244,19 @@
     if (montarFila()) guardarFila();
     const itens = fila.cfg.ids.map((id) => dados.marcas.find((m) => String(m.id) === id)).filter(Boolean);
     const abertas = itens.filter((m) => situacaoDe(m) === "lead"), feitas = itens.length - abertas.length;
-    box.innerHTML = `<div class="ct-fila-cab"><h2>Abordar <em>hoje</em></h2><span>${itens.length ? `${feitas} de ${itens.length} feitas` : ""}</span></div>
+    const focos = focosAtivos(), pontos = itens.map((_, i) => `<i class="${i < feitas ? "ok" : ""}"></i>`).join("");
+    box.innerHTML = `<div class="ct-fila-cab"><div><h2>Abordar <em>hoje</em></h2>
+        <button type="button" class="ct-fila-foco" data-fila-foco>${focos.length ? `Foco: ${esc(focos.map((f) => f.nome).join(" e "))}` : "Escolher um foco sazonal"}</button></div>
+        ${itens.length ? `<div class="ct-fila-prog"><span>${feitas} de ${itens.length} feitas</span><div aria-hidden="true">${pontos}</div></div>` : ""}</div>
       ${abertas.length ? `<div class="ct-fila-lista">${abertas.map((m) => {
-        const cs = canaisDe(m);
-        return `<article class="ct-fc" data-fila="${esc(m.id)}"><div class="ct-fc-nome"><b>${esc(m.nome)}</b>${m.favorito ? `<span class="ct-fav" title="Favorita">★</span>` : ""}<small>${esc(m.nicho || "Sem nicho")}</small></div>
-          <div class="ct-fc-canais">${cs.length ? cs.map((c) => `<a href="${esc(c.href)}" ${c.canal === "E-mail" ? "" : `target="_blank" rel="noopener"`}>${esc(c.rot)}</a>`).join("") : `<button type="button" data-f="editar">Adicionar um canal</button>`}</div>
-          <button type="button" class="btn" data-f="copiar">Copiar abordagem</button><button type="button" class="btn btn-principal" data-f="enviado">Marcar como enviado</button><button type="button" class="ct-fc-pular" data-f="pular">Pular hoje</button></article>`;
+        const cs = canaisDe(m), f = focos.find((x) => combinaSaz(m, x));
+        return `<article class="ct-fc" data-fila="${esc(m.id)}"><button type="button" class="ct-fc-pular" data-f="pular" title="Pular hoje" aria-label="Pular ${esc(m.nome)} hoje">Pular</button>
+          <span class="ct-fc-av" aria-hidden="true">${esc(iniciais(m.nome))}</span>
+          <div class="ct-fc-nome"><b>${esc(m.nome)}${m.favorito ? ` <span class="ct-fav" title="Favorita">★</span>` : ""}</b><small>${esc(m.nicho || "Sem nicho")}</small>${f ? `<span class="ct-fc-tag">${esc(f.nome)}</span>` : ""}</div>
+          <div class="ct-fc-canais">${cs.length ? cs.map((c) => `<a href="${esc(c.href)}" title="${esc(c.rot)}" aria-label="${esc(c.rot)} de ${esc(m.nome)}" ${c.canal === "E-mail" ? "" : `target="_blank" rel="noopener"`}>${IC_CANAL[c.canal]}</a>`).join("") : `<button type="button" data-f="editar">Adicionar contato</button>`}</div>
+          <button type="button" class="btn btn-principal" data-f="copiar">Copiar abordagem</button><button type="button" class="btn ct-fc-ok" data-f="enviado">Já enviei</button></article>`;
       }).join("")}</div>` : `<p class="ct-fila-fim">${itens.length ? "Tudo feito por hoje. Amanhã tem mais 5." : "Nenhuma marca em \"A enviar\" para hoje."}</p>`}`;
+    const bf = $("[data-fila-foco]", box); if (bf) bf.addEventListener("click", () => mostrarAba("sazonal"));
     $$("[data-f]", box).forEach((b) => b.addEventListener("click", async () => {
       const m = dados.marcas.find((x) => String(x.id) === b.closest("[data-fila]").dataset.fila); if (!m) return;
       const a = b.dataset.f;
@@ -1258,6 +1273,113 @@
       else b.disabled = false;
     }));
   }
+
+  // SAZONAL (18/12/2026, pedido da Mari): datas do ano com a janela para abordar e as marcas que combinam (pelas palavras no
+  // nicho ou no nome). Tudo editável, em configuracoes "marcas_sazonal" {focos, campanhas}. Os focos entram primeiro na fila do dia.
+  const tracoSaz = (d) => `<svg class="traco" viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
+  const IC_CANAL = { "E-mail": tracoSaz('<rect x="3" y="5.5" width="18" height="13" rx="2"/><path d="M3.5 7l8.5 6 8.5-6"/>'), "WhatsApp": ICONE.whats, "Instagram DM": tracoSaz('<rect x="3.5" y="3.5" width="17" height="17" rx="5"/><circle cx="12" cy="12" r="4"/><path d="M17 7h.01"/>'), "Formulário": tracoSaz('<circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c2.6 2.4 3.6 5.2 3.6 8.5s-1 6.1-3.6 8.5c-2.6-2.4-3.6-5.2-3.6-8.5s1-6.1 3.6-8.5z"/>') };
+  const normSaz = (t) => String(t || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+  const SAZ_PADRAO = { focos: ["casa", "volta"], campanhas: [
+    { id: "casa", nome: "Casa bonita", data: "2027-01-31", de: "2026-12-18", ate: "2027-01-31", ideia: "Quero deixar minha casa bonita: trocar o piso, pintar, colar adesivo e acertar a decoração. Rende antes e depois de cada cantinho.", palavras: ["decor", "decoracao", "piso", "vinilico", "revestimento", "tinta", "pintura", "adesivo", "papel de parede", "quadros", "tapete", "cortina", "iluminacao", "construcao"], sugestoes: [["Suvinil", "Casa · Pintura"], ["Tintas Coral", "Casa · Pintura"], ["Iquine", "Casa · Pintura"], ["Tarkett", "Casa · Piso"], ["Durafloor", "Casa · Piso"], ["Con-Tact", "Casa · Adesivos"], ["Leroy Merlin", "Casa · Construção e decoração"], ["Tok&Stok", "Casa · Decoração"]] },
+    { id: "volta", nome: "Volta às aulas", data: "2027-02-01", de: "2026-12-18", ate: "2027-01-20", ideia: "A correria da mãe em janeiro: comprar, etiquetar e organizar tudo. Só mãos, mochila e materiais em cena, sem criança aparecendo.", palavras: ["papelaria", "caderno", "mochila", "lancheira", "escolar", "etiqueta", "infantil calcados"], sugestoes: [["Faber-Castell", "Papelaria"], ["Tilibra", "Papelaria"], ["BIC", "Papelaria"], ["Stabilo", "Papelaria"], ["Maped", "Papelaria"], ["Kalunga", "Papelaria"], ["Sestini", "Mochilas"]] },
+    { id: "carnaval", nome: "Carnaval", data: "2027-02-09", de: "2026-12-20", ate: "2027-01-25", ideia: "Make que aguenta, conforto e cuidado depois da folia.", palavras: ["maquiagem", "bebidas", "calcados"], sugestoes: [] },
+    { id: "mulher", nome: "Dia da Mulher", data: "2027-03-08", de: "2027-01-07", ate: "2027-02-16", ideia: "Autocuidado real de quem cuida de tudo.", palavras: ["skincare", "maquiagem", "semijoias", "saude intima"], sugestoes: [] },
+    { id: "pascoa", nome: "Páscoa", data: "2027-03-28", de: "2027-01-27", ate: "2027-03-08", ideia: "Mesa posta, doce e presente feito em casa.", palavras: ["doces", "casa e cozinha"], sugestoes: [] },
+    { id: "maes", nome: "Dia das Mães", data: "2027-05-09", de: "2027-03-10", ate: "2027-04-19", ideia: "O presente que a mãe quer de verdade.", palavras: ["perfumaria", "skincare", "semijoias", "casa e cozinha", "cabelos"], sugestoes: [] },
+    { id: "namorados", nome: "Dia dos Namorados", data: "2027-06-12", de: "2027-04-13", ate: "2027-05-23", ideia: "Presente certeiro e jantar em casa.", palavras: ["perfumaria", "underwear", "semijoias", "relogios"], sugestoes: [] },
+    { id: "pais", nome: "Dia dos Pais", data: "2027-08-08", de: "2027-06-09", ate: "2027-07-19", ideia: "O que dar para quem diz que não precisa de nada.", palavras: ["relogios", "oculos", "bebidas"], sugestoes: [] },
+    { id: "criancas", nome: "Dia das Crianças", data: "2027-10-12", de: "2027-08-13", ate: "2027-09-22", ideia: "Guia de presente pelo olhar da mãe, sem criança aparecendo.", palavras: ["infantil", "papelaria"], sugestoes: [] },
+    { id: "black", nome: "Black Friday", data: "2027-11-26", de: "2027-09-15", ate: "2027-10-31", ideia: "O que vale esperar para comprar com desconto.", palavras: ["marketplace", "e commerce", "lava loucas", "tecnologia"], sugestoes: [] },
+    { id: "natal", nome: "Natal", data: "2027-12-25", de: "2027-10-10", ate: "2027-11-30", ideia: "Casa arrumada, mesa bonita e presente resolvido.", palavras: ["decoracao", "casa e cozinha", "doces", "perfumaria"], sugestoes: [] },
+  ] };
+  const saz = { cfg: null, aberta: "" };
+  async function carregarSazonal() {
+    const { data, error } = await banco.from("configuracoes").select("valor").eq("chave", "marcas_sazonal").maybeSingle();
+    if (error) throw error;
+    let v = null; try { v = data && data.valor ? (typeof data.valor === "string" ? JSON.parse(data.valor) : data.valor) : null; } catch (e) { /* usa o padrão */ }
+    saz.cfg = v && Array.isArray(v.campanhas) ? { focos: v.focos || [], campanhas: v.campanhas } : JSON.parse(JSON.stringify(SAZ_PADRAO));
+  }
+  async function salvarSazonal() {
+    const { error } = await banco.from("configuracoes").upsert({ chave: "marcas_sazonal", valor: JSON.stringify(saz.cfg), updated_at: new Date().toISOString() }, { onConflict: "chave" });
+    if (error) avisar("Não consegui salvar: " + error.message, true);
+    return !error;
+  }
+  const combinaSaz = (m, c) => { const t = " " + normSaz(`${m.nicho || ""} ${m.nome || ""}`) + " "; return c.palavras.some((p) => { const n = normSaz(p); return n && t.includes(" " + n); }); };
+  const focosAtivos = () => (saz.cfg ? saz.cfg.focos.map((id) => saz.cfg.campanhas.find((c) => c.id === id)).filter((c) => c && c.ate >= hojeChave()) : []);
+  // lê as marcas guardadas na Prospecção ("Piso Vinílico | Nome", contatos dentro das notas)
+  function prospSaz(c) {
+    const tem = new Set(dados.marcas.map((m) => normSaz(m.nome)));
+    return (fila.prospeccoes || []).map((p) => {
+      const partes = String(p.marca || "").split("|").map((x) => x.trim()), n = String(p.notas || ""), contato = (n.match(/Contato:([^\n]*)/i) || [])[1] || "";
+      const ig = n.match(/@([\w.]+)\s*·/), em = contato.match(/[\w.+-]+@[\w-]+\.[\w.-]*\w/), tel = contato.match(/\(?\d{2}\)?\s?\d{4,5}-?\d{4}/), site = contato.replace(/[\w.+-]+@[\w.-]+/g, "").match(/[\w-]+(\.[\w-]+)*\.com(\.br)?(\/[\w./-]*)?/i);
+      return { nome: partes[partes.length - 1], nicho: partes.length > 1 ? (/piso/i.test(partes[0]) ? "Casa · Piso vinílico" : partes[0]) : "", instagram: ig ? "@" + ig[1] : null, email: em ? em[0] : null, telefone: tel ? tel[0] : null, site: site ? site[0] : null, obs: n || null, origem: "Prospecção" };
+    }).filter((p) => p.nome && !tem.has(normSaz(p.nome)) && combinaSaz(p, c));
+  }
+  async function porNaBase(lista) {
+    const linhas = lista.map((l) => ({ ...l, situacao: "lead" }));
+    if (!(await gravar("marcas", linhas))) return;
+    avisar(`${plural(lista.length, "marca entrou", "marcas entraram")} em "${nomeSituacao("lead")}"`);
+    await recarregar("marcas");
+  }
+  const diaMes = (iso) => { const [, m, d] = String(iso || "").split("-"); return d ? `${d}/${m}` : ""; };
+  const MES_CURTO = ["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"];
+  function faseSaz(c) {
+    const h = hojeChave(), dias = (a) => Math.round((Date.parse(a) - Date.parse(h)) / 864e5);
+    if (h > c.data) return { k: "fim", t: "Já passou" };
+    if (h > c.ate) return { k: "tarde", t: "Janela encerrada" };
+    if (h >= c.de) { const d = dias(c.ate); return { k: "agora", t: d ? `Abordar agora, até ${diaMes(c.ate)}` : "Último dia para abordar" }; }
+    return { k: "depois", t: `Abordar a partir de ${diaMes(c.de)}` };
+  }
+  async function desenharSazonal() {
+    const sec = $("#aba-sazonal"); if (!sec) return;
+    if (!fila.cfg) {
+      sec.innerHTML = `<p class="vazio">Abrindo as datas…</p>`;
+      try { await (fila.carregando = fila.carregando || carregarFila()); } catch (e) { fila.carregando = null; sec.innerHTML = `<p class="vazio">Não consegui abrir as datas. Recarregue a página.</p>`; return; }
+    }
+    const lista = saz.cfg.campanhas.slice().sort((a, z) => Number(faseSaz(a).k === "fim") - Number(faseSaz(z).k === "fim") || a.data.localeCompare(z.data));
+    const sel = lista.find((c) => c.id === saz.aberta) || lista.find((c) => saz.cfg.focos[0] === c.id) || lista[0];
+    const doSel = sel ? dados.marcas.filter((m) => combinaSaz(m, sel)) : [], prosp = sel ? prospSaz(sel) : [];
+    const jaTem = new Set([...dados.marcas, ...prosp].map((m) => normSaz(m.nome)));
+    const ideias = sel ? (sel.sugestoes || []).filter(([n]) => !jaTem.has(normSaz(n))) : [];
+    const qt = (v) => doSel.filter((m) => situacaoDe(m) === v).length, foco = sel && saz.cfg.focos.includes(sel.id), fs = sel && faseSaz(sel);
+    const linha = (m, i, base) => `<li><span class="sz-av">${esc(iniciais(m.nome))}</span><div><b>${esc(m.nome)}</b><small>${esc(m.nicho || "")}</small></div><span class="sz-canais">${canaisDe(m).map((c) => `<a href="${esc(c.href)}" title="${esc(c.rot)}" aria-label="${esc(c.rot)} de ${esc(m.nome)}" ${c.canal === "E-mail" ? "" : `target="_blank" rel="noopener"`}>${IC_CANAL[c.canal]}</a>`).join("")}</span>${base ? `<span class="ct-pill sz-st" style="${estiloStatus(situacaoDe(m))}"><i class="ct-dot"></i>${esc(nomeSituacao(situacaoDe(m)))}</span>` : `<button type="button" class="btn" data-sz-um="${i}">Trazer</button>`}</li>`;
+    sec.innerHTML = `<div class="sz"><div class="ct-fila-cab sz-cab"><h2>Datas para <em>aproveitar</em></h2><button type="button" class="btn btn-principal" data-sz-nova>${ICONE.mais}Nova data</button></div>
+      <div class="sz-datas" role="tablist" aria-label="Datas sazonais">${lista.map((c) => { const f = faseSaz(c), [, m, d] = c.data.split("-"); return `<button type="button" role="tab" aria-selected="${c === sel}" class="sz-data ${f.k}${c === sel ? " on" : ""}" data-sz="${esc(c.id)}"><span class="sz-dia"><small>${MES_CURTO[Number(m) - 1] || ""}</small><b>${esc(d)}</b></span><span class="sz-nome"><b>${esc(c.nome)}</b><small>${esc(f.t)}</small></span></button>`; }).join("")}</div>
+      ${sel ? `<section class="sz-det"><header><div><span class="sz-fase">${esc(fs.t)}</span><h3>${esc(sel.nome)}</h3><p>${esc(sel.ideia || "")}</p></div>
+          <div class="sz-nums"><span><b>${qt("lead") + prosp.length}</b>para abordar</span><span><b>${doSel.filter((m) => !["lead", "parada", "cliente"].includes(situacaoDe(m))).length}</b>em andamento</span><span><b>${qt("cliente")}</b>fechadas</span></div>
+          <div class="sz-acoes"><button type="button" class="btn" data-sz-foco aria-pressed="${foco}">${foco ? "✓ Na fila do dia" : "Pôr na fila do dia"}</button><button type="button" class="btn" data-sz-editar>Editar</button></div></header>
+        <div class="sz-corpo">${prosp.length ? `<div class="sz-bloco"><div class="sz-bt"><h4>Da sua Prospecção <span>${prosp.length}</span></h4><button type="button" class="btn btn-principal" data-sz-todas>Trazer todas</button></div><ul class="sz-lista">${prosp.map((m, i) => linha(m, i, false)).join("")}</ul></div>` : ""}
+          <div class="sz-bloco"><div class="sz-bt"><h4>Suas marcas <span>${doSel.length}</span></h4></div>${doSel.length ? `<ul class="sz-lista">${doSel.map((m, i) => linha(m, i, true)).join("")}</ul>` : `<p class="vazio">Nenhuma marca sua combina ainda. Em Editar, mude as palavras que procuram as marcas.</p>`}</div>
+          ${ideias.length ? `<div class="sz-bloco"><div class="sz-bt"><h4>Ideias para pesquisar</h4></div><p class="sz-dica">Toque no nome para procurar o contato. O + guarda em "${esc(nomeSituacao("lead"))}".</p><div class="sz-chips">${ideias.map(([n, k], i) => `<span><a href="https://www.google.com/search?q=${encodeURIComponent(n + " instagram contato parcerias creators")}" target="_blank" rel="noopener">${esc(n)}</a><button type="button" data-sz-ideia="${i}" aria-label="Guardar ${esc(n)}">+</button></span>`).join("")}</div></div>` : ""}</div></section>` : ""}</div>`;
+    $$("[data-sz]", sec).forEach((b) => b.addEventListener("click", () => { saz.aberta = b.dataset.sz; const x = $(".sz-datas", sec).scrollLeft; desenharSazonal(); $(".sz-datas", sec).scrollLeft = x; }));
+    $("[data-sz-nova]", sec).addEventListener("click", () => formSazonal());
+    if (!sel) return;
+    $("[data-sz-editar]", sec).addEventListener("click", () => formSazonal(sel));
+    $("[data-sz-foco]", sec).addEventListener("click", async () => { saz.cfg.focos = foco ? saz.cfg.focos.filter((i) => i !== sel.id) : [...saz.cfg.focos, sel.id]; if (await salvarSazonal()) avisar(foco ? `${sel.nome} saiu da fila do dia` : `${sel.nome} entrou na fila do dia`); desenharSazonal(); desenharFila(); });
+    const todas = $("[data-sz-todas]", sec); if (todas) todas.addEventListener("click", () => { todas.disabled = true; porNaBase(prosp); });
+    $$("[data-sz-um]", sec).forEach((b) => b.addEventListener("click", () => { b.disabled = true; porNaBase([prosp[b.dataset.szUm]]); }));
+    $$("[data-sz-ideia]", sec).forEach((b) => b.addEventListener("click", () => { const [nome, nicho] = ideias[b.dataset.szIdeia]; b.disabled = true; porNaBase([{ nome, nicho, origem: "Sazonal · " + sel.nome }]); }));
+  }
+  function formSazonal(c) {
+    const v = c || { nome: "", data: "", de: hojeChave(), ate: "", ideia: "", palavras: [] };
+    abrirJanela({
+      titulo: c ? "Editar data" : "Nova data",
+      corpo: campo({ nome: "nome", rotulo: "Nome", valor: v.nome, obrigatorio: true }) + `<div class="linha-campos">` + campo({ nome: "data", rotulo: "Data", tipo: "date", valor: v.data, obrigatorio: true }) + campo({ nome: "de", rotulo: "Abordar de", tipo: "date", valor: v.de }) + campo({ nome: "ate", rotulo: "Abordar até", tipo: "date", valor: v.ate }) + `</div>` +
+        campo({ nome: "ideia", rotulo: "Minha ideia para essa data", tipo: "textarea", valor: v.ideia }) + campo({ nome: "palavras", rotulo: "Palavras que procuram as marcas", valor: v.palavras.join(", "), dica: "Separe por vírgula. Vale nicho ou nome da marca. Ex.: tapete, cortina, Suvinil" }),
+      botoes: [...(c ? [{ texto: ICONE.apagar + "Apagar", classe: "btn-perigo", acao: async () => { if (!(await painelDialogo.confirmar(`Apagar a data "${c.nome}"? As marcas continuam na sua base.`, { ok: "Apagar", perigo: true }))) return false; saz.cfg.campanhas = saz.cfg.campanhas.filter((x) => x.id !== c.id); saz.cfg.focos = saz.cfg.focos.filter((i) => i !== c.id); await salvarSazonal(); desenharSazonal(); } }] : []), { texto: "Cancelar" },
+        { texto: "Salvar", classe: "btn-principal", acao: async () => {
+          const f = lerFormulario();
+          if (!f.nome || !f.data) { avisar("Preencha o nome e a data.", true); return false; }
+          const ate = f.ate || f.data, de = f.de || hojeChave();
+          if (de > ate) { avisar("O começo da abordagem precisa ser antes do fim.", true); return false; }
+          const n = { ...(c || { id: "d" + Date.now().toString(36), sugestoes: [] }), nome: f.nome, data: f.data, de, ate, ideia: f.ideia, palavras: f.palavras.split(",").map((x) => x.trim()).filter(Boolean) };
+          saz.cfg.campanhas = c ? saz.cfg.campanhas.map((x) => (x.id === c.id ? n : x)) : [...saz.cfg.campanhas, n];
+          if (!(await salvarSazonal())) return false;
+          saz.aberta = n.id; avisar("Data salva"); desenharSazonal();
+        } }],
+    });
+  }
+  document.addEventListener("painel:aba", (e) => { if (e.detail === "sazonal") desenharSazonal(); if (e.detail === "marcas" && $("#ct-fila")) desenharFila(); });
 
   function desenharListaMarcas() {
     const caixa = $("#marcas-lista"); if (!caixa) return;
