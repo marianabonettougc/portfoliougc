@@ -35,9 +35,10 @@
   const CURTO = { dash: "Início", reserva: "Reserva", anual: "Ano" };
   const TITULO = { dash: "Visão geral", entradas: "Entradas", saidas: "Saídas", cartoes: "Cartões", emprestimos: "Empréstimos", reserva: "Reserva & Investimentos", anual: "Visão anual", acesso: "Acesso" };
   const CAT_ENTRADA = ["Salário", "UGC", "PUBLI", "PUBLI COMERCIAL", "MARKETPLACE", "Outros"]; // nov/2026: etiquetas pedidas pela Mari (+ as que ela criar, em dados.etiquetas)
-  const CAT_SAIDA = ["Conta fixa", "Cartão", "Empréstimo", "Financiamento", "Dívida pessoal", "Mercado", "Farmácia", "Delivery", "Restaurante", "Streaming", "Assinaturas", "Transporte", "Combustível", "Compras online", "Roupas", "Beleza", "Casa", "Filhos", "Pet", "Saúde", "Educação", "Lazer", "Outros"];
+  const CAT_SAIDA = ["Conta fixa", "Cartão", "Empréstimo", "Financiamento", "Dívida pessoal", "Mercado", "Farmácia", "Delivery", "Restaurante", "Streaming", "Assinaturas", "Transporte", "Combustível", "Compras online", "Roupas", "Beleza", "Casa", "Filhos", "Pet", "Saúde", "Educação", "Lazer", "Repasse", "Outros"];
   // nov/2026: a saída ganha o tipo sozinha pelo que ela escreve (ela pode trocar)
   const REGRAS_CAT = [
+    ["Repasse", /\brepass(e|ar|ado|ei)/],
     ["Cartão", /^fatura\b/], ["Empréstimo", /\b(parcela|emprest|consignad)/],
     ["Delivery", /\b(ifood|i food|rappi|delivery|aiqfome|ze delivery|keeta|99 ?food)/],
     ["Farmácia", /\b(farmac|drogari|droga raia|drogasil|pague menos|panvel|pacheco|remedio)/],
@@ -175,11 +176,21 @@
   const entradas = (l) => l.filter((x) => x.tipo === "entrada"), saidas = (l) => l.filter((x) => x.tipo === "saida");
   // nov/2026: "Pendente" escolhido à mão numa conta já vencida fica pendente (naoAtrasado), não volta sozinho para atraso
   const vencido = (l) => !l.pago && l.tipo === "saida" && (l.atrasado || (!l.naoAtrasado && l.data < hojeIso()));
-  function resumoMes(y, m) {
-    const lancamentos = doMes(y, m), ent = entradas(lancamentos), sai = saidas(lancamentos);
-    const recebido = soma(ent.filter((l) => l.pago)), pago = soma(sai.filter((l) => l.pago));
-    return { lancamentos, entradas: ent, saidas: sai, totalEntradas: soma(ent), totalSaidas: soma(sai), recebido, aReceber: soma(ent) - recebido, pago, aPagar: soma(sai) - pago, saldo: soma(ent) - soma(sai) };
+  // dez/2026 (pedido da Mari): saída com a etiqueta Repasse é dinheiro de outra pessoa que só passou pela conta dela.
+  // Não é gasto (sai das saídas) nem ganho (é descontado das entradas, primeiro do que já caiu). A sobra não muda.
+  const ehRepasse = (l) => l.tipo === "saida" && /^repasses?$/i.test(String(l.categoria || "").trim());
+  const semRepasse = (l) => l.filter((x) => !ehRepasse(x));
+  function somarMes(lm) {
+    const ent = entradas(lm), sai = semRepasse(saidas(lm)), repasses = lm.filter(ehRepasse), rep = soma(repasses);
+    const entCheia = soma(ent), recCheio = soma(ent.filter((l) => l.pago)), pago = soma(sai.filter((l) => l.pago));
+    const recebido = recCheio - Math.min(rep, recCheio), totalEntradas = entCheia - rep, totalSaidas = soma(sai);
+    return { repasses, repasse: rep, repassado: soma(repasses.filter((l) => l.pago)), entradaCheia: entCheia, totalEntradas, totalSaidas, recebido, aReceber: totalEntradas - recebido, pago, aPagar: totalSaidas - pago, saldo: totalEntradas - totalSaidas };
   }
+  function resumoMes(y, m) {
+    const lancamentos = doMes(y, m);
+    return { lancamentos, entradas: entradas(lancamentos), saidas: saidas(lancamentos), ...somarMes(lancamentos) };
+  }
+  const avisoRepasse = (c) => c.repasse > 0.004 ? `<div class="fn-repasse"><b>Repasses do mês: ${R$(c.repasse)}</b><span>${c.repasse - c.repassado > 0.004 ? `Falta repassar ${R$(c.repasse - c.repassado)}. ` : "Tudo repassado. "}Caiu na sua conta, mas é de outra pessoa: não conta como ganho nem como gasto. Com o valor cheio, entraram ${R$(c.entradaCheia)}.</span></div>` : "";
   function resumoAno(y) {
     const meses = Array.from({ length: 12 }, (_, m) => resumoMes(y, m));
     return { meses, totalEntradas: meses.reduce((a, x) => a + x.totalEntradas, 0), totalSaidas: meses.reduce((a, x) => a + x.totalSaidas, 0) };
@@ -265,7 +276,7 @@
   const nome = () => PERFIS.find((p) => p.id === st.atual).curto;
 
   // ---------- consultora ----------
-  function custoMensal() { const m = media3(); return m.s || soma(saidas(doMes(st.ref.y, st.ref.m))); }
+  function custoMensal() { const m = media3(); return m.s || somarMes(doMes(st.ref.y, st.ref.m)).totalSaidas; }
   function conselhosGerais() {
     const d = D(), out = [], m = media3(), dividas = listaDividas(), divTotal = dividas.reduce((a, x) => a + x.saldo, 0);
     const venc = d.lancamentos.filter(vencido), empAtraso = d.emprestimos.filter((e) => /atras/i.test(e.status || ""));
@@ -437,18 +448,19 @@
     const ent = atual.totalEntradas, sai = atual.totalSaidas, entA = anterior.totalEntradas, saiA = anterior.totalSaidas, sobra = atual.saldo;
     const dividas = listaDividas(), divTotal = dividas.reduce((a, x) => a + x.saldo, 0), p = plano(dividas, d.extra, st.metodo);
     const res = Number(d.reserva.atual) || 0, meta = custoMensal() * (Number(d.reserva.metaMeses) || 6);
-    const anos = MES3.map((n, i) => { const l = doMes(st.ref.y, i); return { n, i, e: soma(entradas(l)), s: soma(saidas(l)) }; }), max = Math.max(1, ...anos.map((x) => Math.max(x.e, x.s)));
-    const top = (st.visaoGastos === "pagamento" ? porFormaPagamento(atual.saidas) : porTipo(atual.saidas, false)).map(([k, v]) => ({ k, v }));
+    const anos = MES3.map((n, i) => { const l = doMes(st.ref.y, i); const c = somarMes(l); return { n, i, e: c.totalEntradas, s: c.totalSaidas }; }), max = Math.max(1, ...anos.map((x) => Math.max(x.e, x.s)));
+    const top = (st.visaoGastos === "pagamento" ? porFormaPagamento(semRepasse(atual.saidas)) : porTipo(semRepasse(atual.saidas), false)).map(([k, v]) => ({ k, v }));
     const pagasMes = atual.saidas.filter((l) => l.pago).length;
     const proximos = d.lancamentos.filter((l) => l.tipo === "saida" && !l.pago).filter((l) => { const dias = (new Date(l.data + "T00:00:00") - new Date(hojeIso() + "T00:00:00")) / 864e5; return dias <= 30; }).sort((a, b) => a.data.localeCompare(b.data)).slice(0, 40);
     const dE = delta(ent, entA), dS = delta(sai, saiA, true);
     return `<div class="fn-kpis">
-        ${kpi("Entrou no mês", R$(ent), "entra", `${R$(soma(entradas(lm).filter((l) => !l.pago)))} a receber`, "", dE, "entrou")}
-        ${kpi("Saiu no mês", R$(sai), "sai", `${R$(soma(saidas(lm).filter((l) => !l.pago)))} a pagar`, "", dS, "saiu")}
+        ${kpi("Entrou no mês", R$(ent), "entra", `${R$(atual.aReceber)} a receber`, "", dE, "entrou")}
+        ${kpi("Saiu no mês", R$(sai), "sai", `${R$(atual.aPagar)} a pagar`, "", dS, "saiu")}
         ${kpi(sobra >= 0 ? "Sobrou no mês" : "Faltou no mês", R$(sobra), "carteira", "entradas menos saídas", sobra >= 0 ? "destaque" : "ruim", null, "sobra")}
         ${kpi("Dívida total", R$(divTotal), "queda", `${dividas.length} dívida${dividas.length === 1 ? "" : "s"} aberta${dividas.length === 1 ? "" : "s"}`, "", null, "divida")}
         ${kpi("Livre das dívidas", !dividas.length ? "Sem dívidas 🎉" : p.meses === null ? "+10 anos" : mesDaqui(p.meses), "bandeira", p.meses ? `${p.meses} meses no plano` : "", "bom", null, "livre")}
       </div>
+      ${avisoRepasse(atual)}
       <div class="fn-grade">
         ${graficoAno(anos)}
         <div class="fn-caixa"><h3>Reserva de segurança</h3><p class="sub">Meta: ${d.reserva.metaMeses || 6} meses de gastos</p>
@@ -675,7 +687,7 @@
 
   // ---------- dashboard: situação do mês e minha jornada ----------
   function blocoSituacao(lm, ent, sai) {
-    const sobra = ent - sai, top = porTipo(saidas(lm), false).slice(0, 3);
+    const sobra = ent - sai, top = porTipo(semRepasse(saidas(lm)), false).slice(0, 3);
     const divid = soma(saidas(lm).filter((l) => ["Cartão", "Empréstimo", "Financiamento", "Dívida pessoal"].includes(l.categoria) || String(l.id).startsWith("cpff-") || String(l.id).startsWith("cpfe-")));
     const comp = ent > 0 ? Math.round(divid / ent * 100) : null;
     return `<div class="fn-caixa"><h3 class="${sobra >= 0 ? "fn-h-bom" : "fn-h-mal"}">${ICONE.bandeira}Situação de ${MESES[st.ref.m].toLowerCase()}</h3>
@@ -731,16 +743,17 @@
   }
   function telaMovimento(tipo) {
     const ent = tipo === "entrada", atual = resumoMes(st.ref.y, st.ref.m), anterior = resumoMes(new Date(st.ref.y, st.ref.m - 1, 1).getFullYear(), new Date(st.ref.y, st.ref.m - 1, 1).getMonth()), anual = resumoAno(st.ref.y);
-    const lm = atual[ent ? "entradas" : "saidas"], la = anterior[ent ? "entradas" : "saidas"], total = ent ? atual.totalEntradas : atual.totalSaidas, feito = ent ? atual.recebido : atual.pago, ano = anual.meses.flatMap((m) => m[ent ? "entradas" : "saidas"]);
+    const lm = atual[ent ? "entradas" : "saidas"], la = anterior[ent ? "entradas" : "saidas"], total = ent ? atual.totalEntradas : atual.totalSaidas, feito = ent ? atual.recebido : atual.pago, ano = anual.meses.flatMap((m) => m[ent ? "entradas" : "saidas"]), totAno = ent ? anual.totalEntradas : anual.totalSaidas;
     const mesesComValor = new Set(ano.map((l) => l.data.slice(5, 7))).size || 1;
-    const cats = porTipo(lm, ent);
+    const cats = porTipo(semRepasse(lm), ent);
     const atalhos = ent ? ["Salário", "PUBLI", "MARKETPLACE"] : ["Conta fixa", "Mercado", "Delivery"];
     return `<div class="fn-kpis">
-        ${kpi(ent ? "Entrou no mês" : "Saiu no mês", R$(total), ent ? "entra" : "sai", `${lm.length} lançamento${lm.length === 1 ? "" : "s"}`, "destaque", delta(total, soma(la), !ent))}
+        ${kpi(ent ? "Entrou no mês" : "Saiu no mês", R$(total), ent ? "entra" : "sai", `${lm.length} lançamento${lm.length === 1 ? "" : "s"}`, "destaque", delta(total, ent ? anterior.totalEntradas : anterior.totalSaidas, !ent))}
         ${kpi(ent ? "Já recebido" : "Já pago", R$(feito), "check", "")}
         ${kpi(ent ? "Falta receber" : "Falta pagar", R$(total - feito), "bandeira", "", total - feito > 0 && !ent ? "ruim" : "")}
-        ${kpi(`Total em ${st.ref.y}`, R$(soma(ano)), "anual", `média de ${R$(soma(ano) / mesesComValor)} por mês`, "bom")}
+        ${kpi(`Total em ${st.ref.y}`, R$(totAno), "anual", `média de ${R$(totAno / mesesComValor)} por mês`, "bom")}
       </div>
+      ${avisoRepasse(atual)}
       <div class="fn-grade">
         <div class="fn-caixa"><div class="fn-cab"><div><h3>${ent ? "Entradas" : "Saídas"} de ${MESES[st.ref.m].toLowerCase()}</h3><p class="sub">Toque na situação para marcar como ${ent ? "recebido" : "pago"}</p></div>
           <div class="fn-acoes">${ent ? `${atalhos.map((a) => `<button class="fn-btn pequeno" type="button" data-novo-cat="${a}" data-tipo="${tipo}">${ICONE.mais}${a}</button>`).join("")}<button class="fn-btn pequeno principal" type="button" data-novo="${tipo}">${ICONE.mais}Outra</button>` : `<button class="fn-btn pequeno principal" type="button" data-novo="saida">${ICONE.mais}Nova saída</button>`}</div></div>
@@ -773,7 +786,7 @@
     };
     const ents = grupos("entrada"), sais = grupos("saida");
     const totM = (gs) => Array.from({ length: 12 }, (_, m) => gs.reduce((a, g) => a + g.vals[m], 0));
-    const tE = totM(ents), tS = totM(sais), soma12 = (v) => v.reduce((a, x) => a + x, 0);
+    const doAnoMes = Array.from({ length: 12 }, (_, m) => somarMes(doMes(y, m))), tE = doAnoMes.map((c) => c.totalEntradas), tS = doAnoMes.map((c) => c.totalSaidas), tR = doAnoMes.map((c) => c.repasse), soma12 = (v) => v.reduce((a, x) => a + x, 0);
     const mesHoje = y === new Date().getFullYear() ? new Date().getMonth() : -1;
     const cel = (g, m) => {
       const ls = g.meses[m], v = g.vals[m], cls = !ls.length ? "vazio" : ls.every((l) => l.pago) ? "ok" : ls.some(vencido) ? "mal" : "amb";
@@ -805,8 +818,8 @@
           <button class="fn-btn principal" type="button" data-linha-fixa>${ICONE.mais}${st.anoAba === "entrada" ? "Nova entrada" : "Nova despesa"} no ano</button></div>
         <div class="fn-rolar"><table class="fn-ano">
           ${st.anoAba === "entrada"
-            ? `<tbody>${cab("Tipo de renda")}${corpo(ents, "entrada") || `<tr><td colspan="14" class="fn-vazio">Nenhuma entrada em ${y}.</td></tr>`}${totalLinha("Renda total", tE, "entra")}</tbody>`
-            : `<tbody>${cab("Despesas")}${corpo(sais, "saida") || `<tr><td colspan="14" class="fn-vazio">Nenhuma despesa em ${y}.</td></tr>`}${totalLinha("Despesas totais", tS, "sai")}</tbody>`}
+            ? `<tbody>${cab("Tipo de renda")}${corpo(ents, "entrada") || `<tr><td colspan="14" class="fn-vazio">Nenhuma entrada em ${y}.</td></tr>`}${soma12(tR) ? totalLinha("Repasses (descontados)", tR, "") : ""}${totalLinha("Renda total", tE, "entra")}</tbody>`
+            : `<tbody>${cab("Despesas")}${corpo(sais, "saida") || `<tr><td colspan="14" class="fn-vazio">Nenhuma despesa em ${y}.</td></tr>`}${soma12(tR) ? totalLinha("Repasses (fora da soma)", tR, "") : ""}${totalLinha("Despesas totais", tS, "sai")}</tbody>`}
           <tbody>${totalLinha("Sobrou no mês", sobra, "sobra")}</tbody>
         </table></div></div>`;
   }
@@ -1004,7 +1017,9 @@
     const sit = (l) => l.pago ? "pago" : vencidoL(l) ? "atraso" : "pendente";
     const lista = todos.filter((l) => (!q || [l.descricao, l.categoria, l.obs, l.influencer, l.marketplace].join(" ").toLowerCase().includes(q)) && (!st.anoStatus || sit(l) === st.anoStatus))
       .sort((a, b) => String(a.data).localeCompare(String(b.data)) || String(a.descricao).localeCompare(String(b.descricao)));
-    const total = soma(todos), pago = soma(todos.filter((l) => l.pago)), atraso = soma(todos.filter((l) => !l.pago && vencidoL(l))), pend = total - pago - atraso;
+    const cm = anoResumo.meses[m], contam = semRepasse(todos), total = ent ? cm.totalEntradas : cm.totalSaidas, pago = ent ? cm.recebido : cm.pago;
+    // se o repasse for maior que o já recebido, o resto é descontado do que ainda falta entrar
+    const atraso = Math.min(Math.max(0, total - pago), soma(contam.filter((l) => !l.pago && vencidoL(l)))), pend = total - pago - atraso;
     const s = situacaoMes(todos), rotSit = { ok: "Concluído", amb: "Em aberto", mal: "Com atraso", vazio: "Sem lançamentos" }[s];
     const dataCol = (l) => { const dt = datasDe(l); return ent ? `<td>${dt.prevista ? dataBR(dt.prevista) : "–"}</td><td>${dt.pagamento ? dataBR(dt.pagamento) : "–"}</td>` : `<td>${dataBR(l.data)}</td>`; };
     const anexos = (l) => (l.nf || l.comprovante || l.tac) ? `<span class="fn-clipes">${l.nf ? `<button type="button" class="fn-clipe" data-anexo-ver="${esc(l.id)}|nf" title="Nota fiscal: ${esc(l.nf.nome)}">NF</button>` : ""}${l.comprovante ? `<button type="button" class="fn-clipe" data-anexo-ver="${esc(l.id)}|comprovante" title="Comprovante: ${esc(l.comprovante.nome)}">${ICONE.clipe}</button>` : ""}${l.tac ? `<button type="button" class="fn-clipe" data-anexo-ver="${esc(l.id)}|tac" title="TAC: ${esc(l.tac.nome)}">TAC</button>` : ""}</span>` : (ent && l.temNF ? `<span class="fn-clipe falta" title="Marcada com NF, falta anexar">NF</span>` : "");
@@ -1035,6 +1050,7 @@
           <div class="fn-va-kpi amb"><span class="ic">${ICONE.calendario}</span><div><small>Pendente</small><b>${R$(pend)}</b></div></div>
           <div class="fn-va-kpi mal"><span class="ic">${ICONE.bandeira}</span><div><small>Em atraso</small><b>${R$(atraso)}</b></div></div>
         </div>
+        ${avisoRepasse(cm)}
         ${lista.length ? `<div class="fn-rolar"><table class="fn-va-tabela"><thead><tr><th>${ent ? "Entrada" : "Saída"}</th><th class="num">Valor</th>${ent ? "<th>Previsto</th><th>Pago em</th>" : "<th>Vencimento</th>"}<th>Etiqueta</th>${ent ? "<th>NF</th>" : ""}<th>Status</th><th>Observação</th><th class="num">Ações</th></tr></thead><tbody>${linhas}</tbody></table></div>`
           : `<p class="fn-vazio">${todos.length ? "Nada com esse filtro." : `Nenhuma ${ent ? "entrada" : "saída"} em ${MESES[m].toLowerCase()}.`}</p>`}
       </div>`;
@@ -1286,16 +1302,18 @@
     const ordena = (l) => [...l].sort((a, b) => a.data.localeCompare(b.data));
     let titulo = "", corpo = "", acoes = [];
     if (qual === "entrou" || qual === "saiu") {
-      const ent = qual === "entrou", lista = ent ? entradas(lm) : saidas(lm), tot = soma(lista), feito = soma(lista.filter((l) => l.pago)), antT = soma(ent ? entradas(la) : saidas(la));
+      const ent = qual === "entrou", lista = ent ? entradas(lm) : saidas(lm), c = somarMes(lm), cA = somarMes(la), tot = ent ? c.totalEntradas : c.totalSaidas, feito = ent ? c.recebido : c.pago, antT = ent ? cA.totalEntradas : cA.totalSaidas;
       titulo = (ent ? "Entrou em " : "Saiu em ") + mesN;
       corpo = resumo([["Total", R$(tot)], [ent ? "Recebido" : "Pago", R$(feito), "ok"], [ent ? "A receber" : "A pagar", R$(tot - feito), "amb"], ["Mês passado", R$(antT)]])
+        + avisoRepasse(c)
         + (lista.length ? `<div class="fn-lista">${ordena(lista).map(linha).join("")}</div>` : `<p class="fn-vazio">Nada ${ent ? "entrou" : "saiu"} neste mês.</p>`);
       acoes = [[ent ? "Ver todas as entradas" : "Ver todas as saídas", ent ? "entradas" : "saidas"]];
     } else if (qual === "sobra") {
-      const e = soma(entradas(lm)), s = soma(saidas(lm)), cats = {};
-      saidas(lm).forEach((l) => { cats[l.categoria || "Outros"] = (cats[l.categoria || "Outros"] || 0) + Number(l.valor || 0); });
+      const c = somarMes(lm), e = c.totalEntradas, s = c.totalSaidas, cats = {};
+      semRepasse(saidas(lm)).forEach((l) => { cats[l.categoria || "Outros"] = (cats[l.categoria || "Outros"] || 0) + Number(l.valor || 0); });
       titulo = (e - s >= 0 ? "Sobrou em " : "Faltou em ") + mesN;
       corpo = resumo([["Entrou", R$(e), "ok"], ["Saiu", R$(s), "mal"], [e - s >= 0 ? "Sobrou" : "Faltou", R$(e - s), e - s >= 0 ? "ok" : "mal"]])
+        + avisoRepasse(c)
         + `<h4>Saídas por tipo</h4>` + (Object.keys(cats).length ? `<div class="fn-lista">${Object.entries(cats).sort((a, b) => b[1] - a[1]).map(([k, v]) => `<div class="fn-item"><div class="x"><b>${esc(k)}</b><small>${Math.round(v / Math.max(s, 1) * 100)}% das saídas</small></div><span class="fn-valor sai">${R$(v)}</span></div>`).join("")}</div>` : `<p class="fn-vazio">Nenhuma saída neste mês.</p>`);
       acoes = [["Ver entradas", "entradas"], ["Ver saídas", "saidas"]];
     } else if (qual === "divida") {
