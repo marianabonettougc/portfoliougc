@@ -3377,3 +3377,17 @@ table.ct-tabela{table-layout:fixed}
 }
 .pp-aviso{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:16px;padding:12px 16px;border:1px solid var(--terracota);border-radius:14px;background:var(--cartao,#fffdf9);font-size:13.5px}
 .pp-aviso p{margin:0;flex:1 1 260px}
+/* Marcas: etiquetas num padrão só (18/12/2026, pedido da Mari): mesma altura, letra e largura; nas listas, tudo na mesma coluna */
+.ct-fc-tag,.sz-st,.ct-tabela .ct-pill{box-sizing:border-box;display:inline-flex;align-items:center;height:28px;padding-top:0;padding-bottom:0;border-radius:99px;font-size:12px;font-weight:500;line-height:1;white-space:nowrap}
+.ct-fc-tag{width:112px;justify-content:center;margin-top:auto;padding-left:8px;padding-right:8px}
+.sz-st,.sz-lista li>.btn{flex:0 0 124px;width:124px}
+.sz-st{padding-left:12px;padding-right:8px;overflow:hidden}
+.sz-lista li>.btn{height:28px;min-height:0;padding:0;justify-content:center;font-size:12px}
+.ct-tabela .ct-pill{width:126px}
+.ct-fc-nome{display:flex;flex-direction:column;align-items:flex-start}
+.ct-fc-nome b,.ct-fc-nome small{width:100%;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
+.ct-fc-nome b{min-height:2.6em}.ct-fc-nome small{line-height:1.4;min-height:2.8em;margin-bottom:8px}
+.sz-data{min-height:84px}
+.sz-lista li{min-height:62px;box-sizing:border-box}
+.sz-canais{flex:0 0 98px;justify-content:flex-end}.sz-canais a:nth-child(n+4){display:none}
+@media (max-width:700px){.sz-canais{flex-basis:64px}.sz-st,.sz-lista li>.btn{flex-basis:104px;width:104px}}
