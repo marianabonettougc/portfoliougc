@@ -675,3 +675,4 @@ a{color:var(--principal)}
 .fn-det-ano{width:max-content;margin:0 auto 12px}
 .fn-det-barra{display:block;height:6px;border-radius:6px;background:var(--bege);overflow:hidden;margin-top:6px}
 .fn-det-barra i{display:block;height:100%;border-radius:6px;background:var(--principal)}
+.fn-det-ano + .fn-det-res{grid-template-columns:repeat(2,minmax(0,1fr))}
