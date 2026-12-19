@@ -25,7 +25,7 @@ try{hid=localStorage['cnt-ocultar']==='1'}catch{}
 let modo='cartoes';try{if(localStorage['cnt-ver']==='lista')modo='lista'}catch{}
 let modoF='lista';try{if(localStorage['cnt-ver-fin']==='quadro')modoF='quadro'}catch{}
 const num=v=>{if(typeof v==='number')return v;let s=String(v??'').replace(/[^\d.,-]/g,'');if(s.includes(','))s=s.replace(/\./g,'').replace(',','.');else if(/^\d{1,3}(\.\d{3})+$/.test(s))s=s.replace(/\./g,'');return +s||0};
-const R=v=>v.toLocaleString('pt-BR',{style:'currency',currency:'BRL'}),M=v=>hid?'R$ ••••':R(v);
+const R=v=>v.toLocaleString('pt-BR',{style:'currency',currency:'BRL'}),M=v=>hid?"R$ ••••":R(v),VM=v=>v==null?"Conferir":M(v);
 const hoje=()=>{const d=new Date;return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
 const dt=s=>/^\d{4}-\d\d-\d\d$/.test(s||'')?s.split('-').reverse().join('/'):'sem data';
 const nz=s=>String(s??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
@@ -62,7 +62,7 @@ function board(){const q=nz($('qc').value),L=C.filter(c=>nz([c.marca,c.acao,...(
 const ML=m=>{const t=new Date(+m.slice(0,4),+m.slice(5)-1,1).toLocaleDateString('pt-BR',{month:'long',year:'numeric'});return t[0].toUpperCase()+t.slice(1)};
 /* quadro do Financeiro: as 8 etapas agrupadas pelo caminho do dinheiro; só leitura (a etapa muda em Campanhas) */
 const QF=[['Em produção',s=>s<5],['Pedir ou emitir NF',s=>s===5],['Aguardando pagamento',s=>s===6],['Recebido',s=>s===FIM]];
-const quadroFin=L=>`<div class="board fq">${QF.map(([t,f])=>{const l=L.filter(c=>f(st(c)));return`<div class="col"><h3><span>${t}</span><span>${l.length}</span></h3><strong class="n">${M(l.reduce((a,c)=>a+tot(c),0))}</strong>${l.map(c=>{const falta=[!(c.nf||[]).length&&'NF',!(c.comp||[]).length&&'comprovante'].filter(Boolean).join(' e ');return`<div class="cc"><button data-c="${E(c.id)}"><b>${E(c.marca)}</b><small>${c.data?'Publicação '+dt(c.data):'Sem data de publicação'}</small><b class="n">${M(tot(c))}</b><span class="dv"><small>Andressa</small><span class="n">${M(meia(c))}</span></span><span class="dv"><small>Mari</small><span class="n">${M(meia(c))}</span></span><span class="dv"><small>Repasse</small><span class="n">${M(rep(c))}</span></span>${st(c)>=6&&falta?`<span class="c-chip ft">Falta ${falta}</span>`:''}</button></div>`}).join('')||'<p class="mut">Nenhuma aqui.</p>'}</div>`}).join('')}</div>`;
+const quadroFin=L=>`<div class="board fq">${QF.map(([t,f])=>{const l=L.filter(c=>f(st(c)));return`<div class="col"><h3><span>${t}</span><span>${l.length}</span></h3><strong class="n">${M(l.reduce((a,c)=>a+tot(c),0))}</strong>${l.map(c=>{const falta=[!(c.nf||[]).length&&'NF',!(c.comp||[]).length&&'comprovante'].filter(Boolean).join(' e ');return`<div class="cc"><button data-c="${E(c.id)}"><b>${E(c.marca)}</b><small>${c.data?'Publicação '+dt(c.data):'Sem data de publicação'}</small><b class="n">${M(tot(c))}</b><span class="dv"><small>Andressa</small><span class="n">${VM(pA(c))}</span></span><span class="dv"><small>Mari</small><span class="n">${VM(pM(c))}</span></span><span class="dv"><small>Repasse</small><span class="n">${M(rep(c))}</span></span>${st(c)>=6&&falta?`<span class="c-chip ft">Falta ${falta}</span>`:''}</button></div>`}).join('')||'<p class="mut">Nenhuma aqui.</p>'}</div>`}).join('')}</div>`;
 function fin(){const s=$('mes'),cur=s.value,ms=[...new Set(C.map(c=>(c.data||'').slice(0,7)).filter(x=>/^\d{4}-\d\d$/.test(x)))].sort().reverse();
  s.innerHTML='<option value="">Todos os meses</option>'+ms.map(m=>`<option value="${m}">${ML(m)}</option>`).join('');s.value=ms.includes(cur)?cur:'';
  const L=C.filter(c=>!s.value||(c.data||'').startsWith(s.value)).sort((a,b)=>(b.data||'')<(a.data||'')?-1:1),T=L.reduce((a,c)=>a+tot(c),0),P=L.reduce((a,c)=>a+rep(c),0),rc=L.filter(c=>st(c)===FIM).reduce((a,c)=>a+tot(c),0);
@@ -140,7 +140,7 @@ $('board').ondragend=()=>{drag='';document.querySelectorAll('.cnt .over').forEac
 $('board').ondrop=e=>{const c=e.target.closest('.col');if(c&&drag){e.preventDefault();mv(drag,+c.dataset.s)}};
 
 let pedido=0;
-async function carregar(){const n=++pedido;try{const[a,b]=await Promise.all([window.banco.from('conectee_campanhas').select('id,dados').order('criado_em'),window.banco.from('conectee_influencers').select('id,dados')]);const c=ok(a).map(r=>({...r.dados,id:r.id})),i=ok(b).map(r=>({...r.dados,id:r.id}));if(n!==pedido)return;
+async function carregar(){const n=++pedido;try{const[a,b]=await Promise.all([window.banco.from('conectee_campanhas').select('id,dados').order('criado_em'),window.banco.from('conectee_influencers').select('id,dados')]);const c=ok(a).map(r=>({...r.dados,id:r.id})).filter(c=>!c.fora),i=ok(b).map(r=>({...r.dados,id:r.id}));if(n!==pedido)return;
  C=c;I=i.sort((x,y)=>nz(x.apelido||x.nome)<nz(y.apelido||y.nome)?-1:1);
  const f=I.flatMap(p=>(p.foto||[]).slice(0,1)).map(x=>x.path).filter(p=>!fotos[p]);if(f.length){const r=await window.banco.storage.from('anexos').createSignedUrls(f,21600);(r.data||[]).forEach(x=>{if(x.signedUrl)fotos[x.path]=x.signedUrl})}
  if($('msg').textContent.startsWith('Carregando')||$('msg').textContent.startsWith('Não consegui carregar'))say('');render()}catch(e){say('Não consegui carregar os dados. Confira a internet e abra a aba de novo.')}}
