@@ -443,6 +443,12 @@
     ligar();
   }
 
+  // quanto entrou no ano: recebido de verdade separado do que ainda falta receber
+  function ganhoAno(y) {
+    const meses = resumoAno(y).meses;
+    return { meses, recebido: meses.reduce((a, x) => a + x.recebido, 0), aReceber: meses.reduce((a, x) => a + x.aReceber, 0) };
+  }
+
   function telaDash() {
     const d = D(), atual = resumoMes(st.ref.y, st.ref.m), lm = atual.lancamentos, ant = new Date(st.ref.y, st.ref.m - 1, 1), anterior = resumoMes(ant.getFullYear(), ant.getMonth());
     const ent = atual.totalEntradas, sai = atual.totalSaidas, entA = anterior.totalEntradas, saiA = anterior.totalSaidas, sobra = atual.saldo;
@@ -453,12 +459,14 @@
     const pagasMes = atual.saidas.filter((l) => l.pago).length;
     const proximos = d.lancamentos.filter((l) => l.tipo === "saida" && !l.pago).filter((l) => { const dias = (new Date(l.data + "T00:00:00") - new Date(hojeIso() + "T00:00:00")) / 864e5; return dias <= 30; }).sort((a, b) => a.data.localeCompare(b.data)).slice(0, 40);
     const dE = delta(ent, entA), dS = delta(sai, saiA, true);
-    return `<div class="fn-kpis">
+    const ganho = ganhoAno(st.ref.y); // entradas do ano (18/12/2026, pedido da Mari)
+    return `<div class="fn-kpis seis">
         ${kpi("Entrou no mês", R$(ent), "entra", `${R$(atual.aReceber)} a receber`, "", dE, "entrou")}
         ${kpi("Saiu no mês", R$(sai), "sai", `${R$(atual.aPagar)} a pagar`, "", dS, "saiu")}
         ${kpi(sobra >= 0 ? "Sobrou no mês" : "Faltou no mês", R$(sobra), "carteira", "entradas menos saídas", sobra >= 0 ? "destaque" : "ruim", null, "sobra")}
         ${kpi("Dívida total", R$(divTotal), "queda", `${dividas.length} dívida${dividas.length === 1 ? "" : "s"} aberta${dividas.length === 1 ? "" : "s"}`, "", null, "divida")}
         ${kpi("Livre das dívidas", !dividas.length ? "Sem dívidas 🎉" : p.meses === null ? "+10 anos" : mesDaqui(p.meses), "bandeira", p.meses ? `${p.meses} meses no plano` : "", "bom", null, "livre")}
+        ${kpi(`Ganhei em ${st.ref.y}`, R$(ganho.recebido), "entra", ganho.aReceber > 0.004 ? `+ ${R$(ganho.aReceber)} a receber` : "ver mês a mês", "", null, "ano")}
       </div>
       ${avisoRepasse(atual)}
       <div class="fn-grade">
@@ -1292,7 +1300,7 @@
   }
 
   // detalhe dos cards coloridos do Dashboard (abre ao tocar no card)
-  function detalheKpi(qual) {
+  function detalheKpi(qual, anoVer) {
     const d = D(), lm = doMes(st.ref.y, st.ref.m), mesN = MESES[st.ref.m].toLowerCase() + " de " + st.ref.y;
     const ant = new Date(st.ref.y, st.ref.m - 1, 1), la = doMes(ant.getFullYear(), ant.getMonth());
     const dividas = listaDividas(), divTotal = dividas.reduce((a, x) => a + x.saldo, 0), p = plano(dividas, d.extra, st.metodo);
@@ -1316,6 +1324,14 @@
         + avisoRepasse(c)
         + `<h4>Saídas por tipo</h4>` + (Object.keys(cats).length ? `<div class="fn-lista">${Object.entries(cats).sort((a, b) => b[1] - a[1]).map(([k, v]) => `<div class="fn-item"><div class="x"><b>${esc(k)}</b><small>${Math.round(v / Math.max(s, 1) * 100)}% das saídas</small></div><span class="fn-valor sai">${R$(v)}</span></div>`).join("")}</div>` : `<p class="fn-vazio">Nenhuma saída neste mês.</p>`);
       acoes = [["Ver entradas", "entradas"], ["Ver saídas", "saidas"]];
+    } else if (qual === "ano") {
+      const y = anoVer || st.ref.y, g = ganhoAno(y), com = g.meses.filter((x) => x.recebido > 0).length, maior = Math.max(1, ...g.meses.map((x) => x.totalEntradas));
+      titulo = "Ganhos de " + y;
+      corpo = `<div class="fn-mes fn-det-ano"><button type="button" data-det-ano="${y - 1}" aria-label="Ano anterior">‹</button><span>${y}</span><button type="button" data-det-ano="${y + 1}" aria-label="Próximo ano">›</button></div>`
+        + resumo([["Recebido no ano", R$(g.recebido), "ok"], ["A receber", R$(g.aReceber), "amb"], ["Média por mês", R$(com ? g.recebido / com : 0)], ["Recebido em " + (y - 1), R$(ganhoAno(y - 1).recebido)]])
+        + `<h4>Mês a mês</h4><div class="fn-lista">${g.meses.map((x, i) => `<button type="button" class="fn-item" data-det-mes="${i}"><div class="x"><b>${MESES[i]}</b><span class="fn-det-barra"><i style="width:${ocultar ? 0 : Math.max(0, Math.round(x.recebido / maior * 100))}%"></i></span>${x.aReceber > 0.004 ? `<small>+ ${R$(x.aReceber)} a receber</small>` : ""}</div><span class="fn-valor entra">${R$(x.recebido)}</span></button>`).join("")}</div>
+        <p class="fn-det-nota">A média conta só os meses em que entrou dinheiro. Repasses já estão descontados. Toque num mês para abrir.</p>`;
+      acoes = [["Ver todas as entradas", "entradas"]];
     } else if (qual === "divida") {
       titulo = "Dívida total";
       corpo = resumo([["Total devido", R$(divTotal), "mal"], ["Em cartões", R$(dividas.filter((x) => x.tipo === "Cartão").reduce((a, x) => a + x.saldo, 0))], ["Em empréstimos", R$(dividas.filter((x) => x.tipo !== "Cartão").reduce((a, x) => a + x.saldo, 0))]])
@@ -1332,10 +1348,12 @@
     f.innerHTML = tingir(`<div class="fn-det-cab"><h2>${esc(titulo)}</h2><button class="fn-icone" type="button" data-fechar aria-label="Fechar">✕</button></div>${corpo}
       <div class="fn-det-acoes">${acoes.map(([t, a]) => `<button class="fn-btn" type="button" data-aba-det="${a}">${esc(t)}</button>`).join("")}</div>`);
     $$("[data-det-l]", f).forEach((b) => b.addEventListener("click", () => { const l = d.lancamentos.find((x) => String(x.id) === b.dataset.detL); f.close(); if (l) editarLancamento(l); }));
+    $$("[data-det-ano]", f).forEach((b) => b.addEventListener("click", () => detalheKpi("ano", Number(b.dataset.detAno))));
+    $$("[data-det-mes]", f).forEach((b) => b.addEventListener("click", () => { st.ref = { y: anoVer || st.ref.y, m: Number(b.dataset.detMes) }; f.close(); pintar(); window.scrollTo(0, 0); }));
     $$("[data-aba-det]", f).forEach((b) => b.addEventListener("click", () => { f.close(); st.aba = b.dataset.abaDet; pintar(); window.scrollTo(0, 0); }));
     $("[data-fechar]", f).addEventListener("click", () => f.close());
     f.onclick = (e) => { if (e.target === f) f.close(); };
-    f.showModal();
+    if (!f.open) f.showModal();
   }
 
   // lista inteira de vencimentos (botão "Ver todos os vencimentos")

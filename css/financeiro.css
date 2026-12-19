@@ -669,3 +669,9 @@ a{color:var(--principal)}
 /* repasses do mês (dez/2026): dinheiro que só passou pela conta */
 .fn-repasse{border:1px dashed var(--linha);border-radius:14px;padding:12px 16px;margin:0 0 16px;background:var(--terracota-suave);font-size:13px;line-height:1.5}
 .fn-repasse b{display:block;font-size:14px;font-weight:600}.fn-repasse span{color:var(--suave)}
+
+/* Ganhos do ano no Dashboard (18/12/2026) */
+@media (min-width:901px){.fn-kpis.seis{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.fn-det-ano{width:max-content;margin:0 auto 12px}
+.fn-det-barra{display:block;height:6px;border-radius:6px;background:var(--bege);overflow:hidden;margin-top:6px}
+.fn-det-barra i{display:block;height:100%;border-radius:6px;background:var(--principal)}

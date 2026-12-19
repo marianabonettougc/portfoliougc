@@ -732,3 +732,4 @@ Pedido da Mari: três áreas no menu Conteúdo (Conteúdos, Meus roteiros, Refer
 - A Andressa ainda não tem acesso (o painel só aceita o login da Mari). Não se mistura com o Financeiro CNPJ.
 - Influencers em Cartões ou Lista (localStorage cnt-ver). Ficha com "Dados para pagamento" (banco, titular, cnpj, agencia, conta, pix) e "Colar tudo de uma vez", que separa o texto nos campos (lerPagto); nada é salvo até tocar em Salvar.
 - Financeiro da Conectee em Lista ou Quadro (18/12/2026, localStorage cnt-ver-fin). Quadro = 4 colunas pelo caminho do dinheiro (QF: Em produção, Pedir ou emitir NF, Aguardando pagamento, Recebido), com soma por coluna; só leitura, a etapa muda em Campanhas.
+- Finanças, Dashboard (18/12/2026, pedido da Mari): 6º card "Ganhei em <ano>" (ganhoAno: só o recebido, repasse descontado; embaixo o que falta receber). Tocar abre detalheKpi("ano", ano): total, a receber, média, ano anterior, lista mês a mês e setas para trocar o ano.
