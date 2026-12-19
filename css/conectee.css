@@ -122,3 +122,9 @@
 .cnt .lista .inf{grid-template-columns:minmax(0,1fr);gap:8px}.cnt .lista .inf>.row:last-child button{flex:1}.cnt .lista .inf>.links,.cnt .lista .inf>small,.cnt .lista [data-cp]{display:none}}
 .cnt .inf>.row:last-child button{flex:1 1 auto}.cnt .lista .inf>.row:last-child{flex-wrap:nowrap}
 @media(min-width:901px){.cnt .lista .inf>.row:last-child button{flex:none}}
+
+/* Financeiro: Lista | Quadro */
+.cnt .fh{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin-bottom:12px}
+.cnt .fq .col{flex:1 0 215px}.cnt .fq .col h3{min-height:0}.cnt .fq .col>strong{display:block;font-size:17px;margin-top:4px}.cnt .fq .col>p{margin-top:10px}
+.cnt .fq .cc>button>b.n{margin:6px 0}.cnt .fq .dv{display:flex;justify-content:space-between;gap:8px;font-size:13px;line-height:1.7}
+.cnt .fq .ft{margin-top:8px;background:var(--yel);color:#3a2317}

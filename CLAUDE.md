@@ -731,3 +731,4 @@ Pedido da Mari: três áreas no menu Conteúdo (Conteúdos, Meus roteiros, Refer
 - Banco: conectee_campanhas e conectee_influencers (id, dados jsonb; sql-conectee.sql), RLS só a dona. Anexos no bucket privado "anexos", pasta conectee/ (20 MB por arquivo), por link assinado. CPF, RG e endereço nunca vão para o repositório (é público).
 - A Andressa ainda não tem acesso (o painel só aceita o login da Mari). Não se mistura com o Financeiro CNPJ.
 - Influencers em Cartões ou Lista (localStorage cnt-ver). Ficha com "Dados para pagamento" (banco, titular, cnpj, agencia, conta, pix) e "Colar tudo de uma vez", que separa o texto nos campos (lerPagto); nada é salvo até tocar em Salvar.
+- Financeiro da Conectee em Lista ou Quadro (18/12/2026, localStorage cnt-ver-fin). Quadro = 4 colunas pelo caminho do dinheiro (QF: Em produção, Pedir ou emitir NF, Aguardando pagamento, Recebido), com soma por coluna; só leitura, a etapa muda em Campanhas.
