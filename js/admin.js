@@ -319,7 +319,7 @@
   // mesmo cabeçalho e as mesmas abas de Conteúdos em cima dele. As outras abas voltam para #planejar na parte certa.
   // nov/2026 (pedido da Mari: "pode juntar"): Meus roteiros entrou no Quadro de produção. Esta página (#quadro) virou só o
   // editor de roteiros, aberto pelo cartão; as abas são as mesmas de Conteúdos, com o Quadro aceso e um Voltar.
-  const PARTES_CONTEUDOS = [["geral", "Fazer agora"], ["quadro", "Produção"], ["cal", "Calendário"], ["ideias", "Ideias"]];
+  const PARTES_CONTEUDOS = [["quadro", "Produção"], ["cal", "Calendário"]]; // 20/12/2026: só 2 abas
   function pintarCabConteudos(nome) {
     const cab = $("#cab-conteudos");
     if (!cab) return;
@@ -381,6 +381,7 @@
   };
   let abaAtual = "portfolio";
   function mostrarAba(nome) {
+    { const c = document.querySelector(".conteudo"); if (c && c.scrollTop && window.innerWidth <= 900 && nome !== abaAtual) c.scrollTop = 0; } // celular: aba nova abre do topo
     if (nome === "gestao") nome = "dashboard"; // a antiga aba Gestão UGC virou várias abas
     if (nome === "performance") nome = "financeiro"; // Performance agora fica dentro de Financeiro CNPJ: geral
     if (nome === "transcricao") nome = "transcritos"; // a Transcrição antiga foi trocada pela nova (js/roteiros-supadata.js)
@@ -447,16 +448,29 @@
   }
   // (dez/2026) no computador o aplicativo ocupa só a altura que sobra na tela: antes passava do fim
   // e a janela do job ficava com o "Salvar alterações" cortado embaixo
+  // (20/12/2026) no celular quem rola é a .conteudo (a página de fora fica parada, css/jovial.css), então
+  // voltar ao topo precisa mexer nela também
+  window.painelRolarTopo = function (suave) {
+    const c = document.querySelector(".conteudo");
+    try { window.scrollTo({ top: 0, behavior: suave ? "smooth" : "auto" }); } catch (e) { window.scrollTo(0, 0); }
+    if (c && c.scrollTop) { try { c.scrollTo({ top: 0, behavior: suave ? "smooth" : "auto" }); } catch (e) { c.scrollTop = 0; } }
+  };
+  // iPhone: o teclado empurra a página parada para cima e às vezes ela não volta sozinha
+  document.addEventListener("focusout", () => {
+    if (window.innerWidth > 900) return;
+    setTimeout(() => { const a = document.activeElement; if (!(a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)) && (window.scrollY || document.documentElement.scrollTop)) window.scrollTo(0, 0); }, 120);
+  });
   function ajustarAlturaGestao() {
     const f = document.querySelector("#aba-gestao .gestao-app");
     if (!f) return;
     if (window.innerWidth <= 900) {
       // celular: a página de fora não rola; o aplicativo vai do lugar dele até a barra de baixo
       if (document.documentElement.classList.contains("app-gestao")) {
-        window.scrollTo(0, 0);
+        window.painelRolarTopo();
+        // (20/12/2026) mede até o começo da barra de baixo (não pela altura da janela, que no iPhone muda com a barra do Safari)
         const barra = document.getElementById("barra-app");
-        const bh = barra ? barra.getBoundingClientRect().height : 0;
-        f.style.height = Math.max(320, Math.round(window.innerHeight - f.getBoundingClientRect().top - bh)) + "px";
+        const fim = barra && barra.offsetParent ? barra.getBoundingClientRect().top : window.innerHeight;
+        f.style.height = Math.max(320, Math.round(fim - f.getBoundingClientRect().top)) + "px";
       } else f.style.height = "";
       return;
     }
@@ -613,7 +627,7 @@
   }
   $$("#barra-app [data-ir]").forEach((b) => b.addEventListener("click", () => {
     if (b.dataset.ir === "mais") { $("#painel").classList.toggle("menu-aberto"); return; }
-    if (abaAtual === b.dataset.ir) { window.scrollTo({ top: 0, behavior: "smooth" }); return; }
+    if (abaAtual === b.dataset.ir) { window.painelRolarTopo(true); return; }
     mostrarAba(b.dataset.ir);
   }));
   $("#menu-fundo").addEventListener("click", () => $("#painel").classList.remove("menu-aberto"));
@@ -924,7 +938,7 @@
       bloco.classList.toggle("fechado", fechado);
       b.setAttribute("aria-expanded", String(!fechado)); b.title = fechado ? "Abrir" : "Minimizar";
     }));
-    $$("[data-pfir]", sec).forEach((b) => b.addEventListener("click", () => { const a = $(`[data-pfaba="${b.dataset.pfir}"]`, sec); if (a) a.click(); window.scrollTo(0, 0); }));
+    $$("[data-pfir]", sec).forEach((b) => b.addEventListener("click", () => { const a = $(`[data-pfaba="${b.dataset.pfir}"]`, sec); if (a) a.click(); window.painelRolarTopo(); }));
     const copiar = async (texto) => { try { await navigator.clipboard.writeText(texto); avisar("Link copiado"); } catch (e) { avisar("Não consegui copiar: " + texto, true); } };
     $$("[data-copiar]", sec).forEach((b) => b.addEventListener("click", () => copiar(b.dataset.copiar)));
     $("#pf-link-criar").addEventListener("click", () => {
