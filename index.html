@@ -985,7 +985,7 @@
     <div class="container">
       <div class="cabecalho revelar">
         <h2 id="titulo-servicos">Como podemos <em>trabalhar</em></h2>
-        <p class="servicos-dica">Toque num bloco para ligar. Cada um abre direto no meu WhatsApp.</p>
+        <p class="servicos-dica">Ligue tudo o que você precisa, pode ser mais de um. O pedido vai completo para o meu WhatsApp.</p>
       </div>
       <!-- Os serviços vêm do array "servicos" no script -->
       <ol class="servicos-grid" id="servicos-grid"></ol>
@@ -1997,22 +1997,25 @@ $("#servicos-grid").innerHTML = servicos.map((s) => `
     </button>
     <div class="servico-mais"><p>${escapar(s.descricao)}</p><a class="servico-whats" target="_blank" rel="noopener"><span>Pedir no WhatsApp</span> <span aria-hidden="true">→</span></a></div>
   </li>`).join("");
-// Ligar um bloco abre a descrição e o botão do WhatsApp, com a mensagem daquele serviço
+// Dá para ligar vários blocos: o botão de qualquer um deles manda o pedido inteiro no WhatsApp
 const blocosServico = [...document.querySelectorAll("#servicos-grid .servico")];
+const montarPedido = () => {
+  const nomes = blocosServico.filter((b) => b.classList.contains("ligado")).map((b) => b.querySelector(".servico-nome").textContent.trim());
+  const inicio = document.documentElement.lang === "en"
+    ? "Hi, Mari! I saw your portfolio and I'd like a quote for:"
+    : "Oi, Mari! Vi seu portfólio e quero um orçamento de:";
+  const texto = nomes.length > 1 ? `${inicio}\n\n${nomes.map((n) => `• ${n}`).join("\n")}` : `${inicio} ${nomes[0] || ""}.`;
+  blocosServico.forEach((b) => { b.querySelector(".servico-whats").href = `https://wa.me/${CONTATO.whatsapp}?text=${encodeURIComponent(texto)}`; });
+};
 blocosServico.forEach((bloco) => {
   const toque = bloco.querySelector(".servico-toque"), whats = bloco.querySelector(".servico-whats");
-  const montarLink = () => {
-    const nome = bloco.querySelector(".servico-nome").textContent;
-    const texto = document.documentElement.lang === "en"
-      ? `Hi, Mari! I saw your portfolio and I'd like a quote for: ${nome}.`
-      : `Oi, Mari! Vi seu portfólio e quero um orçamento de: ${nome}.`;
-    whats.href = `https://wa.me/${CONTATO.whatsapp}?text=${encodeURIComponent(texto)}`;
-  };
-  montarLink();
-  ["pointerdown", "focus"].forEach((ev) => whats.addEventListener(ev, montarLink));
+  // Refaz na hora do toque, para a mensagem sair no idioma que está na tela
+  ["pointerdown", "focus", "click"].forEach((ev) => whats.addEventListener(ev, montarPedido));
   toque.addEventListener("click", () => {
-    const ligar = !bloco.classList.contains("ligado");
-    blocosServico.forEach((b) => { const on = b === bloco && ligar; b.classList.toggle("ligado", on); b.querySelector(".servico-toque").setAttribute("aria-expanded", String(on)); });
+    toque.setAttribute("aria-expanded", String(bloco.classList.toggle("ligado")));
+    const total = blocosServico.filter((b) => b.classList.contains("ligado")).length;
+    blocosServico.forEach((b) => { b.querySelector(".servico-whats span").textContent = total > 1 ? `Pedir os ${total} no WhatsApp` : "Pedir no WhatsApp"; });
+    montarPedido();
   });
 });
 
@@ -2445,7 +2448,7 @@ else registrarVisita(false);
    ========================================================= */
 (function () {
   const EN = {
-    "Depoimentos": "Testimonials", "Trabalhe comigo": "Work with me", "Toque num bloco para ligar. Cada um abre direto no meu WhatsApp.": "Tap a card to switch it on. Each one opens straight to my WhatsApp.", "Pedir no WhatsApp": "Ask on WhatsApp",
+    "Depoimentos": "Testimonials", "Trabalhe comigo": "Work with me", "Ligue tudo o que você precisa, pode ser mais de um. O pedido vai completo para o meu WhatsApp.": "Switch on everything you need, more than one is fine. The full request goes to my WhatsApp.", "Pedir no WhatsApp": "Ask on WhatsApp",
     "Pular para o conteúdo": "Skip to content", "Sobre": "About", "Destaques": "Highlights", "Trabalhos": "Work", "Serviços": "Services", "Números": "Numbers", "Contato": "Contact",
     "roteiros validados para performance": "performance-proven scripts", "poucas vagas para gravar em novembro": "only a few November shoot slots left",
     "reserve a sua agenda de novembro": "book your November slot", "vídeo de e-commerce que vende no dia": "e-commerce videos that sell on the day",
@@ -2548,7 +2551,7 @@ else registrarVisita(false);
   const REGRAS = [
     [/^Faltam (\d+) dias pra Black Friday$/, "$1 days to Black Friday"],
     [/^Assistir (.+) aqui no site$/, (m, x) => "Watch " + (EN[x] || x) + " here"],
-    [/^(\d+) vídeos$/, "$1 videos"], [/^Economize (R\$[\d.,]+)$/, "Save $1"],
+    [/^(\d+) vídeos$/, "$1 videos"], [/^Pedir os (\d+) no WhatsApp$/, "Send my $1 picks on WhatsApp"], [/^Economize (R\$[\d.,]+)$/, "Save $1"],
     [/^Mensagem recebida, (.+)!$/, "Message received, $1!"], [/^Quase lá, (.+)!$/, "Almost there, $1!"]
   ];
   const norm = (s) => s.replace(/\s+/g, " ").trim();
