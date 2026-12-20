@@ -10361,8 +10361,53 @@ function useNotasDoCpf(){
   },[]);
   return r;
 }
+// dez/2026 (pedido da Mari): NF que ela emitiu para ações da Conectee (emissão para terceiros). Marcadas na Conectee com
+// "NF emitida por mim" (dados.nfMari). Valor cheio da ação entra no limite do MEI pela data de pagamento; a entrada do
+// Finanças CPF ligada (conecteeId) não soma de novo.
+function useNotasTerceiros(){
+  const [r,setR] = useState({lista:[], erro:false});
+  useEffect(()=>{
+    let vivo = true;
+    supabaseClient.from("conectee_campanhas").select("id,dados").then(({data,error})=>{
+      if(!vivo) return;
+      if(error) return setR({lista:[], erro:true});
+      const lista = (data||[]).filter(c=>c.dados && c.dados.nfMari && !c.dados.fora).map(c=>{
+        const d=c.dados, rep=(d.repasses||[]).reduce((a,x)=>a+Number(x.valor||0),0);
+        const nf=(d.nf||[]).map(x=>x.nome).join(", ");
+        return {id:c.id, marca:d.marca||"", acao:d.acao||"", data:d.pagto||d.data||"", valor:Number(d.total||0), repasse:rep, nf, recebido:Number(d.status)===7};
+      }).sort((a,b)=>String(b.data).localeCompare(String(a.data)));
+      setR({lista, erro:false});
+    });
+    return ()=>{ vivo=false; };
+  },[]);
+  return r;
+}
+function NotasTerceirosCard({lista, ano}){
+  const [todas,setTodas] = useState(false);
+  const doAno = lista.filter(n=>String(n.data).slice(0,4)===String(ano));
+  if(!doAno.length) return null;
+  const mostrar = todas ? doAno : doAno.slice(0,6);
+  return (
+    <div className="card" style={{marginBottom:18}}>
+      <h3 style={{marginTop:0, display:"flex", alignItems:"center", gap:8}}><Icon name="receipt_long"/>Notas emitidas para <em>terceiros</em></h3>
+      <p className="fc-sub">Ações da Conectee em que a NF saiu no seu CNPJ. Contam no limite do MEI pelo valor cheio, mesmo com o repasse. {ano}: {doAno.length} {doAno.length===1?"nota":"notas"}, {fmtMoney(fcSoma(doAno))}.</p>
+      {mostrar.map(n=>(
+        <div key={n.id} className="row-item">
+          <div style={{flex:1}}>
+            <strong>{n.marca}{n.acao ? " · "+n.acao : ""}</strong>
+            <div style={{fontSize:13, color:"var(--graphite-soft)"}}>{n.data ? new Date(n.data+"T00:00:00").toLocaleDateString('pt-BR') : "sem data"}{n.nf ? " · "+n.nf : ""}{n.repasse ? " · repasse "+fmtMoney(n.repasse) : ""}</div>
+          </div>
+          <Badge tone={n.recebido ? "green" : "yellow"}>{n.recebido ? "Recebido" : "A receber"}</Badge>
+          <div style={{fontWeight:700, minWidth:100, textAlign:"right"}}>{fmtMoney(n.valor)}</div>
+        </div>
+      ))}
+      {doAno.length>6 && <button className="btn btn-ghost" onClick={()=>setTodas(!todas)}>{todas ? "Ver menos" : `Ver todas (${doAno.length})`}</button>}
+    </div>
+  );
+}
 function Financeiro({state, updateState, go, pessoal, semTopo}){
   const notasCpf = useNotasDoCpf();
+  const notasTerc = useNotasTerceiros();
   const [modal,setModal] = useState(false);
   const [editing,setEditing] = useState(null);
   const now = new Date();
@@ -10780,8 +10825,9 @@ function Financeiro({state, updateState, go, pessoal, semTopo}){
 
       {pageTab==="Notas e MEI" && (()=>{
         const anoAtual = now.getFullYear();
-        const notasCpfAno = notasCpf.lista.filter(l=>String(l.data).slice(0,4)===String(anoAtual));
-        const cpfRecebido = fcSoma(notasCpfAno.filter(l=>l.pago)), cpfAReceber = fcSoma(notasCpfAno.filter(l=>!l.pago));
+        const notasCpfAno = notasCpf.lista.filter(l=>String(l.data).slice(0,4)===String(anoAtual) && !l.conecteeId);
+        const tercAno = notasTerc.lista.filter(n=>String(n.data).slice(0,4)===String(anoAtual));
+        const cpfRecebido = fcSoma(notasCpfAno.filter(l=>l.pago)) + fcSoma(tercAno.filter(n=>n.recebido)), cpfAReceber = fcSoma(notasCpfAno.filter(l=>!l.pago)) + fcSoma(tercAno.filter(n=>!n.recebido));
         const faturamentoAno = cpfRecebido + state.transacoes.filter(t=>{
           const d = new Date(t.data+"T00:00:00");
           return t.tipo==="receita" && t.status==="Confirmado" && d.getFullYear()===anoAtual;
@@ -10826,7 +10872,8 @@ function Financeiro({state, updateState, go, pessoal, semTopo}){
                   <span>Falta: {fmtMoney(Math.max(0,tetoMEI-faturamentoAno))}</span>
                 </div>
                 <div style={{fontSize:13, color:"var(--graphite-soft)"}}>Previsão até dezembro (recebido + a receber): <strong style={{color:"var(--graphite)"}}>{fmtMoney(projecaoAnual)}</strong></div>
-                {cpfRecebido>0 && <div style={{fontSize:13, color:"var(--graphite-soft)", marginTop:6}}>Inclui {fmtMoney(cpfRecebido)} de notas lançadas no Finanças CPF, pelo valor cheio (com o que foi repassado).</div>}
+                {cpfRecebido>0 && <div style={{fontSize:13, color:"var(--graphite-soft)", marginTop:6}}>Inclui {fmtMoney(cpfRecebido)} de notas emitidas para terceiros e do Finanças CPF, pelo valor cheio (com o que foi repassado).</div>}
+                {notasTerc.erro && <div style={{fontSize:13, color:"var(--wine)", marginTop:6}}>Não consegui ler as notas da Conectee agora, então elas podem estar fora desta conta.</div>}
                 {notasCpf.erro && <div style={{fontSize:13, color:"var(--wine)", marginTop:6}}>Não consegui ler as notas do Finanças CPF agora, então elas podem estar fora desta conta.</div>}
                 {pct>=90 && (
                   <div style={{display:"flex", gap:8, alignItems:"flex-start", background:"var(--sand)", borderRadius:10, padding:"10px 12px", fontSize:13, marginTop:12}}>
@@ -10838,6 +10885,7 @@ function Financeiro({state, updateState, go, pessoal, semTopo}){
               <FiscalRemindersCard state={state} updateState={updateState}/>
             </div>
 
+            <NotasTerceirosCard lista={notasTerc.lista} ano={anoAtual}/>
             <FiscalDocumentsCard state={state} updateState={updateState}/>
           </div>
         );
