@@ -134,7 +134,7 @@
 .cnt .ac-g{margin-bottom:18px}
 .cnt .ac-g h3{display:flex;align-items:center;gap:8px;margin:0 0 10px;font-size:16px}
 .cnt .ac-g h3 .pl-ic{width:24px;height:24px}
-.cnt .ac-g h3 span{font:500 12px Poppins,sans-serif;background:var(--line);border-radius:99px;padding:1px 8px}
+.cnt .ac-g h3 .ac-n{font-style:normal;font:500 12px Poppins,sans-serif;background:var(--line);border-radius:99px;padding:1px 8px}
 .cnt .ac-lst{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px}
 .cnt .ac{display:grid;grid-template-columns:auto 1fr;gap:6px 10px;align-content:start;background:#fffdf8;border:1px solid var(--line);border-radius:14px;padding:12px;font-size:13px;min-width:0}
 .cnt .ac>.pl-ic{width:30px;height:30px}
