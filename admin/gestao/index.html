@@ -10373,8 +10373,9 @@ function useNotasTerceiros(){
       if(error) return setR({lista:[], erro:true});
       const lista = (data||[]).filter(c=>c.dados && c.dados.nfMari && !c.dados.fora).map(c=>{
         const d=c.dados, rep=(d.repasses||[]).reduce((a,x)=>a+Number(x.valor||0),0);
-        const nf=(d.nf||[]).map(x=>x.nome).join(", ");
-        return {id:c.id, marca:d.marca||"", acao:d.acao||"", data:d.pagto||d.data||"", valor:Number(d.total||0), repasse:rep, nf, recebido:Number(d.status)===7};
+        const nf=d.nfNumero ? "NF "+d.nfNumero : (d.nf||[]).map(x=>x.nome).join(", ");
+        // Com os dados do Emissor (nfNumero/nfEmissao/nfValor), vale a data de emissão e o valor da nota.
+        return {id:c.id, marca:d.marca||"", acao:d.acao||"", data:d.nfEmissao||d.pagto||d.data||"", valor:Number(d.nfValor!=null ? d.nfValor : (d.total||0)), repasse:rep, nf, recebido:Number(d.status)===7};
       }).sort((a,b)=>String(b.data).localeCompare(String(a.data)));
       setR({lista, erro:false});
     });
@@ -10390,7 +10391,7 @@ function NotasTerceirosCard({lista, ano}){
   return (
     <div className="card" style={{marginBottom:18}}>
       <h3 style={{marginTop:0, display:"flex", alignItems:"center", gap:8}}><Icon name="receipt_long"/>Notas emitidas para <em>terceiros</em></h3>
-      <p className="fc-sub">Ações da Conectee em que a NF saiu no seu CNPJ. Contam no limite do MEI pelo valor cheio, mesmo com o repasse. {ano}: {doAno.length} {doAno.length===1?"nota":"notas"}, {fmtMoney(fcSoma(doAno))}.</p>
+      <p className="fc-sub">Ações da Conectee em que a NF saiu no seu CNPJ. Contam no limite do MEI pelo valor da nota e pela data de emissão, mesmo com o repasse. {ano}: {doAno.length} {doAno.length===1?"nota":"notas"}, {fmtMoney(fcSoma(doAno))}.</p>
       {mostrar.map(n=>(
         <div key={n.id} className="row-item">
           <div style={{flex:1}}>
