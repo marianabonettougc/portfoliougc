@@ -1247,7 +1247,7 @@
   }
 
   // ---------- banco de ideias (tabela ideias_organizadas; ideia só vira conteúdo pelo botão Transformar em conteúdo) ----------
-  const SITUACOES = [["minha", "Minhas ideias"], ["desenvolver", "Para desenvolver"], ["prospeccao", "Prospecção"], ["shein", "Shein"], ["sheinkids", "Shein Kids"], ["descartada", "Descartadas"]];
+  const SITUACOES = [["minha", "Minhas ideias"], ["desenvolver", "Para desenvolver"], ["prospeccao", "Prospecção"], ["shein", "Shein"], ["sheinkids", "Shein Kids"], ["oculos", "Óculos"], ["descartada", "Descartadas"]];
   async function carregarIdeias() {
     const { data, error } = await banco().from("ideias_organizadas").select("*").order("criado_em", { ascending: false }).limit(1000);
     st.ideias = error ? [] : (data || []);
