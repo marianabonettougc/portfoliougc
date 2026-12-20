@@ -1,76 +1,43 @@
 # Ganchos
 
-O gancho é a parte mais importante do roteiro. Ele decide se o resto vai ser assistido.
+O gancho decide se o resto do vídeo vai ser assistido. Ele prende a atenção, gera curiosidade e faz a pessoa ficar. Não existe gancho que funciona pra tudo: depende do produto, do público e do objetivo.
 
-## A regra da dor grande e comum
+## Regras
 
-Um gancho só gera identificação se a dor for real e frequente.
+- **Dor grande e comum.** "Meu sofá tava com cheiro de guardado e visita chegando em 10 minutos" prende mais do que uma dor pequena e rara.
+- **A cena, não o termo técnico.** "Causas da distensão abdominal" ninguém para. "Por que sua barriga fica inchada depois de comer?" todo mundo entende.
+- **Fala com três públicos:** quem vive aquilo se identifica, quem não vive fica curioso, quem conhece alguém assim encaminha.
+- **Sempre 2 opções**, e as duas levam pra mesma primeira fala. A marca escolhe e o resto do roteiro serve pros dois.
+- **A primeira fala responde o gancho** e não repete a palavra principal dele. Errado: "Tem um motivo." / "O motivo tem nome." Certo: "Sabe por quê?" / "É por causa da florada."
+- **Sem data no gancho.** O vídeo continua rodando depois.
+- **Em anúncio, o produto já aparece em cena no gancho**, mesmo sem ser falado. Quem pular pelo menos viu.
 
-Rodapé descolando da parede não é uma dor universal, então prende pouco. Procrastinar uma tarefa da casa, ou achar que precisa contratar alguém para algo que dá para fazer sozinha, são dores que quase todo mundo tem, então prendem muito mais.
+## Ganchos que estão funcionando (atualizar com o tempo)
 
-Antes de escrever o gancho, pergunte: essa dor é grande e comum, ou é pequena e específica?
+- "O motivo pelo qual seu X trava na metade"
+- "Cortei esse hábito e meu X dobrou"
+- "Demorei 3 anos pra entender isso, te explico em 30 segundos"
+- "Se eu tivesse que começar do zero"
+- "Uma coisa que pouca gente sabe sobre X"
 
-## Tipos que funcionam
+Troque o X pelo nicho. Quando um deles cansar, mova pra "Frases que eu proibi" no `meu-estilo.md`.
 
-**Pergunta que abre um loop**
-"Você ainda perde cliente porque demora pra responder o direct?"
-A pessoa quer saber a resposta, então continua.
+## Gancho que não é fala
 
-**Provocação ou opinião impopular**
-"Opinião impopular: a maioria dos pequenos negócios gasta com a ferramenta errada."
-Gera reação, e reação prende.
+O primeiro segundo também é gancho. Antes de escrever, passe pelos 5 sentidos:
 
-**Quebra de crença**
-"Trabalhar com creator não é caro, você só não sabe por onde começar."
-Ataca a objeção principal logo de cara.
+- **Vê:** o resultado antes da explicação, algo que parece errado, um movimento (entrar no carro, chegar com o microfone).
+- **Ouve:** o som do produto, o crocante, o spray, a embalagem abrindo.
+- **Sente:** textura na mão, o tecido macio.
+- **Cheira:** fazer a pessoa imaginar o cheiro, puxar uma memória.
+- **Prova:** a primeira mordida em close.
 
-**Confissão ou vulnerabilidade**
-"Eu já enchi uma gaveta de produto de cabelo caro que não funcionou."
-Cria identificação imediata e humaniza.
+Ofereça uma opção visual ou sonora quando o produto permitir.
 
-**Situação reconhecível**
-"Faz meses que esse rodapé tá aqui esperando eu ter coragem de instalar."
-A pessoa se vê na cena.
+## Presença
 
-**Informação inesperada**
-"Cada busca que você faz na internet tem alguém anotando tudo."
-Surpreende e desperta curiosidade.
+Gancho forte com postura fraca não segura. Voz baixa, ombro caído, pedido de desculpa, áudio sujo ou abafado quebram a promessa. Na direção de cena, lembre: som limpo, enquadramento firme, postura de quem sabe, e começar direto pelo assunto. Começar de um ângulo diferente da altura do olhar também quebra o padrão do feed.
 
-**Resultado primeiro**
-"Essa lista aqui tem quarenta perfis, com email e tudo. Levou uma busca e dois cliques."
-Mostra o fim antes do meio, e a pessoa fica para entender como.
+## Estilo emprestado
 
-**Convite para acompanhar o processo**
-"Vem montar essa lista comigo, do zero."
-Funciona quando quem grava tem autoridade real no assunto.
-
-**Caixinha de pergunta real**
-"Chegou essa pergunta aqui: como você faz prospecção e encontra cliente?"
-Dá prova social instantânea. A pergunta precisa ser real, não montada.
-
-**Começar no meio de uma ação**
-Sem apresentação, já fazendo. Prende porque quebra a expectativa de abertura.
-
-**A prova no primeiro segundo**
-"Esse gancho aqui eu não gravei."
-Mostra o resultado antes de explicar, e a explicação vira o motivo de ficar.
-
-## Regras práticas
-
-- Diga o essencial na primeira frase, sem rodeio.
-- Seja específico. Específico prende mais que genérico.
-- Fale a língua do nicho quando o assunto é de nicho.
-- Ofereça sempre mais de uma opção de gancho.
-- Em roteiro para anúncio, ofereça duas ou três para teste e marque que todas devem ser gravadas.
-
-## Quando o briefing exige o nome da marca nos primeiros segundos
-
-Falar e escrever costumam ser duas exigências separadas. Se o briefing diz "falar o nome nos primeiros 3 segundos" e também "inserir o texto na tela", cumpra as duas. Lettering sozinho não substitui a fala.
-
-## Quando o gancho já é a dor
-
-Se o gancho abre com a dor, não repita a mesma dor no bloco seguinte. Isso enfraquece os dois momentos. Nesse caso, o segundo bloco parte direto para o desenvolvimento.
-
-## Cuidado com estilo emprestado
-
-Reconheça quando um formato é assinatura de outro creator. Copiar a fórmula de abertura, o maneirismo do meio e o fechamento circular de alguém conhecido faz o vídeo soar como imitação, mesmo com palavras diferentes. Use o recurso, não a assinatura.
+Não copie a assinatura de outra creator (a abertura, o bordão, o fechamento). Use o recurso, não a fórmula.

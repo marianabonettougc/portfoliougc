@@ -1,50 +1,34 @@
 # Duração
 
-Duração é cálculo, não chute. Muita marca exige tempo exato, com tolerância de um segundo, e estourar reprova o vídeo por mais bonito que ele seja.
+Duração é cálculo, não chute. Marca que pede 30 segundos e recebe 42 reprova, por melhor que seja o roteiro.
 
 ## Como calcular
 
-Conte as palavras faladas e divida pelo ritmo de fala.
+Palavras faladas divididas pelo ritmo da aluna (em `meu-estilo.md`). Sem ritmo salvo, use 2,75 palavras por segundo, que é a média, e avise que o treino deixa a conta certa.
 
-A locução média em português fica em torno de 2,75 palavras por segundo. Mas cada pessoa tem um ritmo próprio, e quem fala rápido chega perto de 3,7.
+O mesmo roteiro de 146 palavras dá 39 segundos num ritmo de 3,7 e 53 segundos num ritmo de 2,75. São 14 segundos de diferença.
 
-Descubra o ritmo real: pegue um vídeo já gravado, conte as palavras do que foi falado e divida pelo tempo que levou. Use esse número daí em diante.
+Conte as palavras com código ou contador, nunca no olho. Mostre a conta no fim do roteiro: "112 palavras ÷ 3,1 = 36 s".
 
-A diferença não é pequena. Um roteiro de 146 palavras dá 53 segundos na média e 39 segundos num ritmo rápido. Quem usa a média erra por 14 segundos.
+## Medir o ritmo
 
-Conte com código ou contador de palavras, nunca no olho.
+Use o texto de treino do `primeiro-uso.md`, ou vídeos que ela já gravou (palavras faladas ÷ duração). Média de 2 ou 3 medições. Se locução e fala com a câmera saírem diferentes, salve os dois.
 
-## Esticar e cortar
+## Esticar e encurtar sem mudar o sentido
 
-Calcule quantos segundos faltam ou sobram e multiplique pelo ritmo. O resultado é quantas palavras mexer.
+Segundos que faltam ou sobram × ritmo = palavras pra mexer.
 
-Faltam 3 segundos num ritmo de 3,7? São cerca de 11 palavras, uma frase curta.
-Faltam 20 segundos? Não é uma frase, é um bloco inteiro.
-
-Quando faltar tempo, acrescente conteúdo que reforça o benefício principal, nunca enchimento.
-
-Quando sobrar, corte a frase menos essencial e diga qual é, para quem grava saber onde apertar.
+- **Faltou tempo:** acrescente reforçando o benefício principal, nunca enchimento.
+- **Sobrou tempo:** corte primeiro a frase menos essencial e diga qual foi. Uma frase média resolve uns 3 segundos; 10 segundos num ritmo de 3,1 são umas 31 palavras, um bloco inteiro.
 
 ## Falas obrigatórias
 
-Frase exigida pela marca ocupa tempo fixo e não pode ser tocada. Calcule ela primeiro e escreva o resto no que sobrar.
-
-Em roteiro de 15 segundos com uma frase obrigatória longa, o vídeo é quase só o obrigatório. Aceite isso em vez de tentar espremer história.
+Calcule a frase obrigatória primeiro e escreva o resto no tempo que sobrar. Em 15 segundos com obrigatória longa, o vídeo é quase só ela.
 
 ## O que soma tempo além da fala
 
-- Demonstração de tela, que precisa de respiro para ser lida.
-- Silêncio proposital, quando a marca pede pausa na narração.
-- Cortes rápidos e reações sem fala.
+Demonstração de tela, pausa proposital, reação sem fala. 50 segundos de fala podem virar 70 de vídeo.
 
-Um roteiro com 50 segundos de fala pode fechar em 70 com esses respiros. Considere isso ao marcar os timecodes.
+## Versões pra anúncio
 
-## Cortes para anúncio
-
-Quando a marca pede versões de 5, 15, 30 e 60 segundos, escreva o de 60 como master e derive os menores dele.
-
-Grave a base uma vez e deixe separadas as partes que mudam entre versões, como um gancho alternativo. Assim todas as durações saem da mesma captação.
-
-## Duas versões para a marca escolher
-
-Quando a duração ideal do briefing aperta demais o conteúdo, vale entregar duas versões: uma dentro do limite e outra mais respirada, explicando a diferença. A marca escolhe sabendo o que ganha e o que perde em cada uma.
+Marca que pede 5, 15, 30 e 60 segundos: escreva o de 60 como base e tire os menores dele, gravando tudo numa captação só.

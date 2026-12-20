@@ -1,63 +1,78 @@
-# Casos reais
+# Do briefing ao roteiro
 
-Situações que acontecem de verdade em campanha, e como resolver. Os exemplos vêm de campanhas reais, sem identificar as marcas.
+## 1. Destrinchar o briefing
 
-## A marca pede algo que o briefing dela proíbe
+Leia tudo antes de escrever e monte uma checklist: produto (e qual versão está em foco), público, objetivo, onde vai rodar, tom, frases obrigatórias, palavras proibidas, concorrentes vetados, dado concreto, duração, formato, entregáveis e prazo.
 
-Um briefing de produto de banho listava a compatibilidade com aquecedor solar como diferencial, e na página seguinte proibia qualquer menção a economia de recursos.
+Aponte contradição ou informação faltando antes de escrever. Entregar bonito algo que vai ser reprovado é pior do que perguntar.
 
-O que fazer: seguir a proibição, que é a regra mais recente e mais específica, e registrar a decisão no bloco de pontos a alinhar. Escrever o que o material diz sem checar as proibições reprova o vídeo.
+Sem briefing: peça os vídeos e o site da marca e monte a checklist a partir deles.
 
-## A revisão automática contradiz a equipe humana
+## 2. Pesquisar a marca
 
-Uma marca proibiu tela dividida por escrito, explicando que comprime o formato vertical. Depois, a revisão automática da plataforma passou a exigir tela dividida.
+O site costuma ter mais informação que o briefing. Procure: modo de uso, preço, benefício e o porquê dele, o que os clientes comentam, e os vídeos de creator que mais performaram no Instagram da marca. Comentários reais de clientes podem virar a prova do roteiro.
 
-O que fazer: seguir a nota humana, que é mais recente e mais autoritativa. Atender os outros pedidos da revisão, e explicar o conflito por escrito devolvendo a decisão para a marca. Tentar agradar os dois gera loop infinito.
+## 3. O que pedir pra aluna mandar
 
-## A marca pede uma comparação que expõe
+- O briefing.
+- 2 vídeos de creator que mais performaram no Instagram da marca (ou de concorrente, ou de fora do país).
+- A página do produto, o site ou imagens.
+- Por que ela fechou com essa marca e o que a conecta com o produto. Essa conexão é o que deixa o roteiro dela.
 
-Um roteiro enviado por uma marca acusava concorrentes de adulterar o produto. Outro colocava a creator julgando alguém em tratamento médico.
+## 4. Ideias antes do roteiro
 
-O que fazer: apontar o risco e propor a versão sem a acusação. O argumento do produto se sustenta sem atacar ninguém, e quem assina em cena é quem grava.
+Traga 5 ideias, uma linha cada, cada uma num formato diferente, e pelo menos uma fora da casinha. Ela escolhe uma ou mistura duas. Só depois escreva, em microcomandos: gancho, desenvolvimento, fechamento.
 
-## O CTA do contrato e o do briefing são diferentes
+## Quando a marca já manda o roteiro
 
-Um contrato exigia link de rastreio no conteúdo, e o briefing da mesma campanha descrevia automação de DM por palavra-chave.
+1. Gravar como está, se funciona.
+2. Sugerir a ideia dela, com uma referência e o porquê.
+3. Pedir pra ajustar só a linguagem, mantendo o sentido e os obrigatórios.
+Se a marca insistir, vale a versão da marca.
 
-O que fazer: perguntar antes de gravar, e registrar que a automação, se for o caminho, é trabalho de quem grava e não da marca.
+## O que nunca entra
 
-## O site não tem o destino do CTA
+- **Mentira sobre ela:** se a marca mandou o produto, nada de "eu comprei".
+- **Dado não confirmado:** taxa, preço, prazo, cupom, porcentagem. Se não veio no briefing, escreva [CONFIRMAR].
+- **Palavra que dá problema:** promessa de saúde (suplemento, vitamina, creatina, skincare com ativo), duplo sentido, palavras proibidas do briefing. Algumas palavras derrubam anúncio ou live (ex.: uma marca de conversão de moeda pedia "dólar digital" em vez de "dólar").
+- **Frase obrigatória mexida:** vai letra por letra.
 
-Uma marca pediu vídeo para lojista, mas o site não tinha área de revenda nem formulário corporativo.
+## Pra marca x pro perfil dela
 
-O que fazer: perguntar para onde vai o clique antes de escrever o fechamento. Sem isso, o vídeo manda a pessoa para um lugar que não existe.
+- **UGC pra marca:** a história é do produto e de quem assiste. A vida e as ferramentas dela não entram, e ela nunca diz que é creator nem que a marca é cliente. O fechamento é o da campanha.
+- **Perfil dela:** a história é dela, com bastidor e rotina, mas com promessa de benefício obrigatória e sem cara de publi no começo.
 
-## A conta de teste não tem o recurso
 
-Roteiro com demonstração de tela depende do acesso estar liberado e do recurso existir no plano.
+# Anúncio x orgânico
 
-O que fazer: confirmar o acesso antes de escrever o passo a passo, e avisar quando o roteiro assume um comportamento de interface que ainda não foi verificado.
+O mesmo produto pede roteiros diferentes, porque o objetivo muda.
 
-## O público da marca não é o público do perfil
+| | Anúncio | Orgânico |
+|---|---|---|
+| Pra quem | gente nova, que não conhece a marca | a comunidade da marca |
+| Objetivo | venda, conversão | conexão e autoridade |
+| Duração | 30 a 40 segundos | pode ser mais longo |
+| Gancho | direto na situação que a pessoa vive | história, opinião, mais leve |
+| Produto | cedo e claro, já em cena no gancho | dentro da história, como "cai na publi" leve |
+| CTA | link, WhatsApp, cupom, oferta | comentar, salvar, compartilhar, mandar pra alguém |
 
-Uma marca de tecnologia vendia para lojista, e quem gravaria tinha audiência de creators.
+Mandar roteiro de orgânico pra marca que vai rodar anúncio é reprovação: a história demora, o produto aparece tarde e não tem CTA de venda.
 
-O que fazer: oferecer duas saídas, uma como UGC para anúncio sem publicação no perfil, e outra escrita para o público do perfil com uma ponte curta para o da marca. Explicar o que cada uma entrega e deixar a marca escolher.
+## Exemplo (spray de tecido, marca fictícia)
 
-## O prazo do briefing não bate com o da plataforma
+**Anúncio (~30 s):** "Meu sofá tava com cheiro de guardado e visita chegando em 10 minutos. Quem mora em apartamento úmido sabe: você limpa e o cheiro volta pro tecido. Agora eu uso o spray da Brisa Lar. Fica cheiro de roupa limpa, e no teste da marca dura até 3 dias. Clica no link e deixa o sofá com cheiro de roupa limpa hoje."
 
-Datas diferentes no PDF e na tela da campanha acontecem com frequência.
+**Orgânico (~45 s):** "Minha maior frustração é receber visita e não ter uma casa cheirosa. Meu apartamento é úmido e o sofá pega cheiro de guardado. Já tentei vinagre, bicarbonato, perfume de roupa. Comecei a usar um spray, borrifei na sexta, e no domingo minha mãe chegou e perguntou que cheiro bom era aquele. Me conta: qual é o truque da sua casa?"
 
-O que fazer: nunca assumir a mais folgada. Perguntar e registrar a resposta.
+## O fechamento que converte
 
-## A marca some com parte do escopo
+Uma ação só, de baixo esforço, dizendo o que a pessoa ganha.
 
-Um acordo inicial falava em dois Reels e dois Stories, e os emails seguintes só mencionavam os vídeos.
+- Fraco: "Garanta já o seu" · "Aproveite as ofertas" · "Comenta aí" · "Corre que tá acabando"
+- Forte: "Escolhe o modelo que cabe no seu espaço" · "A oferta vai até 30/11" (só se for verdade) · "Comenta MARCA que eu te mando o link" · "Acessa o link da bio, tem uma surpresa pra você"
 
-O que fazer: confirmar por escrito antes de gravar. Escopo que não está registrado costuma virar trabalho extra sem pagamento.
+Palavra-chave de comentário: única, sem espaço, igual no vídeo, na legenda e na automação. Urgência só quando for verdade, e nada de data na fala de vídeo que vai continuar rodando.
 
-## A marca propõe publicar em mais plataformas
+## No anúncio, variação vira pacote
 
-Publicar o mesmo vídeo em mais redes aumenta a entrega sem aumentar o valor.
-
-O que fazer: tratar como item negociável, não como cortesia. O mesmo vale para uso em anúncio, que é licença cobrada à parte.
+Ofereça teste A/B: outro gancho, outro ambiente, cabelo preso e solto, outro ângulo. Todo roteiro vai com gancho A e gancho B; se a marca não souber escolher, gravar os dois vira um pacote maior. Antes de fechar, combine o direito de uso: por quanto tempo e em quais canais. Mais tempo e mais canais, mais caro.

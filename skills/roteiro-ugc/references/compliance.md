@@ -1,6 +1,6 @@
 # Compliance e honestidade
 
-A parte que separa a creator amadora da profissional. Uma publi reprovada custa muito mais que o tempo de fazer certo.
+A parte que protege quem grava. Uma publi reprovada custa muito mais que o tempo de fazer certo.
 
 ## Briefing é lei
 
