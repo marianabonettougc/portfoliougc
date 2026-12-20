@@ -474,13 +474,14 @@
   .fb-estrelas{margin:2px 0 0;color:#e2a93b;font-size:1.05rem;letter-spacing:2px;line-height:1}
   .fb-card > p{margin:0 0 6px;font-size:.9rem;line-height:1.45;color:#3a3a3a}
   .fb-card > p:last-child{margin-bottom:0}
+  .fb-baixo{list-style:none;margin:18px auto 0;padding:0;max-width:1180px;display:grid;gap:16px}
 
   /* =========================================================
      6. COMO EU TE AJUDO
      ========================================================= */
   /* Espaços menores em volta de "Como podemos trabalhar" */
   section#destaques{padding-bottom:16px}
-  section#servicos{padding-top:8px;padding-bottom:0}
+  section#servicos{padding-top:28px;padding-bottom:36px}
   section#trabalhos{padding-top:20px}
   #servicos .cabecalho{margin-bottom:18px}
   #servicos .cabecalho h2{margin-top:0}
@@ -932,17 +933,6 @@
     </div>
   </section>
 
-  <!-- ================= COMO PODEMOS TRABALHAR (logo após o case Pantene) ================= -->
-  <section id="servicos" aria-labelledby="titulo-servicos">
-    <div class="container">
-      <div class="cabecalho revelar">
-        <h2 id="titulo-servicos">Como podemos trabalhar</h2>
-      </div>
-      <!-- Os serviços vêm do array "servicos" no script -->
-      <ol class="servicos-grid" id="servicos-grid"></ol>
-    </div>
-  </section>
-
   <!-- ================= 5. TRABALHOS POR NICHO ================= -->
   <section id="trabalhos" aria-labelledby="titulo-trabalhos">
     <div class="container">
@@ -967,6 +957,17 @@
     </div>
   </section>
 
+  <!-- ================= COMO PODEMOS TRABALHAR (logo abaixo das fotos) ================= -->
+  <section id="servicos" aria-labelledby="titulo-servicos">
+    <div class="container">
+      <div class="cabecalho revelar">
+        <h2 id="titulo-servicos">Como podemos trabalhar</h2>
+      </div>
+      <!-- Os serviços vêm do array "servicos" no script -->
+      <ol class="servicos-grid" id="servicos-grid"></ol>
+    </div>
+  </section>
+
   <!-- ================= ALGUMAS MARCAS QUE JÁ TRABALHEI ================= -->
   <section class="parceiros-secao" id="marcas" aria-labelledby="titulo-parceiros">
     <div class="parceiros revelar">
@@ -986,6 +987,8 @@
         alt="Mari Bonetto sorrindo ao lado de caixas de produtos, cercada por seis feedbacks de marcas com cinco estrelas: Fernanda da Open English, Nicoli da Publi Americanas, Thaina da Nivea Potinhos, Nath da Midas Time, Nat do Mercado Livre e Julia do Marketing Omo">
       <!-- Texto dos feedbacks para leitores de tela (não aparece na tela) -->
       <ul class="sr-only" id="fb-esq"></ul><ul class="sr-only" id="fb-dir"></ul>
+      <!-- Depoimentos novos, em cartão embaixo da imagem (lado: "baixo" no array "feedbacks") -->
+      <ul class="fb-baixo revelar" id="fb-baixo"></ul>
     </div>
   </section>
 
@@ -1349,7 +1352,7 @@ const marcasGrade = [
 ];
 
 // ================================
-// FEEDBACKS (lado: "esq" ou "dir" da foto). Os textos estão exatamente como as marcas escreveram.
+// FEEDBACKS (lado: "esq" ou "dir" da foto; "baixo" = cartão visível embaixo da imagem). Os textos estão exatamente como as marcas escreveram.
 // Cada item de "texto" é um parágrafo.
 // ================================
 const feedbacks = [
@@ -1364,7 +1367,9 @@ const feedbacks = [
   { lado: "dir", nome: "Nat", marca: "Mercado Livre", sep: "-", logo: "logos/parceiros/mercado-livre.webp",
     texto: ["foi ótimo.", "entendeu o briefing, respondeu rapidamente e entregou dentro do prazo! 💜"] },
   { lado: "dir", nome: "Julia", marca: "Marketing Omo", sep: "|", logo: "logos/parceiros/omo.webp",
-    texto: ["Amor, ficou muito bom, o conteúdo ficou ótimo, arrasou mesmo 💜💜💜"] }
+    texto: ["Amor, ficou muito bom, o conteúdo ficou ótimo, arrasou mesmo 💜💜💜"] },
+  { lado: "baixo", nome: "Turma do Cabeça Oca", marca: "", sep: "", logo: "",
+    texto: ["Foi uma alegria ter você na OcaFriday! Seu conteúdo mostrou exatamente o que a Turma do Cabeça Oca acredita: leitura em família, com afeto e verdade.", "Muito obrigado pelo cuidado, pela parceria e pelo compromisso. Esperamos trabalhar juntos de novo em breve! 🧡", "#OAmorMudaTudo"] }
 ];
 
 // ================================
@@ -1933,14 +1938,15 @@ $("#marcas-grade").innerHTML = marcasGrade.map((m) => `<li><img src="${escapar(m
 const cartaoFeedback = (f) => `
   <li class="fb-card">
     <div class="fb-topo">
-      <img src="${escapar(f.logo)}" alt="Logo ${escapar(f.marca)}" width="150" height="150" loading="lazy">
-      <div><p class="fb-nome">${escapar(f.nome)} <span>${escapar(f.sep)}</span> ${escapar(f.marca)}</p>
+      ${f.logo ? `<img src="${escapar(f.logo)}" alt="Logo ${escapar(f.marca || f.nome)}" width="150" height="150" loading="lazy">` : ""}
+      <div><p class="fb-nome">${escapar(f.nome)}${f.marca ? ` <span>${escapar(f.sep)}</span> ${escapar(f.marca)}` : ""}</p>
       <p class="fb-estrelas" role="img" aria-label="5 de 5 estrelas">★★★★★</p></div>
     </div>
     ${f.texto.map((t) => `<p>${escapar(t)}</p>`).join("")}
   </li>`;
 $("#fb-esq").innerHTML = feedbacks.filter((f) => f.lado === "esq").map(cartaoFeedback).join("");
 $("#fb-dir").innerHTML = feedbacks.filter((f) => f.lado === "dir").map(cartaoFeedback).join("");
+$("#fb-baixo").innerHTML = feedbacks.filter((f) => f.lado === "baixo").map(cartaoFeedback).join("");
 
 // ---------- Serviços ----------
 $("#servicos-grid").innerHTML = servicos.map((s, i) => `
@@ -2481,6 +2487,8 @@ else registrarVisita(false);
     "foi ótimo.": "it was great.", "entendeu o briefing, respondeu rapidamente e entregou dentro do prazo! 💜": "understood the brief, replied quickly and delivered on time! 💜",
     "Amor, ficou muito bom, o conteúdo ficou ótimo, arrasou mesmo 💜💜💜": "Love, it turned out really good, the content is great, you nailed it 💜💜💜",
     "Marketing Omo": "Omo Marketing",
+    "Foi uma alegria ter você na OcaFriday! Seu conteúdo mostrou exatamente o que a Turma do Cabeça Oca acredita: leitura em família, com afeto e verdade.": "It was a joy to have you in OcaFriday! Your content showed exactly what Turma do Cabeça Oca believes in: reading as a family, with affection and truth.",
+    "Muito obrigado pelo cuidado, pela parceria e pelo compromisso. Esperamos trabalhar juntos de novo em breve! 🧡": "Thank you so much for your care, partnership and commitment. We hope to work together again soon! 🧡",
     "Mari Bonetto sorrindo ao fundo, pegando com o dedo o water gel hidratante Neutrogena Hydro Boost do pote": "Mari Bonetto smiling in the background, scooping Neutrogena Hydro Boost moisturizing water gel from the jar"
   };
   const REGRAS = [

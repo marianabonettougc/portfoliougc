@@ -736,3 +736,6 @@ Pedido da Mari: três áreas no menu Conteúdo (Conteúdos, Meus roteiros, Refer
 
 ## Logo em marcas trabalhadas (19/12/2026)
 - REGRA DA MARI: sempre que entrar no portfólio um vídeo de marca nova, pôr também a logo em "Algumas marcas que já trabalhei" (array marcasGrade) e na esteira do topo (array marcas), no index.html. Conferir antes se a marca já está lá, para não repetir. Logo quadrada de 400 px em logos/parceiros/<marca>.webp.
+
+## Ordem do portfólio e depoimentos (19/12/2026, pedido da Mari)
+- "Como podemos trabalhar" (#servicos) fica logo abaixo de Fotos. Depoimento novo entra no array feedbacks com lado "baixo": cartão visível embaixo da imagem feedbacks.jpg (que não muda). Sem logo do arquivo dela, o cartão sai só com o nome.
