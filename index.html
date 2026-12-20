@@ -478,29 +478,29 @@
   section#trabalhos{padding-top:20px}
   #servicos .cabecalho{margin-bottom:18px}
   #servicos .cabecalho h2{margin-top:0}
-  .servicos-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;list-style:none;margin:0;padding:0}
-  .servicos-grid{grid-auto-rows:minmax(168px,auto);grid-auto-flow:dense}
-  .servico{position:relative;display:flex;flex-direction:column;padding:20px 20px 22px;border:1px solid #e6d8c5;border-radius:24px;background:#fffdf8;box-shadow:0 8px 22px rgba(90,62,46,.07);transition:background .25s,border-color .25s,transform .2s}
-  .servico:not(.ligado):hover{transform:translateY(-3px);border-color:#c9ad92}
-  .servico-toque{display:block;width:100%;padding:0;border:0;background:none;text-align:left;color:inherit;cursor:pointer}
+  .servicos-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:18px;list-style:none;margin:0;padding:0}
+  .servico{position:relative;display:flex;flex-direction:column;padding:28px 24px 24px;border:1px solid #e6d8c5;border-radius:24px;background:#fffdf8;color:#33231a;box-shadow:0 8px 22px rgba(90,62,46,.07);transition:border-color .25s,box-shadow .25s}
+  .servico:hover{border-color:#c9ad92}
+  .servico-nome{font-family:"Playfair Display",Georgia,serif;font-weight:600;font-size:1.4rem;line-height:1.2;letter-spacing:-.02em;color:inherit}
+  .servico-desc{margin:12px 0 18px;font-size:.95rem;line-height:1.6;color:#6e5646}
+  .servico-itens{list-style:none;margin:0 0 24px;padding:0;font-size:.95rem;line-height:1.5}
+  .servico-itens li{position:relative;padding-left:16px}
+  .servico-itens li+li{margin-top:7px}
+  .servico-itens li::before{content:"";position:absolute;left:0;top:.6em;width:6px;height:6px;border-radius:50%;background:#8a634b}
+  .servico-toque{width:100%;margin-top:auto;padding:12px 14px;border:1px solid #c9ad92;border-radius:999px;background:none;color:#5a3e2e;font:inherit;font-weight:600;font-size:.95rem;line-height:1.3;cursor:pointer;transition:background .2s,color .2s}
   .servico-toque::after{content:"";position:absolute;inset:0;border-radius:24px}
-  .servico-linha{display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:16px}
-  .servico-ico{display:flex;align-items:center;justify-content:center;width:54px;height:54px;border-radius:50%;background:#efe4d3;transition:background .25s}
-  .servico-ico svg{width:25px;height:25px;fill:none;stroke:#5a3e2e;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;transition:stroke .25s}
-  .servico-chave{position:relative;flex-shrink:0;width:46px;height:27px;border-radius:999px;background:#dccbb7;transition:background .2s}
-  .servico-chave::after{content:"";position:absolute;top:3px;left:3px;width:21px;height:21px;border-radius:50%;background:#fffdf8;box-shadow:0 1px 4px rgba(51,35,26,.3);transition:transform .2s,background .2s}
-  .servico-nome{display:block;font-weight:600;font-size:1.15rem;line-height:1.3;color:#33231a}
-  .servico-mais{display:none;flex:1;flex-direction:column;margin-top:10px}
-  .servico-mais p{margin-bottom:22px;font-size:.95rem;line-height:1.6;color:#f6eddf}
-  .servico-whats{position:relative;z-index:1;align-self:flex-start;margin-top:auto;padding:10px 18px;border-radius:999px;background:#fffdf8;color:#5a3e2e;font-weight:600;font-size:.95rem;line-height:1.3;text-decoration:none;transition:background .2s}
-  .servico-whats:hover{background:#efe4d3}
-  .servico.ligado{grid-row:span 2;background:#5a3e2e;border-color:#5a3e2e}
-  .servico.ligado .servico-mais{display:flex}
-  .servico.ligado .servico-nome{color:#fffdf8}
-  .servico.ligado .servico-ico{background:rgba(255,253,248,.16)}
-  .servico.ligado .servico-ico svg{stroke:#fffdf8}
-  .servico.ligado .servico-chave{background:#efe4d3}
-  .servico.ligado .servico-chave::after{transform:translateX(19px);background:#5a3e2e}
+  .servico-toque:hover{background:#f6eddf}
+  .servico-whats{display:none;position:relative;z-index:1;justify-content:center;gap:6px;margin-top:10px;padding:8px 4px;color:#5a3e2e;font-weight:600;font-size:.9rem;line-height:1.3;text-align:center;text-decoration:underline;text-underline-offset:4px}
+  .servico.ligado{border-color:#5a3e2e;box-shadow:0 0 0 2px #5a3e2e,0 8px 22px rgba(90,62,46,.12)}
+  .servico.ligado .servico-toque{background:#5a3e2e;border-color:#5a3e2e;color:#fffdf8}
+  .servico.ligado .servico-whats{display:flex}
+  .servico.destaque{background:#5a3e2e;border-color:#5a3e2e;color:#fffdf8}
+  .servico.destaque .servico-desc{color:#efe4d3}
+  .servico.destaque .servico-itens li::before{background:#dccbb7}
+  .servico.destaque .servico-toque{background:#fffdf8;border-color:#fffdf8;color:#5a3e2e}
+  .servico.destaque .servico-toque:hover{background:#efe4d3}
+  .servico.destaque .servico-whats{color:#fffdf8}
+  .servico.destaque.ligado{box-shadow:0 0 0 3px #fbf5e6,0 0 0 5px #5a3e2e}
   .servicos-dica{margin-top:12px;color:var(--texto-suave)}
 
   /* =========================================================
@@ -830,7 +830,7 @@
   .miniatura .menu.aberto{display:block}
   .miniatura .menu ul{flex-direction:column}
   .miniatura .menu a{padding:18px 24px;font-size:1.4rem;color:#33231a}
-  .miniatura .servicos-grid{grid-auto-rows:minmax(225px,auto)}
+  .miniatura .servicos-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
   .miniatura .contato-secao .contato-grid{grid-template-columns:minmax(0,1fr);gap:0}
   .miniatura .contato-secao .contato-info{order:1;min-height:600px}
   .miniatura .contato-secao .contato-form{order:2;position:relative;z-index:1}
@@ -987,7 +987,7 @@
     <div class="container">
       <div class="cabecalho revelar">
         <h2 id="titulo-servicos">Como podemos <em>trabalhar</em></h2>
-        <p class="servicos-dica">Ligue tudo o que você precisa, pode ser mais de um. O pedido vai completo para o meu WhatsApp.</p>
+        <p class="servicos-dica">Escolha o que você precisa, pode ser mais de um. O pedido vai completo para o meu WhatsApp.</p>
       </div>
       <!-- Os serviços vêm do array "servicos" no script -->
       <ol class="servicos-grid" id="servicos-grid"></ol>
@@ -1424,12 +1424,10 @@ const feedbacks = [
 // SERVIÇOS
 // ================================
 const servicos = [
-  { titulo: "Vídeo UGC", icone: '<rect x="6.5" y="2.5" width="11" height="19" rx="2.5"/><path d="M10.3 9.2v5.6l4.4-2.8z"/>',                descricao: "Vídeo vertical com roteiro, gravação e edição, falando do produto como quem indica para uma amiga." },
-  { titulo: "Corte para anúncio", icone: '<circle cx="6" cy="6.5" r="2.5"/><circle cx="6" cy="17.5" r="2.5"/><path d="M8.2 7.8 20 16.5M8.2 16.2 20 7.5"/>',       descricao: "Versões curtas com ganchos diferentes, prontas para testar nos anúncios da sua marca." },
-  { titulo: "Fotos do produto", icone: '<path d="M4.5 7.5h3l1.6-2.5h5.8l1.6 2.5h3a1.5 1.5 0 0 1 1.5 1.5v8.5a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 17.5V9a1.5 1.5 0 0 1 1.5-1.5z"/><circle cx="12" cy="13" r="3.5"/>',         descricao: "Fotos do produto em uso, com luz natural e cenário de casa, para site, anúncio e redes." },
-  { titulo: "Unboxing", icone: '<path d="M12 3 4 7v10l8 4 8-4V7zM4 7l8 4 8-4M12 11v10M8 5l8 4"/>',                 descricao: "A experiência de abrir a caixa pela primeira vez, com reação real e detalhes da embalagem." },
-  { titulo: "Publicação no meu perfil", icone: '<rect x="3.5" y="3.5" width="17" height="17" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.3" cy="6.7" r=".6"/>', descricao: "O conteúdo publicado no meu Instagram, em collab com a sua marca." },
-  { titulo: "Pacote mensal", icone: '<rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4M9 15l2.2 2.2L15.5 13"/>',            descricao: "Uma quantidade fixa de vídeos por mês, com planejamento junto e prioridade na agenda." }
+  { titulo: "Criativos para anúncio", destaque: true, descricao: "Vídeos com gancho forte nos primeiros segundos, prontos para a sua marca anunciar.", itens: ["Meta Ads", "TikTok Ads", "Variações de gancho"] },
+  { titulo: "Vídeo UGC", descricao: "Seu produto na minha rotina, mostrando o problema que ele resolve.", itens: ["Review", "Problema x solução", "Depoimento", "E mais formatos UGC"] },
+  { titulo: "Publicação no meu perfil", descricao: "Sua marca apresentada por mim para quem já me acompanha.", itens: ["Reels", "Stories", "TikTok"] },
+  { titulo: "Pacote mensal", descricao: "Conteúdo novo todo mês, para a sua marca não ficar sem vídeo.", itens: ["Vídeos", "Fotos do produto", "Cortes para anúncio"] }
 ];
 
 // ================================
@@ -2030,14 +2028,14 @@ $("#fb-dir").innerHTML = feedbacks.filter((f) => f.lado === "dir").map(cartaoFee
 
 // ---------- Serviços ----------
 $("#servicos-grid").innerHTML = servicos.map((s) => `
-  <li class="servico revelar">
-    <button type="button" class="servico-toque" aria-expanded="false">
-      <span class="servico-linha" aria-hidden="true"><span class="servico-ico"><svg viewBox="0 0 24 24">${s.icone}</svg></span><span class="servico-chave"></span></span>
-      <span class="servico-nome">${escapar(s.titulo)}</span>
-    </button>
-    <div class="servico-mais"><p>${escapar(s.descricao)}</p><a class="servico-whats" target="_blank" rel="noopener"><span>Pedir no WhatsApp</span> <span aria-hidden="true">→</span></a></div>
+  <li class="servico revelar${s.destaque ? " destaque" : ""}">
+    <h3 class="servico-nome">${escapar(s.titulo)}</h3>
+    <p class="servico-desc">${escapar(s.descricao)}</p>
+    <ul class="servico-itens">${s.itens.map((i) => `<li>${escapar(i)}</li>`).join("")}</ul>
+    <button type="button" class="servico-toque" aria-pressed="false" aria-label="${escapar(s.titulo)}"><span>Quero esse</span></button>
+    <a class="servico-whats" target="_blank" rel="noopener"><span>Pedir no WhatsApp</span> <span aria-hidden="true">→</span></a>
   </li>`).join("");
-// Dá para ligar vários blocos: o botão de qualquer um deles manda o pedido inteiro no WhatsApp
+// Dá para escolher vários cards: o botão de qualquer um deles manda o pedido inteiro no WhatsApp
 const blocosServico = [...document.querySelectorAll("#servicos-grid .servico")];
 const montarPedido = () => {
   const nomes = blocosServico.filter((b) => b.classList.contains("ligado")).map((b) => b.querySelector(".servico-nome").textContent.trim());
@@ -2052,7 +2050,9 @@ blocosServico.forEach((bloco) => {
   // Refaz na hora do toque, para a mensagem sair no idioma que está na tela
   ["pointerdown", "focus", "click"].forEach((ev) => whats.addEventListener(ev, montarPedido));
   toque.addEventListener("click", () => {
-    toque.setAttribute("aria-expanded", String(bloco.classList.toggle("ligado")));
+    const ligado = bloco.classList.toggle("ligado");
+    toque.setAttribute("aria-pressed", String(ligado));
+    toque.firstElementChild.textContent = ligado ? "Adicionado ✓" : "Quero esse";
     const total = blocosServico.filter((b) => b.classList.contains("ligado")).length;
     blocosServico.forEach((b) => { b.querySelector(".servico-whats span").textContent = total > 1 ? `Pedir os ${total} no WhatsApp` : "Pedir no WhatsApp"; });
     montarPedido();
@@ -2488,7 +2488,7 @@ else registrarVisita(false);
    ========================================================= */
 (function () {
   const EN = {
-    "Depoimentos": "Testimonials", "Trabalhe comigo": "Work with me", "Ligue tudo o que você precisa, pode ser mais de um. O pedido vai completo para o meu WhatsApp.": "Switch on everything you need, more than one is fine. The full request goes to my WhatsApp.", "Pedir no WhatsApp": "Ask on WhatsApp",
+    "Depoimentos": "Testimonials", "Trabalhe comigo": "Work with me", "Escolha o que você precisa, pode ser mais de um. O pedido vai completo para o meu WhatsApp.": "Choose what you need, more than one is fine. The full request goes to my WhatsApp.", "Pedir no WhatsApp": "Ask on WhatsApp",
     "Pular para o conteúdo": "Skip to content", "Sobre": "About", "Destaques": "Highlights", "Trabalhos": "Work", "Serviços": "Services", "Números": "Numbers", "Contato": "Contact",
     "roteiros validados para performance": "performance-proven scripts", "poucas vagas para gravar em novembro": "only a few November shoot slots left",
     "reserve a sua agenda de novembro": "book your November slot", "vídeo de e-commerce que vende no dia": "e-commerce videos that sell on the day",
@@ -2519,12 +2519,11 @@ else registrarVisita(false);
     "E o resultado para o meu trabalho foi além das métricas: depois desse conteúdo, fui": "And the result for my work went beyond the metrics: after this content, I was",
     "recontratada pela Pantene em mais de 4 campanhas": "rehired by Pantene for more than 4 campaigns",
     "Como podemos": "How we can", "trabalhar": "work together", "Vídeo UGC": "UGC video",
-    "Vídeo vertical com roteiro, gravação e edição, falando do produto como quem indica para uma amiga.": "Vertical video with script, filming and editing, talking about the product like recommending it to a friend.",
-    "Corte para anúncio": "Ad cuts", "Versões curtas com ganchos diferentes, prontas para testar nos anúncios da sua marca.": "Short versions with different hooks, ready to test in your brand's ads.",
-    "Fotos do produto": "Product photos", "Fotos do produto em uso, com luz natural e cenário de casa, para site, anúncio e redes.": "Photos of the product in use, with natural light and a home setting, for website, ads and social media.",
-    "A experiência de abrir a caixa pela primeira vez, com reação real e detalhes da embalagem.": "The experience of opening the box for the first time, with a real reaction and packaging details.",
-    "Publicação no meu perfil": "Post on my profile", "O conteúdo publicado no meu Instagram, em collab com a sua marca.": "The content posted on my Instagram, as a collab with your brand.",
-    "Pacote mensal": "Monthly package", "Uma quantidade fixa de vídeos por mês, com planejamento junto e prioridade na agenda.": "A fixed number of videos per month, with joint planning and priority booking.",
+    "Quero esse": "I want this", "Adicionado ✓": "Added ✓",
+    "Criativos para anúncio": "Ad creatives", "Vídeos com gancho forte nos primeiros segundos, prontos para a sua marca anunciar.": "Videos with a strong hook in the first seconds, ready for your brand to advertise.", "Variações de gancho": "Hook variations",
+    "Seu produto na minha rotina, mostrando o problema que ele resolve.": "Your product in my routine, showing the problem it solves.", "Problema x solução": "Problem x solution", "Depoimento": "Testimonial", "E mais formatos UGC": "And more UGC formats",
+    "Publicação no meu perfil": "Post on my profile", "Sua marca apresentada por mim para quem já me acompanha.": "Your brand introduced by me to the people who already follow me.",
+    "Pacote mensal": "Monthly package", "Conteúdo novo todo mês, para a sua marca não ficar sem vídeo.": "New content every month, so your brand never runs out of videos.", "Vídeos": "Videos", "Fotos do produto": "Product photos", "Cortes para anúncio": "Ad cuts",
     "Que tipo de": "What kind of", "conteúdo": "content", "você precisa?": "do you need?",
     "Navegue pelos nichos: cada linha é uma especialidade. Toque em qualquer vídeo para assistir e use as setas para ver mais.": "Browse by niche: each row is a specialty. Tap any video to watch it and use the arrows to see more.",
     "Cabelo": "Hair", "Autoestima | Beleza": "Self-esteem | Beauty", "Moda": "Fashion", "Tech | Apps | Cursos": "Tech | Apps | Courses", "Maternidade": "Motherhood",
