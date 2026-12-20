@@ -557,34 +557,39 @@
   /* =========================================================
      8. CONTATO (formato do print: fundo escuro, info à esquerda, formulário à direita)
      ========================================================= */
-  section.contato-secao{background:#3d2b20;color:#f6efe6;padding:64px 0 70px}
-  .contato-secao .contato-grid{display:grid;grid-template-columns:minmax(0,.85fr) minmax(0,1.15fr);gap:60px;align-items:start}
-  .contato-secao .sobretitulo{color:#e0b48f}
-  .contato-secao .sobretitulo::before{background:#e0b48f}
-  .contato-secao h2{font-family:"DM Serif Display",Georgia,serif;font-weight:400;font-size:clamp(2.4rem,5vw,3.8rem);line-height:1.02;letter-spacing:-.02em;color:#fbf6ef;margin:0}
-  .contato-secao h2 em{font-style:italic;color:#e0b48f}
-  .contato-texto{margin:22px 0 30px;font-size:1.08rem;line-height:1.65;color:rgba(246,239,230,.75);max-width:470px}
-  .contato-lista{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:14px}
-  .contato-lista a{display:inline-flex;align-items:center;gap:14px;color:#f6efe6;text-decoration:none;font-size:1.02rem;overflow-wrap:anywhere}
+  section.contato-secao{background:var(--creme);color:var(--texto);padding:64px 0 0;overflow:hidden}
+  .contato-secao .contato-grid{display:grid;grid-template-columns:minmax(0,1.06fr) minmax(0,1fr);gap:56px;align-items:stretch}
+  .contato-secao .contato-info{order:2;position:relative;padding-top:8px}
+  .contato-secao .contato-form{order:1;align-self:start;margin-bottom:56px;padding:28px;border-radius:26px;background:#f0e4d6;border:1px solid #e2d1be;box-shadow:0 14px 34px rgba(61,43,32,.08)}
+  .contato-secao h2{font-family:"DM Serif Display",Georgia,serif;font-weight:400;color:#705548;margin:0}
+  .contato-secao h2 em{font-style:italic;color:#a87058}
+  .contato-texto{margin:18px 0 26px;font-size:1.04rem;line-height:1.65;color:var(--texto-suave);max-width:430px}
+  .contato-lista{position:relative;z-index:1;list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:18px}
+  .contato-lista a{display:inline-flex;align-items:center;gap:12px;color:var(--texto);text-decoration:none;font-size:1rem;overflow-wrap:anywhere}
   .contato-lista a:hover span:last-child{text-decoration:underline}
-  .contato-ico{flex-shrink:0;width:46px;height:46px;border-radius:50%;border:1px solid rgba(246,239,230,.25);display:flex;align-items:center;justify-content:center}
-  .contato-ico svg{width:19px;height:19px;fill:none;stroke:#f6efe6;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
-  .contato-cidade{margin-top:6px;font-size:.98rem;color:rgba(246,239,230,.8)}
-  .contato-secao .campos-duplos{display:grid;grid-template-columns:1fr 1fr;gap:18px}
-  .contato-secao .campo{margin-bottom:18px}
-  .contato-secao .campo label{font-size:.76rem;font-weight:500;letter-spacing:.08em;text-transform:uppercase;color:rgba(246,239,230,.85)}
-  .contato-secao .campo input,.contato-secao .campo textarea{background:rgba(255,255,255,.06);border:1px solid rgba(246,239,230,.16);border-radius:14px;padding:16px 18px;color:#fbf6ef;font-size:1rem}
-  .contato-secao .campo input::placeholder,.contato-secao .campo textarea::placeholder{color:rgba(246,239,230,.4)}
-  .contato-secao .campo textarea{min-height:170px}
-  .contato-secao .campo input:focus,.contato-secao .campo textarea:focus{border-color:#e0b48f;box-shadow:0 0 0 3px rgba(224,180,143,.2)}
-  .contato-secao .erro{color:#f2a58f}
-  .btn-enviar{display:inline-flex;align-items:center;gap:10px;margin-top:6px;padding:17px 34px;border:0;border-radius:999px;background:#e0b48f;color:#3d2b20;font-weight:600;font-size:1rem;cursor:pointer;transition:transform .2s,background .2s}
-  .btn-enviar:hover{transform:translateY(-2px);background:#ecc6a5}
+  .contato-ico{flex-shrink:0;display:flex}
+  .contato-ico svg{width:23px;height:23px;fill:none;stroke:#a8603f;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+  .contato-cidade{font-size:.95rem;color:var(--texto-suave)}
+  .contato-foto{position:absolute;right:-34px;bottom:0;width:min(62%,345px);display:block;height:auto}
+  .contato-secao .campos-duplos{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+  .contato-secao .campo{margin-bottom:16px}
+  .contato-secao .campo label{font-size:.76rem;font-weight:500;letter-spacing:.08em;text-transform:uppercase;color:var(--texto)}
+  .contato-secao .campo input,.contato-secao .campo textarea{background:#fffdf9;border:1px solid #e2d1be;border-radius:14px;padding:14px 18px;color:var(--texto);font-size:1rem}
+  .contato-secao .campo input::placeholder,.contato-secao .campo textarea::placeholder{color:#927a69}
+  .contato-secao .campo textarea{min-height:130px}
+  .contato-secao .campo input:focus,.contato-secao .campo textarea:focus{border-color:#a87058;box-shadow:0 0 0 3px rgba(168,112,88,.18)}
+  .contato-secao .erro{color:#a63d2a}
+  .btn-enviar{display:flex;width:100%;align-items:center;justify-content:center;gap:10px;margin-top:4px;padding:16px 34px;border:0;border-radius:14px;background:#6b4a35;color:#fffdf9;font-weight:600;font-size:1rem;cursor:pointer;transition:transform .2s,background .2s}
+  .btn-enviar:hover{transform:translateY(-2px);background:#573b29}
   .btn-enviar svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
   .contato-secao .confirmacao{padding:40px 10px;text-align:left}
-  .contato-secao .confirmacao h3{font-family:"DM Serif Display",Georgia,serif;font-weight:400;font-size:2rem;color:#fbf6ef}
-  .contato-secao .confirmacao p{color:rgba(246,239,230,.75)}
-  .contato-secao :focus-visible{outline-color:#e0b48f}
+  .contato-secao .confirmacao h3{font-family:"DM Serif Display",Georgia,serif;font-weight:400;font-size:2rem;color:#705548}
+  .contato-secao .confirmacao p{color:var(--texto-suave)}
+  /* Perguntas frequentes, na faixa do rodapé */
+  .faq-titulo{margin:0 0 18px;font-family:"DM Serif Display",Georgia,serif;font-weight:400;font-size:1.5rem;color:#fbf6ef}
+  .faq{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:22px 44px;margin:0 0 34px;padding:0 0 32px;border-bottom:1px solid rgba(246,239,230,.16)}
+  .faq dt{font-weight:600;color:#fbf6ef;margin-bottom:5px}
+  .faq dd{margin:0;font-size:.93rem;line-height:1.55;color:rgba(246,239,230,.78)}
 
   /* =========================================================
      9. RODAPÉ
@@ -722,7 +727,11 @@
     .metricas{grid-template-columns:repeat(2,minmax(0,1fr))}
     .depoimentos{grid-template-columns:repeat(2,minmax(0,1fr))}
     .contato-grid{grid-template-columns:minmax(0,1fr)}
-    .contato-secao .contato-grid{grid-template-columns:minmax(0,1fr);gap:36px}
+    .contato-secao .contato-grid{grid-template-columns:minmax(0,1fr);gap:0}
+    .contato-secao .contato-info{order:1}
+    .contato-secao .contato-form{order:2;position:relative;z-index:1}
+    .contato-foto{position:static;width:min(74%,300px);margin:22px auto 0}
+    .faq{grid-template-columns:minmax(0,1fr)}
     .marcas-grade{grid-template-columns:repeat(8,minmax(0,1fr))}
     .fb-palco{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
     .fb-foto{grid-column:1/-1;grid-row:1}
@@ -804,7 +813,8 @@
     .fb-palco{grid-template-columns:minmax(0,1fr);padding:14px;gap:14px}
     .fb-foto img{max-height:440px}
     .formulario,.canais{padding:20px}
-    section.contato-secao{padding:48px 0 52px}
+    section.contato-secao{padding:48px 0 0}
+    .contato-secao .contato-form{padding:20px;margin-bottom:40px}
     .contato-secao .campos-duplos{grid-template-columns:1fr;gap:0}
     .rodape-links li+li::before{margin:0 12px}
     .rodape-links{font-size:.7rem;letter-spacing:.06em;row-gap:8px}
@@ -1061,6 +1071,7 @@
           <li><a id="link-whats" target="_blank" rel="noopener"><span class="contato-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 11.7a8.5 8.5 0 0 1-12.6 7.4L3.5 20.5l1.4-4.2a8.5 8.5 0 1 1 15.6-4.6z"/><path d="M9.2 8.6c.2 2.9 3 5.8 6 6.1l1-1.3-1.8-1-.8.7c-1.1-.5-2-1.4-2.6-2.6l.7-.8-1-1.8z"/></svg></span><span id="texto-whats"></span></a></li>
           <li class="contato-cidade" id="texto-cidade"></li>
         </ul>
+        <img class="contato-foto" src="mari-bonetto-contato.webp" width="760" height="893" loading="lazy" alt="Mari Bonetto sorrindo, segurando uma claquete">
       </div>
 
       <div class="contato-form revelar">
@@ -1090,6 +1101,14 @@
 
 <!-- ================= 9. RODAPÉ ================= -->
 <footer class="rodape">
+  <div class="container">
+    <h2 class="faq-titulo" id="perguntas">Perguntas frequentes</h2>
+    <dl class="faq" aria-labelledby="perguntas">
+      <div><dt>Qual é o prazo de entrega?</dt><dd>7 dias úteis após o recebimento do produto.</dd></div>
+      <div><dt>A marca vê o roteiro antes?</dt><dd>Sim. As ideias e os roteiros são enviados para a marca antes da gravação.</dd></div>
+      <div><dt>Em quanto tempo você responde?</dt><dd>Em até 24h úteis, por e-mail ou WhatsApp.</dd></div>
+    </dl>
+  </div>
   <div class="container rodape-linha">
     <div>
       <a class="rodape-nome" href="#inicio">Mari Bonetto<span aria-hidden="true">.</span></a>
@@ -2474,6 +2493,9 @@ else registrarVisita(false);
     "O primeiro passo é o estudo da marca para entender as maiores necessidades e dores. Assim como a compreensão do público-alvo para conteúdos mais estratégicos.": "The first step is studying the brand to understand its biggest needs and pain points, along with the target audience, for more strategic content.",
     "Ideias e roteiros dos conteúdos que serão criados para a marca, desenvolvidos pela creator e enviados para a marca anteriormente.": "Ideas and scripts for the content to be created, developed by the creator and sent to the brand in advance.",
     "Momento de gravação e edição em alta qualidade para a marca, além da entrega e pós-venda. Prazo de 7 dias úteis para entrega após o recebimento.": "High-quality filming and editing for the brand, plus delivery and after-sales support. Delivery within 7 business days after receiving the product.",
+    "Perguntas frequentes": "Frequently asked questions", "Qual é o prazo de entrega?": "What is the delivery time?", "7 dias úteis após o recebimento do produto.": "7 business days after receiving the product.",
+    "A marca vê o roteiro antes?": "Does the brand see the script first?", "Sim. As ideias e os roteiros são enviados para a marca antes da gravação.": "Yes. Ideas and scripts are sent to the brand before filming.",
+    "Em quanto tempo você responde?": "How quickly do you reply?", "Em até 24h úteis, por e-mail ou WhatsApp.": "Within 24 business hours, by email or WhatsApp.", "Mari Bonetto sorrindo, segurando uma claquete": "Mari Bonetto smiling, holding a clapperboard",
     "Contate-me": "Contact me", "Vamos criar algo": "Shall we create something", "juntos": "together",
     "Conta um pouco sobre sua marca e o que você quer alcançar. Respondo em até 24h úteis.": "Tell me a bit about your brand and what you want to achieve. I reply within 24 business hours.",
     "📍 Valinhos - SP | Todo o Brasil": "📍 Valinhos, SP | All of Brazil", "Nome": "Name", "Marca / Empresa": "Brand / Company", "Orçamento estimado": "Estimated budget", "Conta sobre o projeto": "Tell me about the project",

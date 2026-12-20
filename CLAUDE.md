@@ -739,3 +739,4 @@ Pedido da Mari: três áreas no menu Conteúdo (Conteúdos, Meus roteiros, Refer
 
 ## Ordem do portfólio e depoimentos (19/12/2026, pedido da Mari)
 - "Como podemos trabalhar" (#servicos) fica logo abaixo de Fotos. Visual: foto recortada (mari-bonetto-servicos.webp) de um lado e cartões de vidro ligados por linha do outro (.servicos-cena), inspirado na estrutura da Letícia Calisto, nas cores da Mari. Depoimento novo entra no array feedbacks com lado "baixo": cartão visível embaixo da imagem feedbacks.jpg (que não muda). Sem logo do arquivo dela, o cartão sai só com o nome.
+- Contato (19/12/2026): fundo creme, formulário em cartão à esquerda e, à direita, textos, links e foto recortada com a claquete (mari-bonetto-contato.webp). "Perguntas frequentes" (dl.faq) na faixa marrom do rodapé; só entram respostas confirmadas pela Mari (exclusividade e tempo de uso ainda faltam ela responder).
