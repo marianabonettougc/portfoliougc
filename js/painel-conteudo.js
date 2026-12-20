@@ -1247,7 +1247,7 @@
   }
 
   // ---------- banco de ideias (tabela ideias_organizadas; ideia só vira conteúdo pelo botão Transformar em conteúdo) ----------
-  const SITUACOES = [["minha", "Minhas ideias"], ["desenvolver", "Para desenvolver"], ["prospeccao", "Prospecção"], ["shein", "Shein"], ["sheinkids", "Shein Kids"], ["oculos", "Óculos"], ["robo", "Robô aspirador"], ["tech", "Tech"], ["descartada", "Descartadas"]];
+  const SITUACOES = [["minha", "Minhas ideias"], ["desenvolver", "Para desenvolver"], ["prospeccao", "Prospecção"], ["shein", "Shein"], ["sheinkids", "Shein Kids"], ["oculos", "Óculos"], ["robo", "Robô aspirador"], ["tech", "Tech"], ["atrair", "Atrair marcas"], ["descartada", "Descartadas"]];
   async function carregarIdeias() {
     const { data, error } = await banco().from("ideias_organizadas").select("*").order("criado_em", { ascending: false }).limit(1000);
     st.ideias = error ? [] : (data || []);
@@ -1332,7 +1332,7 @@
       <div class="pc3-ideias-cab"><nav class="pc2-seg" aria-label="Situação">${SITUACOES.map(([k, t]) => `<button type="button" data-sit="${k}" class="${k === sit ? "ativa" : ""}">${t} <small>${st.ideias.filter((it) => (it.situacao || "minha") === k).length}</small></button>`).join("")}</nav>
         <div class="pc2-filtros"><input class="entrada" type="search" id="pc-ideia-busca" placeholder="Pesquisar ideias" value="${esc(st.ideiaBusca || "")}"><select class="entrada" id="pc-ideia-nicho" aria-label="Nicho"><option value="">Todos os nichos</option>${nichos.map((n) => `<option ${nf === n ? "selected" : ""}>${esc(n)}</option>`).join("")}</select></div></div>
       ${lista.length ? `<div class="pc3-ideias">${lista.map((it) => { const virou = it.post_id && st.todos.some((p) => p.id === it.post_id); return `<article class="pc3-ideia">
-          <div class="pc3-card-top">${it.categoria ? `<span class="pc3-chip c-${corNicho(it.categoria)}">${esc(it.categoria)}</span>` : "<span></span>"}<small>${it.criado_em ? dataCurta(String(it.criado_em).slice(0, 10)) : ""}</small></div>
+          <div class="pc3-card-top"><span>${it.categoria ? `<span class="pc3-chip c-${corNicho(it.categoria)}">${esc(it.categoria)}</span>` : ""}${it.funil ? ` <span class="pc3-chip">${esc(it.funil)}</span>` : ""}</span><small>${it.criado_em ? dataCurta(String(it.criado_em).slice(0, 10)) : ""}</small></div>
           <b>${esc(it.titulo || String(it.texto || "").slice(0, 120) || "Sem título")}</b>
           ${it.notas || it.resumo ? `<p>${esc(String(it.notas || it.resumo).slice(0, 160))}</p>` : ""}
           ${it.link ? `<a class="pc3-link" href="${esc(it.link)}" target="_blank" rel="noopener">inspiração</a>` : ""}
