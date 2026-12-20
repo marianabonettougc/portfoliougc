@@ -384,6 +384,16 @@
   .filtro[aria-pressed="true"]{background:var(--cafe);color:var(--papel);border-color:var(--cafe)}
   a.filtro{text-decoration:none;display:inline-block}
   .filtros{margin-bottom:34px}
+  /* Subnichos em cima dos vídeos de cada nicho (19/12/2026); no topo só o nome do nicho, sem cartões */
+  .subnichos{display:flex;flex-wrap:wrap;gap:4px 16px}
+  .subnicho{appearance:none;border:0;border-bottom:2px solid transparent;background:none;cursor:pointer;font:400 .9rem/1.4 Poppins,sans-serif;color:var(--texto-suave);padding:4px 0;text-align:left;transition:color .2s,border-color .2s}
+  .subnicho:hover,.subnicho[aria-pressed="true"]{color:var(--texto);border-color:var(--cafe)}
+  .subnicho[aria-pressed="true"]{font-weight:600}
+  .subnicho:focus-visible{outline:2px solid var(--cafe);outline-offset:3px;border-radius:4px}
+  .subnichos-linha{margin:-4px 0 16px}
+  .trabalhos-grid>.trabalho[hidden]{display:none}
+  .miniatura .subnicho{font-size:1rem;padding:8px 0}
+  @media (prefers-reduced-motion:reduce){.subnicho{transition:none}}
   /* Uma linha por nicho: título, quantidade e setinhas no canto direito */
   .nicho-linha{margin-bottom:40px;scroll-margin-top:90px}
   .nicho-topo{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;margin-bottom:16px}
@@ -1907,11 +1917,32 @@ const NICHO_DO_MENU = {
 };
 const nichoDoTrabalho = (t) => NICHO_DO_MENU[t.nicho] || t.nicho;
 const slugNicho = (n) => "nicho-" + n.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+// Subnichos: o vídeo entra no primeiro que combina com o título (ou no campo subnicho: "Nome" do trabalho, se tiver).
+// Vídeo novo que não combinar com nenhum aparece só em "Todos".
+const SUBNICHOS = {
+  "Cabelo": [["Tratamento", /tratamento|queda|frizz|cachead|excesso|kit de sal/i], ["Coloração", /tinta|raiz/i], ["Finalização", /babyliss|praticidade/i]],
+  "Autoestima | Beleza": [["Skincare", /solar|facial|sérum/i], ["Perfumaria", /perfume|fragr/i], ["Cuidados com o corpo", /desodorante|axila|hidratante/i], ["Estética", /clínica/i], ["Datas especiais", /^dia d/i]],
+  "Moda": [["Looks", /look|loja/i], ["Pijamas", /pijama/i]],
+  "Tech | Apps | Cursos": [["Apps de compras", /marketplace/i], ["Finanças e seguros", /pix|moeda|seguro|banco/i], ["Cursos", /curso|faculdade/i], ["Renda extra", /revenda/i]],
+  "Maternidade": [["Roupas e acessórios", /roupa|óculos/i], ["Cuidados", /pomada|cabelo/i], ["Brinquedos", /brinquedo/i], ["Livros", /livro/i], ["Alimentação", /suco/i]],
+  "Casa e decoração": [["Quarto e sono", /colch|travesseiro/i], ["Cozinha", /panela|lanch|triturador|bolo|pote|liquidificador/i], ["Limpeza e proteção", /sabão|robô|inseto/i], ["Organização", /vácuo/i], ["Eletrônicos", /caixa de som/i]],
+  "Diversos | Bem Estar | Fit": [["Suplementos", /colágeno|ômega/i], ["Alimentação", /alimenta/i], ["Datas especiais", /^dia d/i]],
+};
+// Nome curto que aparece no site (pedido da Mari, 19/12/2026); os nomes completos continuam nos dados.
+const NOME_CURTO = { "Autoestima | Beleza": "Beleza", "Tech | Apps | Cursos": "Tech", "Casa e decoração": "Casa", "Diversos | Bem Estar | Fit": "Diversos" };
+const nomeNicho = (n) => NOME_CURTO[n] || n;
+const subnichoDe = (t) => t.subnicho || ((SUBNICHOS[nichoDoTrabalho(t)] || []).find(([, re]) => re.test(t.titulo)) || [""])[0];
+const subnichosDoNicho = (n) => {
+  const tem = new Set(trabalhos.filter((t) => nichoDoTrabalho(t) === n).map(subnichoDe).filter(Boolean));
+  const ordem = (SUBNICHOS[n] || []).map(([nome]) => nome).filter((nome) => tem.has(nome));
+  return [...ordem, ...[...tem].filter((nome) => !ordem.includes(nome))];
+};
+const botaoSub = (n, sub, rotulo) => `<button type="button" class="subnicho" data-linha="${slugNicho(n)}" data-sub="${escapar(sub)}">${escapar(rotulo || sub)}</button>`;
 const cardTrabalho = (t, i) => t.link ? `
-  <li class="trabalho cartao trabalho-video" data-nicho="${escapar(t.nicho)}">
+  <li class="trabalho cartao trabalho-video" data-nicho="${escapar(t.nicho)}" data-sub="${escapar(subnichoDe(t))}">
     ${cardVideo({ ...t, tipo: t.formato }, "t" + i)}
   </li>` : `
-  <li class="trabalho cartao" data-nicho="${escapar(t.nicho)}">
+  <li class="trabalho cartao" data-nicho="${escapar(t.nicho)}" data-sub="${escapar(subnichoDe(t))}">
     <div class="img">${t.imagem
       ? `<img src="${escapar(t.imagem)}" alt="${escapar(t.titulo)}" loading="lazy">`
       : `<div class="vazio-img" style="height:100%;background:${degrades[i % degrades.length]}" role="img" aria-label="Espaço para a imagem: ${escapar(t.titulo)}"><span>foto 4:5</span></div>`}
@@ -1922,11 +1953,12 @@ const cardTrabalho = (t, i) => t.link ? `
 // só aparecem os nichos que já têm trabalho
 const nichosComTrabalho = nichos.filter((n) => trabalhos.some((t) => nichoDoTrabalho(t) === n));
 $("#filtros").innerHTML = nichosComTrabalho
-  .map((n) => `<a class="filtro" href="#${slugNicho(n)}">${escapar(n)}</a>`).join("");
+  .map((n) => `<a class="filtro" href="#${slugNicho(n)}">${escapar(nomeNicho(n))}</a>`).join("");
 $("#nichos-linhas").innerHTML = nichosComTrabalho.map((n) => {
   const itens = trabalhos.map((t, i) => [t, i]).filter(([t]) => nichoDoTrabalho(t) === n);
   return `<div class="nicho-linha revelar" id="${slugNicho(n)}">
-    <div class="nicho-topo"><h3 class="nicho-titulo">${escapar(n)}<sup>${String(itens.length).padStart(2, "0")}</sup></h3></div>
+    <div class="nicho-topo"><h3 class="nicho-titulo">${escapar(nomeNicho(n))}<sup>${String(itens.length).padStart(2, "0")}</sup></h3></div>
+    ${subnichosDoNicho(n).length > 1 ? `<div class="subnichos subnichos-linha">${botaoSub(n, "", "Todos")}${subnichosDoNicho(n).map((sub) => botaoSub(n, sub)).join("")}</div>` : ""}
     <ul class="trabalhos-grid">${itens.map(([t, i]) => cardTrabalho(t, i)).join("")}</ul>
   </div>`;
 }).join("");
@@ -1973,6 +2005,20 @@ function ligarCarrossel(ul, extraClasse, ondeSetas) {
 }
 ligarCarrossel($("#videos-grid"));
 document.querySelectorAll(".nicho-linha").forEach((linha) => ligarCarrossel(linha.querySelector(".trabalhos-grid"), "trabalhos-car", linha.querySelector(".nicho-topo")));
+
+// ---------- Subnichos: filtram os vídeos da linha ----------
+function filtrarSubnicho(id, sub) {
+  const linha = document.getElementById(id), ul = linha.querySelector(".trabalhos-grid");
+  ul.querySelectorAll(".trabalho").forEach((li) => { li.hidden = !!sub && li.dataset.sub !== sub; });
+  linha.querySelectorAll(".subnicho").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.sub === sub)));
+  ul.scrollLeft = 0;
+}
+document.querySelectorAll(".nicho-linha").forEach((l) => filtrarSubnicho(l.id, ""));
+$("#trabalhos").addEventListener("click", (e) => {
+  const b = e.target.closest(".subnicho"), nome = e.target.closest("a.filtro");
+  if (nome) filtrarSubnicho(nome.getAttribute("href").slice(1), "");
+  if (b) filtrarSubnicho(b.dataset.linha, b.dataset.sub);
+});
 
 // ---------- Feedbacks ----------
 const cartaoFeedback = (f) => `
@@ -2488,7 +2534,9 @@ else registrarVisita(false);
     "Que tipo de": "What kind of", "conteúdo": "content", "você precisa?": "do you need?",
     "Navegue pelos nichos: cada linha é uma especialidade. Toque em qualquer vídeo para assistir e use as setas para ver mais.": "Browse by niche: each row is a specialty. Tap any video to watch it and use the arrows to see more.",
     "Cabelo": "Hair", "Autoestima | Beleza": "Self-esteem | Beauty", "Moda": "Fashion", "Tech | Apps | Cursos": "Tech | Apps | Courses", "Maternidade": "Motherhood",
-    "Casa e decoração": "Home and decor", "Diversos | Bem Estar | Fit": "Lifestyle | Wellness | Fitness", "Fotos": "Photos",
+    "Casa e decoração": "Home and decor", "Beleza": "Beauty", "Tech": "Tech", "Casa": "Home", "Diversos": "Lifestyle", 
+    "Todos": "All", "Tratamento": "Treatment", "Coloração": "Color", "Finalização": "Styling", "Skincare": "Skincare", "Perfumaria": "Fragrance", "Cuidados com o corpo": "Body care", "Estética": "Aesthetics", "Datas especiais": "Seasonal", "Looks": "Outfits", "Apps de compras": "Shopping apps", "Finanças e seguros": "Finance and insurance", "Cursos": "Courses", "Renda extra": "Extra income", "Roupas e acessórios": "Clothing and accessories", "Cuidados": "Care", "Brinquedos": "Toys", "Livros": "Books", "Alimentação": "Food", "Quarto e sono": "Bedroom and sleep", "Cozinha": "Kitchen", "Limpeza e proteção": "Cleaning and protection", "Organização": "Organization", "Eletrônicos": "Electronics", "Suplementos": "Supplements",
+    "Diversos | Bem Estar | Fit": "Lifestyle | Wellness | Fitness", "Fotos": "Photos",
     "Excesso de fonte de calor": "Too much heat styling", "Problema x solução": "Problem x solution", "Linha de tratamento": "Treatment line", "Queda de cabelo": "Hair loss", "Teste": "Test",
     "Praticidade sem fonte de calor": "Easy styling without heat", "Depoimento": "Testimonial", "Tinta de cabelo": "Hair dye", "Controle de frizz": "Frizz control", "Experiência": "Experience",
     "Babyliss automático": "Automatic curler", "Kit de salão": "Salon kit", "Experiência de compra": "Shopping experience", "Retoque de raiz": "Root touch-up", "Demonstração": "Demo",
