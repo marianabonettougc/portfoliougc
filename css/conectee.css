@@ -128,11 +128,26 @@
 .cnt .fq .col{flex:1 0 215px}.cnt .fq .col h3{min-height:0}.cnt .fq .col>strong{display:block;font-size:17px;margin-top:4px}.cnt .fq .col>p{margin-top:10px}
 .cnt .fq .cc>button>b.n{margin:6px 0}.cnt .fq .dv{display:flex;justify-content:space-between;gap:8px;font-size:13px;line-height:1.7}
 .cnt .fq .ft{margin-top:8px;background:var(--yel);color:#3a2317}
-/* Acessos (20/12/2026): logins das contas das influencers e da agência */
-.cnt .acs{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:14px}
-.cnt .ac{display:grid;gap:8px;align-content:start}
-.cnt .ac h3{margin:0}
-.cnt .ac-l{display:flex;align-items:center;gap:8px;min-width:0;border-top:1px solid var(--line);padding-top:8px}
-.cnt .ac-l small{width:48px;flex:none}
-.cnt .ac-l .sp{min-width:0;overflow-wrap:anywhere}
-.cnt .ac button{padding:6px 10px;font-size:13px}
+/* Acessos (20/12/2026): por plataforma, em grade ou lista, cartões pequenos */
+.cnt #cnt-pla button{display:inline-flex;align-items:center;gap:6px}
+.cnt .pl-ic{display:inline-flex;width:20px;height:20px;flex:none}.cnt .pl-ic svg{width:100%;height:100%}
+.cnt .ac-g{margin-bottom:18px}
+.cnt .ac-g h3{display:flex;align-items:center;gap:8px;margin:0 0 10px;font-size:16px}
+.cnt .ac-g h3 .pl-ic{width:24px;height:24px}
+.cnt .ac-g h3 span{font:500 12px Poppins,sans-serif;background:var(--line);border-radius:99px;padding:1px 8px}
+.cnt .ac-lst{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px}
+.cnt .ac{display:grid;grid-template-columns:auto 1fr;gap:6px 10px;align-content:start;background:#fffdf8;border:1px solid var(--line);border-radius:14px;padding:12px;font-size:13px;min-width:0}
+.cnt .ac>.pl-ic{width:30px;height:30px}
+.cnt .ac-t{min-width:0}.cnt .ac-t b{display:block;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.cnt .ac-t small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cnt .ac-l{grid-column:1/-1;display:flex;align-items:center;gap:6px;min-width:0;border-top:1px solid var(--line);padding-top:6px}
+.cnt .ac-l small{width:42px;flex:none}
+.cnt .ac-l .sp{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cnt .ac button,.cnt .ac-a a{padding:4px 9px;font-size:12px;min-height:0}
+.cnt .ac-a{grid-column:1/-1;display:flex;gap:6px;justify-content:flex-end}
+.cnt .ac-a a{border:1px solid var(--line);border-radius:99px;text-decoration:none;color:inherit}
+.cnt .lista .ac-lst{grid-template-columns:1fr;gap:0;background:#fffdf8;border:1px solid var(--line);border-radius:14px}
+.cnt .lista .ac{grid-template-columns:30px minmax(0,1fr) minmax(0,1.4fr) minmax(0,1fr) auto;align-items:center;border:0;border-radius:0;background:none;padding:8px 12px}
+.cnt .lista .ac+.ac{border-top:1px solid var(--line)}
+.cnt .lista .ac>.pl-ic{width:26px;height:26px}
+.cnt .lista .ac-l,.cnt .lista .ac-a{grid-column:auto;border:0;padding:0}
+@media(max-width:700px){.cnt .lista .ac{grid-template-columns:26px minmax(0,1fr) auto}.cnt .lista .ac-l{grid-column:1/-1}.cnt .lista .ac-a{grid-column:3;grid-row:1}}
