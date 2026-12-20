@@ -128,3 +128,11 @@
 .cnt .fq .col{flex:1 0 215px}.cnt .fq .col h3{min-height:0}.cnt .fq .col>strong{display:block;font-size:17px;margin-top:4px}.cnt .fq .col>p{margin-top:10px}
 .cnt .fq .cc>button>b.n{margin:6px 0}.cnt .fq .dv{display:flex;justify-content:space-between;gap:8px;font-size:13px;line-height:1.7}
 .cnt .fq .ft{margin-top:8px;background:var(--yel);color:#3a2317}
+/* Acessos (20/12/2026): logins das contas das influencers e da agência */
+.cnt .acs{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:14px}
+.cnt .ac{display:grid;gap:8px;align-content:start}
+.cnt .ac h3{margin:0}
+.cnt .ac-l{display:flex;align-items:center;gap:8px;min-width:0;border-top:1px solid var(--line);padding-top:8px}
+.cnt .ac-l small{width:48px;flex:none}
+.cnt .ac-l .sp{min-width:0;overflow-wrap:anywhere}
+.cnt .ac button{padding:6px 10px;font-size:13px}
