@@ -582,13 +582,13 @@
   .contato-secao .confirmacao{padding:40px 10px;text-align:left}
   .contato-secao .confirmacao h3{font-family:"Playfair Display",Georgia,serif;font-weight:400;font-size:2rem;color:#33231a}
   .contato-secao .confirmacao p{color:var(--texto-suave)}
-  /* Perguntas frequentes, na faixa do rodapé */
-  .faq-titulo{margin:0 0 24px;text-align:center;font-family:"Playfair Display",Georgia,serif;font-weight:400;font-size:1.9rem;line-height:1.3;color:#fbf6ef}
-  .faq-titulo em{font-style:italic;font-weight:800;color:#33231a;background:var(--grifo);padding:.02em .2em .08em;-webkit-box-decoration-break:clone;box-decoration-break:clone}
-  .faq{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin:0 0 36px;padding:0 0 40px;text-align:center;border-bottom:1px solid rgba(246,239,230,.16)}
-  .faq > div{padding:22px 20px;border:1px solid rgba(246,239,230,.16);border-radius:18px;background:rgba(246,239,230,.05)}
-  .faq dt{font-weight:600;color:#fbf6ef;margin-bottom:5px}
-  .faq dd{margin:0;font-size:.93rem;line-height:1.55;color:rgba(246,239,230,.78)}
+  /* Perguntas frequentes, no fundo creme, acima do rodapé */
+  .faq-secao{padding:0 0 72px;background:#fbf5e6}
+  body .faq-titulo{margin:0 0 28px;text-align:center;font-family:"Playfair Display",Georgia,serif;font-weight:400;font-size:clamp(2.1rem,4.1vw,3.2rem);line-height:1.18;letter-spacing:-.03em;color:#33231a}
+  .faq{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin:0;text-align:center}
+  .faq > div{padding:24px 20px;border:1px solid #e6d8c5;border-radius:18px;background:#fffdf8}
+  .faq dt{font-weight:600;color:#33231a;margin-bottom:5px}
+  .faq dd{margin:0;font-size:.95rem;line-height:1.55;color:var(--texto-suave)}
 
   /* =========================================================
      9. RODAPÉ
@@ -821,7 +821,7 @@
   }
 
   /* Palavra-chave dos títulos grifada, igual ao painel (css/jovial.css). Só em fundo claro. */
-  body .capa-nome em,body .sobre-titulo em,body .cases-titulo em,body .categorias-topo h2 em,body .fotos-titulo em,body .cabecalho h2 em,body .feedbacks-titulo em,body .criar-titulo em,body .contato-secao h2 em{
+  body .capa-nome em,body .sobre-titulo em,body .cases-titulo em,body .categorias-topo h2 em,body .fotos-titulo em,body .cabecalho h2 em,body .feedbacks-titulo em,body .criar-titulo em,body .contato-secao h2 em,body .faq-titulo em{
     font-style:italic;font-weight:800;color:#33231a;background:linear-gradient(transparent 56%,var(--grifo) 56%,var(--grifo) 94%,transparent 94%);padding:0 .12em;margin:0 -.04em;-webkit-box-decoration-break:clone;box-decoration-break:clone}
   body .capa-nome em{letter-spacing:-.045em}
   body .sobre-titulo,body .cases-titulo,body .categorias-topo h2,body .feedbacks-titulo,body .contato-secao h2,body .criar-titulo,body .cabecalho h2,body .fotos-titulo{font-size:clamp(2.1rem,4.1vw,3.2rem);line-height:1.18}
@@ -1090,10 +1090,9 @@
       </div>
     </div>
   </section>
-</main>
 
-<!-- ================= 9. RODAPÉ ================= -->
-<footer class="rodape">
+  <!-- ================= PERGUNTAS FREQUENTES ================= -->
+  <section class="faq-secao" aria-labelledby="perguntas">
   <div class="container">
     <h2 class="faq-titulo" id="perguntas">Perguntas <em>frequentes</em></h2>
     <dl class="faq" aria-labelledby="perguntas">
@@ -1102,6 +1101,11 @@
       <div><dt>Em quanto tempo você responde?</dt><dd>Em até 24h úteis, por e-mail ou WhatsApp.</dd></div>
     </dl>
   </div>
+  </section>
+</main>
+
+<!-- ================= 9. RODAPÉ ================= -->
+<footer class="rodape">
   <div class="container rodape-linha">
     <div>
       <a class="rodape-nome" href="#inicio">Mari Bonetto<span aria-hidden="true">.</span></a>
