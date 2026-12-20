@@ -1299,7 +1299,7 @@
     try {
       const nicho = NICHOS.includes(it.categoria) ? it.categoria : null;
       const novo = await salvar({ tema: it.titulo || String(it.texto || "").slice(0, 120), nicho, pilar: it.pilar || (!nicho ? it.categoria : null) || null, formato: v.formato, funil: v.funil, status: v.status === "Roteirizado" ? "Ideia" : v.status,
-        data: v.data || null, data_gravacao: v.data_gravacao || null, mes: (v.data || "").slice(0, 7) || st.mes, notas: [it.notas, it.resumo].filter(Boolean).join("\n") || null, hook: it.gancho || null, desenvolvimento: it.roteiro || null,
+        data: v.data || null, data_gravacao: v.data_gravacao || null, mes: (v.data || "").slice(0, 7) || st.mes, notas: [it.notas, it.resumo].filter(Boolean).join("\n") || null, hook: it.gancho || null, tipo_ugc: it.tipo_ugc || null, proposito: it.objetivo || null, desenvolvimento: it.roteiro || null,
         marca: it.finalidade === "Publi" ? it.marca || null : null, tipo_conteudo: it.finalidade === "Publi" ? "Publi" : it.finalidade === "Conteúdos" ? "Orgânico" : it.finalidade === "UGC" ? "UGC" : null,
         inspiracao: it.link ? { link: it.link } : null });
       await salvarIdeia({ post_id: novo.id }, it.id);
@@ -1315,30 +1315,83 @@
     return `<label class="campo"><span>Ideia</span><input name="titulo" required value="${esc(it.titulo || "")}"></label>
       <div class="pc-grade2"><label class="campo"><span>Nicho</span><select name="categoria"><option value=""></option>${[...new Set([...NICHOS, ...(it.categoria ? [it.categoria] : [])])].map((n) => `<option ${n === it.categoria ? "selected" : ""}>${esc(n)}</option>`).join("")}</select></label>
       <label class="campo"><span>Pilar</span><select name="pilar"><option value=""></option>${[...new Set([...(st.perfil.pilares || []).map((x) => x.nome), ...(it.pilar ? [it.pilar] : [])])].map((n) => `<option ${n === it.pilar ? "selected" : ""}>${esc(n)}</option>`).join("")}</select></label></div>
-      <label class="campo"><span>Link de inspiração</span><input name="link" type="url" placeholder="https://" value="${esc(it.link || "")}"></label>
+      <div class="pc-grade2"><label class="campo"><span>Tipo de UGC</span><select name="tipo_ugc">${opcoesTag(TIPOS_UGC, it.tipo_ugc)}</select></label>
+      <label class="campo"><span>Objetivo</span><select name="objetivo">${opcoesTag(OBJETIVOS_IDEIA, it.objetivo)}</select></label></div>
+      <div class="pc-grade2"><label class="campo"><span>Formato</span><select name="formato">${opcoesTag(FORMATOS, it.formato)}</select></label>
+      <label class="campo"><span>Funil</span><select name="funil">${opcoesTag(FUNIS, it.funil)}</select></label></div>
+      <label class="campo"><span>Gancho</span><textarea name="gancho" rows="2">${esc(it.gancho || "")}</textarea></label>
+      <label class="campo"><span>Link de referência</span><input name="link" type="url" placeholder="https://" value="${esc(it.link || "")}"></label>
       <label class="campo"><span>Observações</span><textarea name="notas" rows="3">${esc(it.notas || it.resumo || "")}</textarea></label>
       <label class="campo"><span>Situação</span><select name="situacao">${SITUACOES.map(([k, t]) => `<option value="${k}" ${k === (it.situacao || "minha") ? "selected" : ""}>${t}</option>`).join("")}</select></label>`;
+  }
+
+  // ---------- cartão da ideia (dez/2026, pedido da Mari: "mais animado, etiquetas de Tipo de UGC, Objetivo e Link de referência, tudo alinhado") ----------
+  const TIPOS_UGC = ["Review sincero", "Unboxing", "Tutorial ou passo a passo", "Antes e depois", "Problema e solução", "Rotina (arrume-se comigo)", "POV", "Comparativo", "Mitos e verdades", "Lista", "Reação", "Produto no dia a dia", "Falando para a câmera", "Teste ou desafio", "Storytelling", "ASMR", "Bastidores"];
+  const OBJETIVOS_IDEIA = ["Gerar alcance", "Criar conexão", "Gerar engajamento", "Educar ou ensinar", "Mostrar resultado", "Vender um produto", "Atrair marcas"];
+  const TAGS_IDEIA = { tipo_ugc: ["Tipo de UGC", TIPOS_UGC], objetivo: ["Objetivo", OBJETIVOS_IDEIA], formato: ["Formato", FORMATOS] };
+  const opcoesTag = (lista, atual) => `<option value=""></option>${[...new Set([...lista, ...(atual ? [atual] : [])])].map((n) => `<option ${n === atual ? "selected" : ""}>${esc(n)}</option>`).join("")}`;
+  const corTexto = (t) => { let h = 0; for (const c of String(t || "")) h = (h * 31 + c.charCodeAt(0)) >>> 0; return h % 6; };
+  const icI = {
+    tipo: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="6" width="12" height="12" rx="2.5"/><path d="M15.5 10.5l5-3v9l-5-3"/></svg>',
+    alvo: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="4"/><circle cx="12" cy="12" r=".8"/></svg>',
+    form: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="3.5" width="10" height="17" rx="2.5"/><path d="M11 17.5h2"/></svg>',
+    link: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></svg>',
+    fora: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4h6v6M20 4l-9 9M18 14v5H5V6h5"/></svg>',
+    aspas: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 17c0-5 1.5-8 5-10M13 17c0-5 1.5-8 5-10"/></svg>',
+  };
+  function tagIdeia(it, campo, icone) {
+    const [nome] = TAGS_IDEIA[campo]; const v = it[campo];
+    return `<div class="bi-prop"><span class="bi-rot">${icone}${nome}</span><button type="button" class="bi-tag ${v ? "t-" + campo : "vazia"}" data-bi-tag="${campo}" data-id="${it.id}" title="Trocar ${nome.toLowerCase()}">${v ? esc(v) : "+ escolher"}</button></div>`;
+  }
+  function dominio(u) { try { return new URL(u).hostname.replace(/^www\./, "").replace(/\.com(\.br)?$/, ""); } catch { return "abrir"; } }
+  function cartaoIdeia(it) {
+    const virou = it.post_id && st.todos.some((p) => p.id === it.post_id);
+    const nicho = it.categoria, cor = nicho ? corTexto(nicho) : "x";
+    const nota = it.notas || it.resumo;
+    return `<article class="bi-card n-${cor}">
+      <header class="bi-topo">${nicho ? `<span class="bi-nicho n-${cor}">${esc(nicho)}</span>` : `<span class="bi-nicho vazio">sem nicho</span>`}${it.funil ? `<span class="bi-funil">${esc(it.funil)}</span>` : ""}<small>${it.criado_em ? dataCurta(String(it.criado_em).slice(0, 10)) : ""}</small></header>
+      <h3 class="bi-titulo">${esc(it.titulo || String(it.texto || "").slice(0, 120) || "Sem título")}</h3>
+      <div class="bi-props">
+        ${tagIdeia(it, "tipo_ugc", icI.tipo)}${tagIdeia(it, "objetivo", icI.alvo)}${tagIdeia(it, "formato", icI.form)}
+        <div class="bi-prop"><span class="bi-rot">${icI.link}Referência</span>${it.link ? `<a class="bi-tag t-link" href="${esc(it.link)}" target="_blank" rel="noopener">${esc(dominio(it.link))}${icI.fora}</a>` : `<button type="button" class="bi-tag vazia" data-editar-ideia="${it.id}">+ pôr link</button>`}</div>
+      </div>
+      ${it.gancho ? `<blockquote class="bi-gancho">${icI.aspas}<span>${esc(String(it.gancho).slice(0, 180))}</span></blockquote>` : ""}
+      ${nota ? `<p class="bi-nota">${esc(String(nota).slice(0, 220))}</p>` : ""}
+      <footer class="bi-acoes">${virou ? `<button type="button" class="btn btn-mini" data-ver="${it.id}">Ver conteúdo</button>` : `<button type="button" class="btn btn-mini btn-principal" data-transformar="${it.id}" ${transformando.has(it.id) ? "disabled" : ""}>${transformando.has(it.id) ? "Criando…" : "Transformar em conteúdo"}</button>`}
+        <button type="button" class="btn btn-mini" data-editar-ideia="${it.id}">Editar</button><button type="button" class="btn btn-mini btn-perigo" data-apagar-ideia="${it.id}" aria-label="Excluir ideia">${ic.lixo}</button></footer>
+    </article>`;
+  }
+  // tocar na etiqueta abre a lista para trocar na hora (estilo Notion)
+  function escolherTag(bt, it, campo, depois) {
+    const [nome, lista] = TAGS_IDEIA[campo];
+    document.querySelectorAll(".pc3-pop").forEach((x) => x.remove());
+    const pop = document.createElement("div"); pop.className = "pc3-pop bi-pop";
+    pop.innerHTML = `<small>${nome}</small>${[...new Set([...lista, ...(it[campo] ? [it[campo]] : [])])].map((o) => `<button type="button" data-v="${esc(o)}" class="${o === it[campo] ? "marcada" : ""}"><span class="bi-tag t-${campo}">${esc(o)}</span></button>`).join("")}${it[campo] ? `<button type="button" data-v="" class="perigo">Tirar</button>` : ""}`;
+    document.body.appendChild(pop);
+    const r = bt.getBoundingClientRect();
+    pop.style.top = Math.max(8, Math.min(window.innerHeight - pop.offsetHeight - 8, r.bottom + 4)) + "px";
+    pop.style.left = Math.max(8, Math.min(window.innerWidth - pop.offsetWidth - 8, r.left)) + "px";
+    const fechar = () => { pop.remove(); document.removeEventListener("click", fora, true); };
+    const fora = (e) => { if (!pop.contains(e.target)) fechar(); };
+    setTimeout(() => document.addEventListener("click", fora, true), 0);
+    pop.addEventListener("click", async (e) => {
+      const b = e.target.closest("[data-v]"); if (!b) return; fechar();
+      try { await salvarIdeia({ [campo]: b.dataset.v || null }, it.id); depois(); } catch (er) { toast("Não salvou: " + er.message, true); }
+    });
   }
   function pintarIdeias(sec) {
     const box = $("#pc-ideias", sec); if (!box) return;
     if (!st.ideias) { box.innerHTML = `<p class="pc-ajuda">Carregando ideias…</p>`; return; }
     const sit = st.ideiaSit || "minha", nf = st.ideiaFiltro, q = semAcento(st.ideiaBusca || "");
     const daSit = st.ideias.filter((it) => (it.situacao || "minha") === sit);
-    const lista = daSit.filter((it) => (!nf || it.categoria === nf) && (!q || semAcento([it.titulo, it.texto, it.notas, it.resumo].join(" ")).includes(q)));
+    const lista = daSit.filter((it) => (!nf || it.categoria === nf) && (!q || semAcento([it.titulo, it.texto, it.notas, it.resumo, it.gancho, it.tipo_ugc, it.objetivo].join(" ")).includes(q)));
     const nichos = [...new Set([...NICHOS, ...st.ideias.map((it) => it.categoria).filter(Boolean)])];
     const foco = document.activeElement && document.activeElement.id === "pc-ideia-busca";
-    box.innerHTML = `<div class="pc3-painel">
-      <form class="pc3-rapida" id="pc-ideia-rapida"><input class="entrada" name="titulo" required placeholder="Escreva uma ideia e aperte Enter"><select class="entrada" name="categoria" aria-label="Nicho"><option value="">Nicho</option>${NICHOS.map((n) => `<option>${esc(n)}</option>`).join("")}</select><select class="entrada" name="pilar" aria-label="Pilar"><option value="">Pilar</option>${(st.perfil.pilares || []).map((x) => `<option>${esc(x.nome)}</option>`).join("")}</select><button class="btn btn-principal" type="submit">${ic.mais}Guardar</button><button class="btn" type="button" data-organizar title="Escreva solto ou cole um print: a IA separa as ideias">Organizar ideia ou print</button></form>
-      <div class="pc3-ideias-cab"><nav class="pc2-seg" aria-label="Situação">${SITUACOES.map(([k, t]) => `<button type="button" data-sit="${k}" class="${k === sit ? "ativa" : ""}">${t} <small>${st.ideias.filter((it) => (it.situacao || "minha") === k).length}</small></button>`).join("")}</nav>
+    box.innerHTML = `<div class="pc3-painel bi">
+      <form class="pc3-rapida bi-rapida" id="pc-ideia-rapida"><input class="entrada" name="titulo" required placeholder="Escreva uma ideia e aperte Enter"><select class="entrada" name="categoria" aria-label="Nicho"><option value="">Nicho</option>${NICHOS.map((n) => `<option>${esc(n)}</option>`).join("")}</select><select class="entrada" name="pilar" aria-label="Pilar"><option value="">Pilar</option>${(st.perfil.pilares || []).map((x) => `<option>${esc(x.nome)}</option>`).join("")}</select><button class="btn btn-principal" type="submit">${ic.mais}Guardar</button><button class="btn" type="button" data-organizar title="Escreva solto ou cole um print: a IA separa as ideias">Organizar ideia ou print</button></form>
+      <div class="bi-cab"><nav class="bi-pastas" aria-label="Pastas de ideias">${SITUACOES.map(([k, t], n) => `<button type="button" data-sit="${k}" class="bi-pasta p-${n % 6} ${k === sit ? "ativa" : ""}">${t}<small>${st.ideias.filter((it) => (it.situacao || "minha") === k).length}</small></button>`).join("")}</nav>
         <div class="pc2-filtros"><input class="entrada" type="search" id="pc-ideia-busca" placeholder="Pesquisar ideias" value="${esc(st.ideiaBusca || "")}"><select class="entrada" id="pc-ideia-nicho" aria-label="Nicho"><option value="">Todos os nichos</option>${nichos.map((n) => `<option ${nf === n ? "selected" : ""}>${esc(n)}</option>`).join("")}</select></div></div>
-      ${lista.length ? `<div class="pc3-ideias">${lista.map((it) => { const virou = it.post_id && st.todos.some((p) => p.id === it.post_id); return `<article class="pc3-ideia">
-          <div class="pc3-card-top"><span>${it.categoria ? `<span class="pc3-chip c-${corNicho(it.categoria)}">${esc(it.categoria)}</span>` : ""}${it.funil ? ` <span class="pc3-chip">${esc(it.funil)}</span>` : ""}</span><small>${it.criado_em ? dataCurta(String(it.criado_em).slice(0, 10)) : ""}</small></div>
-          <b>${esc(it.titulo || String(it.texto || "").slice(0, 120) || "Sem título")}</b>
-          ${it.notas || it.resumo ? `<p>${esc(String(it.notas || it.resumo).slice(0, 160))}</p>` : ""}
-          ${it.link ? `<a class="pc3-link" href="${esc(it.link)}" target="_blank" rel="noopener">inspiração</a>` : ""}
-          <div class="pc3-ideia-acoes">${virou ? `<button type="button" class="btn btn-mini" data-ver="${it.id}">Ver conteúdo</button>` : `<button type="button" class="btn btn-mini btn-principal" data-transformar="${it.id}" ${transformando.has(it.id) ? "disabled" : ""}>${transformando.has(it.id) ? "Criando…" : "Transformar em conteúdo"}</button>`}
-            <button type="button" class="btn btn-mini" data-editar-ideia="${it.id}">Editar</button><button type="button" class="btn btn-mini btn-perigo" data-apagar-ideia="${it.id}" aria-label="Excluir ideia">${ic.lixo}</button></div>
-        </article>`; }).join("")}</div>`
+      ${lista.length ? `<div class="bi-grade">${lista.map(cartaoIdeia).join("")}</div>`
         : `<p class="pc-ajuda pc3-vazio">${daSit.length ? "Nenhuma ideia com esse filtro." : sit === "minha" ? "Nenhuma ideia guardada ainda. Escreva acima." : "Nada aqui."}</p>`}
     </div>`;
     const acha = (id) => st.ideias.find((x) => String(x.id) === String(id));
@@ -1353,11 +1406,12 @@
     if (foco) { const b = $("#pc-ideia-busca", box); b.focus(); b.setSelectionRange(b.value.length, b.value.length); }
     $("#pc-ideia-nicho", box).addEventListener("change", (e) => { st.ideiaFiltro = e.target.value; pintarIdeias(sec); });
     $$("[data-transformar]", box).forEach((b) => b.addEventListener("click", () => { const it = acha(b.dataset.transformar); if (it) transformarIdeia(it); }));
+    $$("[data-bi-tag]", box).forEach((b) => b.addEventListener("click", (e) => { e.stopPropagation(); const it = acha(b.dataset.id); if (it) escolherTag(b, it, b.dataset.biTag, () => pintarIdeias(sec)); }));
     $$("[data-ver]", box).forEach((b) => b.addEventListener("click", () => { const it = acha(b.dataset.ver); const p = it && st.todos.find((x) => x.id === it.post_id); if (p) abrir(p); }));
     $$("[data-editar-ideia]", box).forEach((b) => b.addEventListener("click", async () => {
       const it = acha(b.dataset.editarIdeia); if (!it) return;
       const v = await janelaIdeia("Editar ideia", camposIdeia(it), "Salvar"); if (!v) return;
-      try { await salvarIdeia({ titulo: v.titulo.trim(), categoria: v.categoria || null, pilar: v.pilar || null, link: v.link.trim() || null, notas: v.notas.trim() || null, situacao: v.situacao }, it.id); pintarIdeias(sec); toast("Ideia salva."); }
+      try { await salvarIdeia({ titulo: v.titulo.trim(), categoria: v.categoria || null, pilar: v.pilar || null, tipo_ugc: v.tipo_ugc || null, objetivo: v.objetivo || null, formato: v.formato || null, funil: v.funil || null, gancho: (v.gancho || "").trim() || null, link: v.link.trim() || null, notas: v.notas.trim() || null, situacao: v.situacao }, it.id); pintarIdeias(sec); toast("Ideia salva."); }
       catch (er) { toast("Não salvou: " + er.message, true); }
     }));
     $$("[data-apagar-ideia]", box).forEach((b) => b.addEventListener("click", async () => {

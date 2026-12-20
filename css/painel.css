@@ -3476,3 +3476,66 @@ table.ct-tabela{table-layout:fixed}
 .lab-salvo p{margin:3px 0 0;font-size:13.5px;color:var(--suave);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .lab-salvo .lab-acoes{flex-wrap:nowrap}
 @media(max-width:640px){.lab-cards{grid-template-columns:1fr}.lab-salvo{flex-direction:column;align-items:stretch;gap:8px}}
+
+/* =========================================================
+   BANCO DE IDEIAS EM CARTÕES COM ETIQUETAS (20/12/2026, pedido da Mari: "fora de esquadro, torto, tudo muito claro;
+   mais animado, etiquetas de Tipo de UGC, Objetivo e Link de referência"). Paleta dela: creme, manteiga #FCEEA8,
+   terracota, caramelo, rosé, verde do painel. Tudo no esquadro: grade de colunas iguais, cartões da mesma altura,
+   botões sempre no rodapé.
+   ========================================================= */
+.bi{--bi-r:16px}
+.bi .bi-rapida{background:#fffdf8;border:1px solid var(--linha);border-radius:var(--bi-r);padding:10px;display:grid;grid-template-columns:minmax(0,1fr) 170px 170px auto auto;gap:8px;align-items:center;margin-bottom:14px;box-shadow:0 2px 0 rgba(90,62,46,.04)}
+.bi .bi-rapida .entrada,.bi .bi-rapida .btn{height:42px;margin:0;box-sizing:border-box}
+.bi .bi-rapida input.entrada{border-radius:12px;background:#fbf5e6;border-color:transparent}
+.bi .bi-rapida select.entrada{width:100%;border-radius:12px}
+.bi .bi-rapida .btn{border-radius:12px;white-space:nowrap}
+.bi-cab{display:flex;flex-direction:column;gap:10px;margin-bottom:16px}
+.bi-pastas{display:flex;flex-wrap:wrap;gap:6px}
+.bi-pasta{all:unset;box-sizing:border-box;cursor:pointer;display:inline-flex;align-items:center;gap:7px;height:34px;padding:0 6px 0 13px;border-radius:999px;font-size:13px;font-weight:500;color:var(--texto,#33231a);background:#fffdf8;border:1px solid var(--linha);transition:transform .12s,background .12s}
+.bi-pasta small{min-width:22px;height:22px;padding:0 6px;box-sizing:border-box;display:inline-grid;place-items:center;border-radius:999px;font-size:11px;font-weight:700;background:var(--pb,#f6eddf);color:var(--pt,#5a3e2e)}
+.bi-pasta:hover{transform:translateY(-1px);background:var(--pb,#f6eddf)}
+.bi-pasta.ativa{background:#5a3e2e;border-color:#5a3e2e;color:#fffdf8;font-weight:600}
+.bi-pasta.ativa small{background:#fffdf8;color:#5a3e2e}
+.bi-pasta.p-0{--pb:#FCEEA8;--pt:#6b5310}.bi-pasta.p-1{--pb:#f6dccd;--pt:#9a4d33}.bi-pasta.p-2{--pb:#e2ead9;--pt:#4f6b45}
+.bi-pasta.p-3{--pb:#f3dcdc;--pt:#8e4a4a}.bi-pasta.p-4{--pb:#f1e0c8;--pt:#7a5326}.bi-pasta.p-5{--pb:#e9e1f0;--pt:#6b5480}
+.bi-cab .pc2-filtros{margin:0;display:grid;grid-template-columns:minmax(0,340px) 200px;gap:8px}
+.bi-cab .pc2-filtros .entrada{width:100%;max-width:none;height:38px}
+
+.bi-grade{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:14px;align-items:stretch}
+.bi-card{--c1:#f6eddf;--c2:#5a3e2e;position:relative;display:flex;flex-direction:column;gap:10px;min-width:0;background:#fffdf8;border:1px solid var(--linha);border-radius:var(--bi-r);padding:0 16px 14px;overflow:hidden;box-shadow:0 1px 0 rgba(90,62,46,.05),0 6px 18px rgba(61,43,32,.05);transition:transform .15s,box-shadow .15s}
+.bi-card::before{content:"";display:block;height:6px;margin:0 -16px 4px;background:var(--c1)}
+.bi-card:hover{transform:translateY(-2px);box-shadow:0 1px 0 rgba(90,62,46,.05),0 14px 28px rgba(61,43,32,.1)}
+.bi-card.n-0,.bi-nicho.n-0{--c1:#FCEEA8;--c2:#6b5310}.bi-card.n-1,.bi-nicho.n-1{--c1:#f6dccd;--c2:#9a4d33}.bi-card.n-2,.bi-nicho.n-2{--c1:#e2ead9;--c2:#4f6b45}
+.bi-card.n-3,.bi-nicho.n-3{--c1:#f3dcdc;--c2:#8e4a4a}.bi-card.n-4,.bi-nicho.n-4{--c1:#f1e0c8;--c2:#7a5326}.bi-card.n-5,.bi-nicho.n-5{--c1:#e9e1f0;--c2:#6b5480}
+.bi-topo{display:flex;align-items:center;gap:6px;min-width:0}
+.bi-topo small{margin-left:auto;font-size:11.5px;color:var(--suave);white-space:nowrap}
+.bi-nicho{display:inline-flex;align-items:center;gap:6px;max-width:60%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:11.5px;font-weight:700;padding:4px 10px;border-radius:999px;background:var(--c1,#f6eddf);color:var(--c2,#5a3e2e)}
+.bi-nicho::before{content:"";width:7px;height:7px;border-radius:50%;background:currentColor;flex-shrink:0}
+.bi-nicho.vazio{background:transparent;border:1px dashed var(--linha-forte);color:var(--suave);font-weight:500}
+.bi-nicho.vazio::before{display:none}
+.bi-funil{font-size:11px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--suave);padding:3px 8px;border-radius:999px;background:#f6eddf}
+.bi-titulo{margin:0;font-family:"Poppins",sans-serif;font-size:15.5px;font-weight:600;line-height:1.35;color:#33231a;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.bi-props{display:grid;gap:6px;padding:10px 0;border-top:1px dashed var(--linha);border-bottom:1px dashed var(--linha)}
+.bi-prop{display:grid;grid-template-columns:118px minmax(0,1fr);align-items:center;gap:8px;min-height:26px}
+.bi-rot{display:inline-flex;align-items:center;gap:6px;font-size:12px;color:var(--suave);white-space:nowrap}
+.bi-rot svg,.bi-gancho svg,.bi-tag svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;flex-shrink:0}
+.bi-tag{all:unset;box-sizing:border-box;cursor:pointer;justify-self:start;display:inline-flex;align-items:center;gap:5px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px;font-weight:600;line-height:1;padding:6px 10px;border-radius:8px;transition:filter .12s,transform .12s}
+.bi-tag:hover{filter:brightness(.96);transform:translateY(-1px)}
+.bi-tag.t-tipo_ugc{background:#f6dccd;color:#9a4d33}
+.bi-tag.t-objetivo{background:#e2ead9;color:#4f6b45}
+.bi-tag.t-formato{background:#FCEEA8;color:#6b5310}
+.bi-tag.t-link{background:#f1e0c8;color:#7a5326;text-decoration:none}
+.bi-tag.vazia{font-weight:500;color:var(--suave);border:1px dashed var(--linha-forte);background:transparent}
+.bi-gancho{margin:0;display:flex;gap:8px;align-items:flex-start;padding:10px 12px;border-radius:12px;background:#fbf5e6;font-size:13px;line-height:1.45;color:#33231a;font-style:italic}
+.bi-gancho svg{color:#a87058;margin-top:2px}
+.bi-nota{margin:0;font-size:12.5px;line-height:1.5;color:var(--suave);display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.bi-acoes{margin-top:auto;display:flex;align-items:center;gap:6px;padding-top:10px;border-top:1px solid var(--linha)}
+.bi-acoes .btn-principal{flex:1 1 auto;justify-content:center}
+.bi-acoes .btn-perigo{margin-left:auto}
+.bi-acoes .btn-perigo svg{width:14px;height:14px}
+.bi-pop{max-height:min(60vh,380px);overflow:auto;min-width:200px}
+.bi-pop small{padding:4px 10px 6px;font-size:11px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--suave)}
+.bi-pop button .bi-tag{pointer-events:none}
+.bi-pop button.marcada{background:#f6eddf}
+@media (max-width:900px){.bi .bi-rapida{grid-template-columns:1fr 1fr}.bi .bi-rapida input.entrada{grid-column:1/-1}}
+@media (max-width:600px){.bi-cab .pc2-filtros{grid-template-columns:1fr}.bi-pastas{flex-wrap:nowrap;overflow-x:auto;padding-bottom:4px}.bi-pasta{flex-shrink:0}.bi-prop{grid-template-columns:104px minmax(0,1fr)}.bi-grade{grid-template-columns:1fr}}
