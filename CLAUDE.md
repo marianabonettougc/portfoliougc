@@ -733,3 +733,6 @@ Pedido da Mari: três áreas no menu Conteúdo (Conteúdos, Meus roteiros, Refer
 - Influencers em Cartões ou Lista (localStorage cnt-ver). Ficha com "Dados para pagamento" (banco, titular, cnpj, agencia, conta, pix) e "Colar tudo de uma vez", que separa o texto nos campos (lerPagto); nada é salvo até tocar em Salvar.
 - Financeiro da Conectee em Lista ou Quadro (18/12/2026, localStorage cnt-ver-fin). Quadro = 4 colunas pelo caminho do dinheiro (QF: Em produção, Pedir ou emitir NF, Aguardando pagamento, Recebido), com soma por coluna; só leitura, a etapa muda em Campanhas.
 - Finanças, Dashboard (18/12/2026, pedido da Mari): 6º card "Ganhei em <ano>" (ganhoAno: só o recebido, repasse descontado; embaixo o que falta receber). Tocar abre detalheKpi("ano", ano): total, a receber, média, ano anterior, lista mês a mês e setas para trocar o ano.
+
+## Logo em marcas trabalhadas (19/12/2026)
+- REGRA DA MARI: sempre que entrar no portfólio um vídeo de marca nova, pôr também a logo em "Algumas marcas que já trabalhei" (array marcasGrade) e na esteira do topo (array marcas), no index.html. Conferir antes se a marca já está lá, para não repetir. Logo quadrada de 400 px em logos/parceiros/<marca>.webp.
