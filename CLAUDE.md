@@ -739,4 +739,5 @@ Pedido da Mari: três áreas no menu Conteúdo (Conteúdos, Meus roteiros, Refer
 
 ## Ordem do portfólio e depoimentos (19/12/2026, pedido da Mari)
 - "Como podemos trabalhar" (#servicos) fica logo abaixo de Fotos. Visual: os 6 cartões em grade com número tracejado. A versão com foto recortada e cartões em linha foi testada e a Mari NÃO gostou: não voltar. Depoimento novo entra no array feedbacks com lado "baixo": cartão visível embaixo da imagem feedbacks.jpg (que não muda). Sem logo do arquivo dela, o cartão sai só com o nome.
-- Contato (19/12/2026): fundo creme, formulário em cartão à esquerda e, à direita, textos, links e foto recortada com a claquete (mari-bonetto-contato.webp). "Perguntas frequentes" (dl.faq) na faixa marrom do rodapé; só entram respostas confirmadas pela Mari (exclusividade e tempo de uso ainda faltam ela responder).
+- Contato (19/12/2026): fundo creme, formulário em cartão à esquerda e, à direita, textos, links e foto recortada dela sentada no cubo com celular e claquete (mari-bonetto-contato.webp). REGRA DA MARI: nunca repetir foto no site. "Perguntas frequentes" (dl.faq, centralizado em 3 cartões) na faixa marrom do rodapé; só entram respostas confirmadas pela Mari (exclusividade e tempo de uso ainda faltam ela responder).
+- No site a palavra é "Nichos", nunca "Categorias" (19/12/2026).
