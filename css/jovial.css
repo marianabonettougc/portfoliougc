@@ -206,3 +206,6 @@ button.fr-num{cursor:pointer}button.fr-num:hover{box-shadow:0 10px 26px rgba(61,
 @media(max-width:700px){.fr-quatro{gap:10px}.fr-num{min-height:104px;padding:14px 15px;border-radius:18px}.fr-num>b{font-size:18px}.fr-num span{font-size:13px}.fr-num small{font-size:12px}.fr-hero{padding:20px}.fr-hero small{font-size:14px}.fr-num.fr-hero>b{font-size:36px}.fr-tres{grid-template-columns:1fr 1fr;gap:10px}.fr-tres>.escuro{grid-column:1/-1}.fr-tres>.escuro>b{font-size:32px}
 .fc .fr-card{padding:20px 16px}.fc .fr-card h3{font-size:24px}.fr-meta{flex-direction:column;text-align:center;gap:16px}.fr-meta-t b{font-size:25px}.fr-lin{gap:11px;padding:14px 0}.fr-dia{width:40px}.fr-dia b{font-size:21px}.fr-lin .db-logo,.fr-lin .cf-app{width:42px;height:42px}.fr-lin-n b{font-size:15.5px}.fr-lin-n small{font-size:13px}.fr-lin>strong{font-size:16px}.fr-chips button{padding:13px 20px;font-size:17px}}
 @media(max-width:700px){.fr-rc{position:relative;padding:16px}.fr-ic{position:absolute;right:14px;top:14px;margin:0;width:42px;height:42px}.fr-rc>b{font-size:18px}.fr-rc p{margin-bottom:10px}.fr-res{gap:10px}}
+
+/* Banco de ideias: tipo de conteúdo do perfil (20/12/2026) */
+.bi-funil.bi-tipo{background:#FCEEA8;color:#5a3e2e;font-weight:600}

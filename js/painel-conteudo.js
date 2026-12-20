@@ -1247,6 +1247,7 @@
   }
 
   // ---------- banco de ideias (tabela ideias_organizadas; ideia só vira conteúdo pelo botão Transformar em conteúdo) ----------
+  const TIPOS_PERFIL = ["Trabalhos UGC", "Posicionamento", "Autoridade", "Lifestyle", "Para creators"];
   const SITUACOES = [["minha", "Minhas ideias"], ["desenvolver", "Para desenvolver"], ["prospeccao", "Prospecção"], ["shein", "Shein"], ["sheinkids", "Shein Kids"], ["oculos", "Óculos"], ["robo", "Robô aspirador"], ["tech", "Tech"], ["atrair", "Atrair marcas"], ["blackfriday", "Black Friday"], ["descartada", "Descartadas"]];
   async function carregarIdeias() {
     const { data, error } = await banco().from("ideias_organizadas").select("*").order("criado_em", { ascending: false }).limit(1000);
@@ -1349,7 +1350,7 @@
     const nicho = it.categoria, cor = nicho ? corTexto(nicho) : "x";
     const nota = it.notas || it.resumo;
     return `<article class="bi-card n-${cor}">
-      <header class="bi-topo">${nicho ? `<span class="bi-nicho n-${cor}">${esc(nicho)}</span>` : `<span class="bi-nicho vazio">sem nicho</span>`}${it.funil ? `<span class="bi-funil">${esc(it.funil)}</span>` : ""}<small>${it.criado_em ? dataCurta(String(it.criado_em).slice(0, 10)) : ""}</small></header>
+      <header class="bi-topo">${nicho ? `<span class="bi-nicho n-${cor}">${esc(nicho)}</span>` : `<span class="bi-nicho vazio">sem nicho</span>`}${it.funil ? `<span class="bi-funil">${esc(it.funil)}</span>` : ""}${TIPOS_PERFIL.includes(it.pilar) ? `<span class="bi-funil bi-tipo">${esc(it.pilar)}</span>` : ""}<small>${it.criado_em ? dataCurta(String(it.criado_em).slice(0, 10)) : ""}</small></header>
       <h3 class="bi-titulo">${esc(it.titulo || String(it.texto || "").slice(0, 120) || "Sem título")}</h3>
       <div class="bi-props">
         ${tagIdeia(it, "tipo_ugc", icI.tipo)}${tagIdeia(it, "objetivo", icI.alvo)}${tagIdeia(it, "formato", icI.form)}
