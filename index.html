@@ -91,19 +91,20 @@
   /* =========================================================
      MENU
      ========================================================= */
-  .topo{position:fixed;inset:0 0 auto 0;z-index:100;padding:10px 0;transition:background .3s ease,border-color .3s ease,transform .35s ease,visibility .35s;border-bottom:1.5px dashed transparent;transform:translateY(-110%);visibility:hidden}
-  .topo.visivel{transform:none;visibility:visible}
-  .topo.rolou{background:rgba(255,253,249,.94);border-bottom-color:var(--tracejado);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
-  .topo .container{display:flex;align-items:center;justify-content:space-between;gap:16px}
-  .logo-nome{font-family:"Playfair Display",Georgia,serif;font-weight:400;font-size:1.4rem;text-decoration:none;color:var(--cafe);letter-spacing:-.2px}
-  .logo-nome span{font-family:"Poppins",sans-serif;font-weight:500;text-transform:uppercase;letter-spacing:.12em;color:var(--vermelho);font-size:.8rem;margin-left:6px}
-  .menu ul{display:flex;gap:2px;list-style:none;margin:0;padding:0}
-  .menu a{display:block;padding:8px 14px;border-radius:999px;text-decoration:none;font-weight:600;font-size:.97rem;transition:background .2s}
-  .menu a:hover{background:rgba(107,74,53,.1)}
-  /* Botão de idioma PT | EN (topo fixo e topo da capa) */
-  .idioma{display:inline-flex;gap:2px;padding:3px;border:1px solid rgba(107,74,53,.35);border-radius:999px;background:rgba(255,253,249,.7);flex-shrink:0}
-  .idioma button{border:0;background:transparent;border-radius:999px;padding:6px 11px;font-family:"Poppins",sans-serif;font-weight:600;font-size:.72rem;letter-spacing:.08em;color:#33231a;cursor:pointer;line-height:1}
-  .idioma button.ativo{background:#33231a;color:#fff}
+  .topo{position:sticky;top:0;z-index:100;padding:13px 0;background:#5a3e2e;color:#fffdf8}
+  .topo .container{display:flex;align-items:center;gap:14px;max-width:1340px;padding:0 24px}
+  .logo-nome{margin-right:auto;font-family:"Playfair Display",Georgia,serif;font-weight:400;font-size:1.55rem;line-height:1.1;text-decoration:none;color:#fffdf8;letter-spacing:-.2px;white-space:nowrap}
+  .logo-nome span{font-family:"Poppins",sans-serif;font-weight:500;text-transform:uppercase;letter-spacing:.12em;color:#efe4d3;font-size:.72rem;margin-left:6px}
+  .menu ul{display:flex;gap:4px;list-style:none;margin:0;padding:0}
+  .menu a{display:block;padding:8px 13px;border-radius:999px;text-decoration:none;font-weight:500;font-size:.97rem;color:#fffdf8;white-space:nowrap;transition:background .2s}
+  .menu a:hover{background:rgba(255,253,248,.14)}
+  .topo :focus-visible{outline-color:#fffdf8}
+  .topo-cta{flex-shrink:0;padding:10px 20px;border:1px solid rgba(255,253,248,.45);border-radius:14px;font-weight:500;font-size:.95rem;line-height:1.2;color:#fffdf8;text-decoration:none;white-space:nowrap;transition:background .2s,color .2s}
+  .topo-cta:hover{background:#fffdf8;color:#5a3e2e}
+  /* Botão de idioma PT | EN */
+  .idioma{display:inline-flex;gap:2px;padding:3px;border:1px solid rgba(255,253,248,.4);border-radius:999px;flex-shrink:0}
+  .idioma button{border:0;background:transparent;border-radius:999px;padding:7px 12px;font-family:"Poppins",sans-serif;font-weight:600;font-size:.72rem;letter-spacing:.08em;color:#fffdf8;cursor:pointer;line-height:1}
+  .idioma button.ativo{background:#fffdf8;color:#33231a}
   .idioma button:focus-visible{outline:2px solid var(--cafe);outline-offset:2px}
   .hamburguer{display:none;width:46px;height:46px;border-radius:50%;border:1.5px dashed var(--tracejado);background:var(--papel);cursor:pointer;align-items:center;justify-content:center}
   .hamburguer span,.hamburguer span::before,.hamburguer span::after{display:block;width:20px;height:2.5px;background:var(--cafe);border-radius:3px;transition:transform .25s ease,background .2s}
@@ -136,12 +137,8 @@
   /* Capa no estilo da referência: menu no topo, nome em serifa, frase, ícones e foto recortada à direita */
   .capa-quadro{position:relative;width:100%;min-height:clamp(560px,min(52vw,86vh),760px);overflow:hidden;
     background:radial-gradient(ellipse at 72% 45%,#fbf5e6 0%,rgba(251,245,230,0) 55%),linear-gradient(180deg,#f6eddf 0%,#efe4d3 100%);padding-bottom:70px}
-  .capa-topo{position:relative;z-index:3;max-width:1340px;margin:0 auto;padding:26px 24px 0;display:flex;align-items:center;justify-content:space-between;gap:20px}
-  .capa-selo{display:inline-flex;align-items:center;gap:10px;padding:9px 20px;border:1px solid rgba(107,74,53,.45);border-radius:999px;font-size:.74rem;font-weight:500;letter-spacing:.14em;text-transform:uppercase;color:#33231a;white-space:nowrap}
+  .capa-selo{display:inline-flex;align-items:center;gap:10px;padding:9px 20px;margin-bottom:22px;border:1px solid rgba(107,74,53,.45);border-radius:999px;font-size:.74rem;font-weight:500;letter-spacing:.14em;text-transform:uppercase;color:#33231a;white-space:nowrap}
   .capa-selo::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--cafe)}
-  .capa-menu{display:flex;gap:30px;list-style:none;margin:0;padding:0}
-  .capa-menu a{white-space:nowrap;font-size:.76rem;font-weight:500;letter-spacing:.12em;text-transform:uppercase;color:#33231a;text-decoration:none;padding:6px 0;border-bottom:1.5px solid transparent;transition:border-color .2s}
-  .capa-menu a:hover,.capa-menu a[aria-current]{border-bottom-color:var(--cafe)}
   .capa-foto{position:absolute;z-index:1;bottom:0;left:48%;height:calc(100% - 70px);width:auto;max-width:56%;object-fit:contain;object-position:bottom}
   .capa-texto{position:relative;z-index:2;max-width:1340px;margin:0 auto;padding:clamp(40px,7vw,96px) 24px 40px}
   .capa-texto > *{max-width:560px}
@@ -340,8 +337,6 @@
   .miniatura .filtro{font-size:.8rem;padding:10px 20px}
   .miniatura .filtros{gap:12px}
   .miniatura .nicho-titulo{font-size:2.2rem}
-  .miniatura .capa-menu{gap:20px}
-  .miniatura .capa-menu a{font-size:.62rem;letter-spacing:.08em}
   .miniatura .capa-selo{font-size:.6rem;padding:8px 16px}
   .miniatura .vazio-img span{font-size:.6rem;white-space:nowrap}
   .miniatura .contato-lista a{font-size:.85rem;overflow-wrap:normal}
@@ -476,11 +471,25 @@
   #servicos .cabecalho{margin-bottom:18px}
   #servicos .cabecalho h2{margin-top:0}
   .servicos-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;list-style:none;margin:0;padding:0}
-  .servico{display:flex;gap:14px;align-items:flex-start;padding:18px 18px 20px;transition:transform .2s ease,box-shadow .2s ease}
-  .servico:hover{transform:translateY(-3px);box-shadow:var(--sombra-hover)}
-  .servico-num{font-family:"Poppins",sans-serif;flex-shrink:0;width:50px;height:50px;border-radius:50%;border:2px dashed var(--vermelho);color:var(--vermelho);display:flex;align-items:center;justify-content:center;font-weight:800;font-size:1.05rem}
-  .servico h3{font-size:1.1rem;margin-bottom:4px}
-  .servico p{font-size:.93rem;color:var(--texto-suave)}
+  .servico{display:flex}
+  .servico button{display:flex;flex-direction:column;justify-content:flex-start;width:100%;padding:20px 20px 22px;border:1px solid #e6d8c5;border-radius:24px;background:#fffdf8;text-align:left;cursor:pointer;box-shadow:0 8px 22px rgba(90,62,46,.07);transition:transform .2s,background .2s,border-color .2s}
+  .servico button:hover{transform:translateY(-3px);border-color:#c9ad92}
+  .servico-linha{display:flex;align-items:center;justify-content:space-between;width:100%;margin-bottom:16px}
+  .servico-ico{display:flex;align-items:center;justify-content:center;width:50px;height:50px;border-radius:50%;background:#efe4d3;transition:background .2s}
+  .servico-ico svg{width:24px;height:24px;fill:none;stroke:#5a3e2e;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+  .servico-chave{position:relative;width:46px;height:27px;border-radius:999px;background:#dccbb7;transition:background .2s}
+  .servico-chave::after{content:"";position:absolute;top:3px;left:3px;width:21px;height:21px;border-radius:50%;background:#fffdf8;box-shadow:0 1px 4px rgba(51,35,26,.3);transition:transform .2s}
+  .servico-nome{display:block;margin-bottom:5px;font-weight:600;font-size:1.1rem;line-height:1.3;color:#33231a}
+  .servico-desc{display:block;font-size:.93rem;line-height:1.6;color:var(--texto-suave)}
+  .servico button[aria-pressed="true"]{background:#f6eddf;border-color:#5a3e2e;box-shadow:0 0 0 1px #5a3e2e}
+  .servico button[aria-pressed="true"] .servico-chave{background:#5a3e2e}
+  .servico button[aria-pressed="true"] .servico-chave::after{transform:translateX(19px)}
+  .servico button[aria-pressed="true"] .servico-ico{background:#fffdf8}
+  .servicos-dica{margin-top:12px;color:var(--texto-suave)}
+  .servicos-acao{display:flex;justify-content:center;margin-top:24px}
+  .servicos-acao .btn{font-weight:600}
+  .servicos-conta{display:inline-flex;align-items:center;justify-content:center;min-width:24px;height:24px;padding:0 7px;border-radius:999px;background:#fffdf8;color:#5a3e2e;font-size:.82rem;line-height:1}
+  .servicos-conta[hidden]{display:none}
 
   /* =========================================================
      7. NÚMEROS E DEPOIMENTOS
@@ -693,11 +702,12 @@
   body .sobre-titulo,body .cases-titulo,body .categorias-topo h2,body .feedbacks-titulo,body .criar-titulo,body .cabecalho h2,body .fotos-titulo{color:#33231a}
   body .sobre-titulo em,body .categorias-topo h2 em,body .criar-titulo em,body .cabecalho h2 em,body .cases-titulo em{font-style:italic;color:#8a634b}
   @media (max-width:1000px){
+    .topo .container{gap:8px}
+    .menu ul{gap:0}
+    .menu a{padding:8px 9px;font-size:.88rem}
+    .topo-cta{padding:9px 14px;font-size:.88rem}
     .sobre-grid{grid-template-columns:minmax(0,1fr);gap:30px}
     .sobre-foto{max-width:520px;width:100%;margin:0 auto;aspect-ratio:9/10}
-    .capa-menu{gap:16px}
-    .capa-menu a{font-size:.66rem;letter-spacing:.08em}
-    .capa-topo .capa-selo{display:none}
     .capa-foto{left:44%;max-width:58%}
     .metricas{grid-template-columns:repeat(2,minmax(0,1fr))}
     .depoimentos{grid-template-columns:repeat(2,minmax(0,1fr))}
@@ -714,15 +724,16 @@
     .fb-coluna .fb-card::after{display:none}
   }
   @media (max-width:860px){
-    .capa-topo nav{display:none}
-    .capa-topo .capa-selo{display:inline-flex}
     .capa-quadro{min-height:0;padding-bottom:60px;display:flex;flex-direction:column}
     .capa-texto{padding:34px 20px 10px;text-align:center}
     .capa-texto > *{margin-left:auto;margin-right:auto}
     .capa-redes{justify-content:center}
     .capa-foto{position:relative;left:auto;order:3;height:auto;width:min(86%,460px);max-width:none;margin:10px auto 0}
     .hamburguer{display:inline-flex;order:3}
-    .topo .idioma{margin-left:auto;margin-right:10px;order:2}
+    .topo .idioma{order:2}
+    .topo-cta{display:none}
+    .menu a{color:#33231a}
+    .menu a:hover{background:#f6eddf}
     .menu{position:absolute;top:calc(100% + 6px);left:16px;right:16px;background:var(--papel);border:1.5px dashed var(--tracejado);border-radius:var(--raio);box-shadow:var(--sombra-hover);padding:10px;display:none}
     .menu.aberto{display:block}
     .menu ul{flex-direction:column}
@@ -738,7 +749,6 @@
     section.sobre-secao{padding:44px 0 16px}
     .sobre-grid{padding:0 16px}
     .sobre-foto{border-radius:24px}
-    .capa-topo{padding:16px 14px 0;flex-wrap:wrap;justify-content:center;gap:10px}
     .capa-selo{padding:7px 12px;font-size:.6rem;letter-spacing:.08em}
     .capa-nome{font-size:clamp(3.4rem,17vw,4.6rem)}
     .capa-frase{font-size:1.45rem}
@@ -800,6 +810,24 @@
     font-style:italic;font-weight:800;color:#33231a;background:linear-gradient(transparent 56%,var(--grifo) 56%,var(--grifo) 94%,transparent 94%);padding:0 .12em;margin:0 -.04em;-webkit-box-decoration-break:clone;box-decoration-break:clone}
   body .capa-nome em{letter-spacing:-.045em}
   body .sobre-titulo,body .cases-titulo,body .categorias-topo h2,body .feedbacks-titulo,body .contato-secao h2,body .criar-titulo,body .cabecalho h2,body .fotos-titulo{font-size:clamp(2.1rem,4.1vw,3.2rem);line-height:1.18}
+  /* Celular (miniatura de 1040px): menu no botão e contato com a foto ao lado dos links */
+  .miniatura{scroll-padding-top:110px}
+  .miniatura .topo{padding:16px 0}
+  .miniatura .topo .container{gap:18px}
+  .miniatura .logo-nome{font-size:2rem}
+  .miniatura .topo .idioma{order:2}
+  .miniatura .topo .idioma button{font-size:.85rem;padding:11px 17px}
+  .miniatura .topo-cta{order:3;font-size:1rem;padding:13px 22px}
+  .miniatura .hamburguer{display:inline-flex;order:4;width:66px;height:66px}
+  .miniatura .menu{position:absolute;top:calc(100% + 8px);left:24px;right:24px;display:none;padding:14px;border:1px solid #e6d8c5;border-radius:24px;background:#fffdf8;box-shadow:0 18px 40px rgba(51,35,26,.2)}
+  .miniatura .menu.aberto{display:block}
+  .miniatura .menu ul{flex-direction:column}
+  .miniatura .menu a{padding:18px 24px;font-size:1.4rem;color:#33231a}
+  .miniatura .servico-chave{flex-shrink:0}
+  .miniatura .contato-secao .contato-grid{grid-template-columns:minmax(0,1fr);gap:0}
+  .miniatura .contato-secao .contato-info{order:1;min-height:600px}
+  .miniatura .contato-secao .contato-form{order:2;position:relative;z-index:1}
+  .miniatura .contato-foto{right:20px;width:400px}
 </style>
 </head>
 <body>
@@ -822,12 +850,14 @@
     <nav class="menu" id="menu" aria-label="Menu principal">
       <ul>
         <li><a href="#sobre">Sobre</a></li>
-        <li><a href="#servicos">Serviços</a></li>
         <li><a href="#trabalhos">Nichos</a></li>
+        <li><a href="#servicos">Serviços</a></li>
+        <li><a href="#feedbacks">Depoimentos</a></li>
         <li><a href="#contato">Contato</a></li>
       </ul>
     </nav>
     <div class="idioma" role="group" aria-label="Idioma"><button type="button" data-idioma="pt" class="ativo" aria-pressed="true">PT</button><button type="button" data-idioma="en" aria-pressed="false">EN</button></div>
+    <a class="topo-cta" href="#contato">Trabalhe comigo</a>
   </div>
 </header>
 
@@ -845,22 +875,10 @@
   <!-- ================= 1. CAPA ================= -->
   <section class="capa" id="inicio" aria-labelledby="titulo-capa">
    <div class="capa-quadro">
-    <!-- Topo da capa: selo e menu -->
-    <div class="capa-topo">
-      <span class="capa-selo">UGC Creator · Valinhos/SP</span>
-      <nav aria-label="Seções do portfólio">
-        <ul class="capa-menu">
-          <li><a href="#sobre">Sobre</a></li>
-          <li><a href="#servicos">Serviços</a></li>
-          <li><a href="#trabalhos">Nichos</a></li>
-          <li><a href="#contato">Contato</a></li>
-        </ul>
-      </nav>
-      <div class="idioma" role="group" aria-label="Idioma"><button type="button" data-idioma="pt" class="ativo" aria-pressed="true">PT</button><button type="button" data-idioma="en" aria-pressed="false">EN</button></div>
-    </div>
     <!-- FOTO DA CAPA: PNG recortado com IA, fundo transparente. Para trocar, salve a nova foto na mesma pasta do index.html e mude o src abaixo -->
     <img class="capa-foto" src="mari-bonetto-capa-hd.webp" alt="Mari Bonetto sorrindo, sentada de lado numa poltrona de madeira e linho, de blusa marrom com lenço no pescoço e calça clara" width="1936" height="1646" fetchpriority="high">
     <div class="capa-texto">
+        <span class="capa-selo">UGC Creator · Valinhos/SP</span>
         <h1 class="capa-nome" id="titulo-capa"><span>Mari</span> <span><em>Bonetto</em></span></h1>
         <p class="capa-frase">Conteúdo que aproxima <em>marcas e pessoas.</em></p>
         <p class="capa-sub">Cada detalhe pensado para prender atenção, gerar conexão e conversão.</p>
@@ -963,9 +981,11 @@
     <div class="container">
       <div class="cabecalho revelar">
         <h2 id="titulo-servicos">Como podemos <em>trabalhar</em></h2>
+        <p class="servicos-dica">Toque no que sua marca precisa e me chame no WhatsApp com tudo já escolhido.</p>
       </div>
       <!-- Os serviços vêm do array "servicos" no script -->
       <ol class="servicos-grid" id="servicos-grid"></ol>
+      <div class="servicos-acao"><a class="btn btn-cafe" id="servicos-whats" target="_blank" rel="noopener">Pedir orçamento no WhatsApp <span class="servicos-conta" id="servicos-conta" hidden></span></a></div>
     </div>
   </section>
 
@@ -1396,12 +1416,12 @@ const feedbacks = [
 // SERVIÇOS
 // ================================
 const servicos = [
-  { titulo: "Vídeo UGC",                descricao: "Vídeo vertical com roteiro, gravação e edição, falando do produto como quem indica para uma amiga." },
-  { titulo: "Corte para anúncio",       descricao: "Versões curtas com ganchos diferentes, prontas para testar nos anúncios da sua marca." },
-  { titulo: "Fotos do produto",         descricao: "Fotos do produto em uso, com luz natural e cenário de casa, para site, anúncio e redes." },
-  { titulo: "Unboxing",                 descricao: "A experiência de abrir a caixa pela primeira vez, com reação real e detalhes da embalagem." },
-  { titulo: "Publicação no meu perfil", descricao: "O conteúdo publicado no meu Instagram, em collab com a sua marca." },
-  { titulo: "Pacote mensal",            descricao: "Uma quantidade fixa de vídeos por mês, com planejamento junto e prioridade na agenda." }
+  { titulo: "Vídeo UGC", icone: '<rect x="6.5" y="2.5" width="11" height="19" rx="2.5"/><path d="M10.3 9.2v5.6l4.4-2.8z"/>',                descricao: "Vídeo vertical com roteiro, gravação e edição, falando do produto como quem indica para uma amiga." },
+  { titulo: "Corte para anúncio", icone: '<circle cx="6" cy="6.5" r="2.5"/><circle cx="6" cy="17.5" r="2.5"/><path d="M8.2 7.8 20 16.5M8.2 16.2 20 7.5"/>',       descricao: "Versões curtas com ganchos diferentes, prontas para testar nos anúncios da sua marca." },
+  { titulo: "Fotos do produto", icone: '<path d="M4.5 7.5h3l1.6-2.5h5.8l1.6 2.5h3a1.5 1.5 0 0 1 1.5 1.5v8.5a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 17.5V9a1.5 1.5 0 0 1 1.5-1.5z"/><circle cx="12" cy="13" r="3.5"/>',         descricao: "Fotos do produto em uso, com luz natural e cenário de casa, para site, anúncio e redes." },
+  { titulo: "Unboxing", icone: '<path d="M12 3 4 7v10l8 4 8-4V7zM4 7l8 4 8-4M12 11v10M8 5l8 4"/>',                 descricao: "A experiência de abrir a caixa pela primeira vez, com reação real e detalhes da embalagem." },
+  { titulo: "Publicação no meu perfil", icone: '<rect x="3.5" y="3.5" width="17" height="17" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.3" cy="6.7" r=".6"/>', descricao: "O conteúdo publicado no meu Instagram, em collab com a sua marca." },
+  { titulo: "Pacote mensal", icone: '<rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4M9 15l2.2 2.2L15.5 13"/>',            descricao: "Uma quantidade fixa de vídeos por mês, com planejamento junto e prioridade na agenda." }
 ];
 
 // ================================
@@ -1966,11 +1986,26 @@ $("#fb-dir").innerHTML = feedbacks.filter((f) => f.lado === "dir").map(cartaoFee
 $("#fb-baixo").innerHTML = feedbacks.filter((f) => f.lado === "baixo").map(cartaoFeedback).join("");
 
 // ---------- Serviços ----------
-$("#servicos-grid").innerHTML = servicos.map((s, i) => `
-  <li class="cartao servico revelar">
-    <span class="servico-num" aria-hidden="true">${String(i + 1).padStart(2, "0")}</span>
-    <div><h3>${escapar(s.titulo)}</h3><p>${escapar(s.descricao)}</p></div>
-  </li>`).join("");
+$("#servicos-grid").innerHTML = servicos.map((s) => `
+  <li class="servico revelar"><button type="button" aria-pressed="false">
+    <span class="servico-linha" aria-hidden="true"><span class="servico-ico"><svg viewBox="0 0 24 24">${s.icone}</svg></span><span class="servico-chave"></span></span>
+    <span class="servico-nome">${escapar(s.titulo)}</span><span class="servico-desc">${escapar(s.descricao)}</span>
+  </button></li>`).join("");
+// A marca liga os serviços que quer e a mensagem do WhatsApp já vai com eles
+const botoesServico = [...document.querySelectorAll("#servicos-grid button")];
+function atualizarPedido() {
+  const nomes = botoesServico.filter((b) => b.getAttribute("aria-pressed") === "true").map((b) => b.querySelector(".servico-nome").textContent);
+  const ingles = document.documentElement.lang === "en";
+  const texto = !nomes.length ? CONTATO.mensagemWhats : ingles
+    ? `Hi, Mari! I saw your portfolio and I'd like a quote for: ${nomes.join(", ")}.`
+    : `Oi, Mari! Vi seu portfólio e quero um orçamento de: ${nomes.join(", ")}.`;
+  $("#servicos-whats").href = `https://wa.me/${CONTATO.whatsapp}?text=${encodeURIComponent(texto)}`;
+  $("#servicos-conta").hidden = !nomes.length;
+  $("#servicos-conta").textContent = nomes.length || "";
+}
+botoesServico.forEach((b) => b.addEventListener("click", () => { b.setAttribute("aria-pressed", String(b.getAttribute("aria-pressed") !== "true")); atualizarPedido(); }));
+["pointerdown", "focus"].forEach((ev) => $("#servicos-whats").addEventListener(ev, atualizarPedido));
+atualizarPedido();
 
 // ---------- Números e depoimentos ----------
 const formatar = (v) => Math.round(v).toLocaleString("pt-BR");
@@ -2040,15 +2075,6 @@ $("#redes").innerHTML = [
 
 // ---------- Menu ----------
 const topo = $("#topo"), menu = $("#menu"), hamburguer = $("#hamburguer");
-// O menu fica escondido na capa e aparece quando a pessoa rola para baixo dela
-const capa = $("#inicio");
-const marcarRolagem = () => {
-  const passouDaCapa = window.scrollY > capa.offsetHeight - 80 || menu.classList.contains("aberto");
-  topo.classList.toggle("visivel", passouDaCapa);
-  topo.classList.toggle("rolou", passouDaCapa);
-};
-window.addEventListener("scroll", marcarRolagem, { passive: true });
-marcarRolagem();
 function fecharMenu() {
   menu.classList.remove("aberto");
   hamburguer.setAttribute("aria-expanded", "false");
@@ -2059,7 +2085,6 @@ hamburguer.addEventListener("click", () => {
   menu.classList.toggle("aberto", abrir);
   hamburguer.setAttribute("aria-expanded", String(abrir));
   hamburguer.setAttribute("aria-label", abrir ? "Fechar menu" : "Abrir menu");
-  if (abrir) topo.classList.add("rolou");
 });
 menu.addEventListener("click", (e) => { if (e.target.closest("a")) fecharMenu(); });
 document.addEventListener("click", (e) => { if (!topo.contains(e.target)) fecharMenu(); });
@@ -2411,6 +2436,7 @@ else registrarVisita(false);
    ========================================================= */
 (function () {
   const EN = {
+    "Depoimentos": "Testimonials", "Trabalhe comigo": "Work with me", "Toque no que sua marca precisa e me chame no WhatsApp com tudo já escolhido.": "Tap what your brand needs and message me on WhatsApp with everything already picked.", "Pedir orçamento no WhatsApp": "Request a quote on WhatsApp",
     "Pular para o conteúdo": "Skip to content", "Sobre": "About", "Destaques": "Highlights", "Trabalhos": "Work", "Serviços": "Services", "Números": "Numbers", "Contato": "Contact",
     "roteiros validados para performance": "performance-proven scripts", "poucas vagas para gravar em novembro": "only a few November shoot slots left",
     "reserve a sua agenda de novembro": "book your November slot", "vídeo de e-commerce que vende no dia": "e-commerce videos that sell on the day",
