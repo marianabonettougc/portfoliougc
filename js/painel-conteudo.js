@@ -463,10 +463,10 @@
         <div class="pc2-cab-acoes"><button class="btn pc2-btn-ano" type="button" data-pcaba="ano" title="Narrativa, ritmo, temas do ano e 2 meses à frente">${icAno}Planejar o ano</button><button class="btn btn-principal" type="button" id="pc-novo">${ic.mais}Novo conteúdo</button></div>
       </header>
       <nav class="sub-abas pc-abas" aria-label="Partes de Conteúdos">
-        <button type="button" class="sub-aba" data-pcaba="quadro">Produção<small>das ideias até postado</small></button><button type="button" class="sub-aba" data-pcaba="cal">Calendário<small>esta semana e o mês</small></button>
+        <button type="button" class="sub-aba" data-pcaba="geral">Fazer agora<small>o que é pra hoje</small></button><button type="button" class="sub-aba" data-pcaba="quadro">Produção<small>em que etapa está</small></button><button type="button" class="sub-aba" data-pcaba="cal">Calendário<small>que dia vai sair</small></button><button type="button" class="sub-aba" data-pcaba="ideias">Ideias<small>guardado pra depois</small></button>
       </nav>
       <p class="desc-aba" id="pc-desc"></p>
-      <section data-pcpar="cal" id="pc-geral"></section>
+      <section data-pcpar="geral" id="pc-geral"></section>
       <section data-pcpar="quadro" id="pc-kanban"></section>
       <section data-pcpar="cal" class="pc2-cal">
         <div class="pc-cal-cab">
@@ -480,7 +480,7 @@
         <div class="pc-cal" id="pc-quadro"></div>
         <div class="pc-cal" id="pc-semanal" hidden></div>
       </section>
-      <nav class="pc2-seg pc2-subideias" data-pcpar="ideias ganchos" role="group" aria-label="Ideias e ganchos"><button type="button" class="pc2-link" data-voltar-prod>‹ Voltar para Produção</button><button type="button" data-pcsub="ideias">Banco de ideias</button><button type="button" data-pcsub="ganchos">Ganchos magnéticos</button></nav>
+      <nav class="pc2-seg pc2-subideias" data-pcpar="ideias ganchos" role="group" aria-label="Ideias e ganchos"><button type="button" data-pcsub="ideias">Banco de ideias</button><button type="button" data-pcsub="ganchos">Ganchos magnéticos</button></nav>
       <section data-pcpar="ideias" id="pc-ideias"></section>
       <section data-pcpar="ganchos" id="pc-ganchos"></section>
       <section data-pcpar="ano" id="pc-ano"></section>
@@ -507,7 +507,7 @@
     </div>`;
     // Abas (nov/2026, reorganização pedida pela Mari): Banco de ideias e Ganchos dividem a aba "Ideias e ganchos";
     // os antigos Ajustes e IA (ritmo, gerar a grade, pastas, iPhone, agente) ficam dentro de Planejamento. A escolha fica guardada.
-    const ABA_DA_PARTE = { ganchos: "quadro", ideias: "quadro", cfg: "ano" }; // 20/12/2026: Ideias moram na Produção e Fazer agora no Calendário
+    const ABA_DA_PARTE = { ganchos: "ideias", cfg: "ano" };
     // Para que serve cada parte (nov/2026, pedido da Mari)
     const DESC_PARTE = {
       geral: "Esta semana: o plano dos próximos dias. Arraste os conteúdos entre os dias, mude a data ou use o + para criar um novo naquele dia.",
@@ -522,7 +522,6 @@
     $$("[data-pcsub]", sec).forEach((b) => { if (DESC_PARTE[b.dataset.pcsub]) b.title = DESC_PARTE[b.dataset.pcsub]; });
     const mostrarParte = (k) => {
       if (k === "cfg") k = "ano";
-      if (k === "geral") k = "cal";
       const aba = ABA_DA_PARTE[k] || k;
       $$("[data-pcaba]", sec).forEach((b) => { b.classList.toggle("ativa", b.dataset.pcaba === aba); b.setAttribute("aria-current", b.dataset.pcaba === aba ? "page" : "false"); });
       $$("[data-pcpar]", sec).forEach((p) => { p.hidden = !p.dataset.pcpar.split(" ").includes(k); });
@@ -534,15 +533,14 @@
     window.painelConteudos = { parte: (k) => mostrarParte(k) };
     // Meus roteiros é a página do aplicativo (#quadro), com este mesmo cabeçalho e abas em cima (js/admin.js)
     $$("[data-pcir]", sec).forEach((b) => b.addEventListener("click", () => { location.hash = "#" + b.dataset.pcir; }));
-    let parte = "quadro"; try { parte = localStorage.getItem("pc-parte2") || "quadro"; } catch (e) { /* sem armazenamento */ }
-    mostrarParte(["geral", "quadro", "cal", "ideias", "ganchos", "ano"].includes(parte) ? parte : "quadro");
+    let parte = "geral"; try { parte = localStorage.getItem("pc-parte2") || "geral"; } catch (e) { /* sem armazenamento */ }
+    mostrarParte(["geral", "quadro", "cal", "ideias", "ganchos", "ano"].includes(parte) ? parte : "geral");
     $$("[data-pcaba]", sec).forEach((b) => b.addEventListener("click", () => {
       let k = b.dataset.pcaba;
       if (k === "ideias") { try { if (localStorage.getItem("pc-sub-ideias") === "ganchos") k = "ganchos"; } catch (e) { /* sem armazenamento */ } }
       mostrarParte(k);
     }));
     $$("[data-pcsub]", sec).forEach((b) => b.addEventListener("click", () => { try { localStorage.setItem("pc-sub-ideias", b.dataset.pcsub); } catch (e) { /* sem armazenamento */ } mostrarParte(b.dataset.pcsub); }));
-    $$("[data-voltar-prod]", sec).forEach((b) => b.addEventListener("click", () => mostrarParte("quadro")));
     $("#pc-novo", sec).addEventListener("click", () => abrir(novoConteudo({})));
     $$("[data-calvista]", sec).forEach((b) => b.addEventListener("click", () => { st.cal = b.dataset.calvista; try { localStorage.setItem("pc-calvista", st.cal); } catch (e) { /* sem armazenamento */ } if (st.cal === "semana" && !st.semIni) st.semIni = segundaDe(iso(hoje)); pintar(); }));
     const sel = $("#pc-mes", sec);
@@ -1165,26 +1163,6 @@
       <div class="qpv-pe"><span class="${atrasado ? "qp-atraso" : ""}">${p.data ? dataCurta(p.data) : "sem data"}</span><span>${esc([p.formato || "Reels", ehPubli(p) ? p.marca || "Publi" : ""].filter(Boolean).join(" · "))}</span></div>
     </article>`;
   }
-  // 20/12/2026 (pedido da Mari: "Fazer agora, Produção, Calendário e Ideias, tá muito cheio"): o Banco de ideias virou a
-  // 1ª coluna da Produção. Mostra as ideias ainda sem conteúdo; tocar transforma em conteúdo, "ver todas" abre o banco inteiro.
-  function colunaIdeias() {
-    if (!st.ideias) return "";
-    const todas = st.ideias.filter((it) => (it.situacao || "minha") !== "descartada" && !it.post_id);
-    const lim = st.verCol && st.verCol.__ideias ? 40 : 5, cards = todas.slice(0, lim);
-    return `<section class="pc2-col pc3-col qp-col qp-ideias" style="--cor:#c19a6b"><div class="pc2-col-cab"><i class="pc3-ponto"></i><b>Ideias</b><span>${todas.length}</span><button type="button" class="pc2-link" data-ver-ideias>ver todas</button></div>
-      <div class="pc2-col-lista"><form class="qp-ideia-nova" id="pc-ideia-col"><input class="entrada" name="titulo" required placeholder="+ Nova ideia" aria-label="Nova ideia"></form>
-      ${cards.map((it) => `<article class="pc3-card qp-card qp-card-ideia" data-ideia="${it.id}" tabindex="0"><div class="pc3-card-top"><b>${esc(it.titulo || it.texto || "Ideia")}</b></div><div class="qpv-pe"><span>${esc(it.categoria || "sem nicho")}</span><span>virar conteúdo ›</span></div></article>`).join("") || `<p class="pc2-vazio pc3-vazio">Nenhuma ideia guardada</p>`}
-      ${todas.length > 5 ? `<button type="button" class="pc2-link" data-mais-ideias>${lim > 5 ? "mostrar menos" : `ver mais ${todas.length - 5}`}</button>` : ""}</div></section>`;
-  }
-  function ligarColunaIdeias(sec, box) {
-    const vi = $("[data-ver-ideias]", box); if (vi) vi.addEventListener("click", () => st.mostrarParte("ideias"));
-    const mi = $("[data-mais-ideias]", box); if (mi) mi.addEventListener("click", () => { st.verCol.__ideias = !st.verCol.__ideias; pintarKanban(sec); });
-    $$("[data-ideia]", box).forEach((c) => { const ir = () => { const it = st.ideias.find((x) => String(x.id) === c.dataset.ideia); if (it) transformarIdeia(it); }; c.addEventListener("click", ir); c.addEventListener("keydown", (e) => { if (e.key === "Enter") ir(); }); });
-    const f = $("#pc-ideia-col", box); if (f) f.addEventListener("submit", async (e) => {
-      e.preventDefault(); const t = String(new FormData(f).get("titulo") || "").trim(); if (!t) return;
-      try { await salvarIdeia({ titulo: t, texto: t, situacao: "minha" }); pintarKanban(sec); toast("Ideia guardada."); } catch (er) { toast("Não consegui guardar: " + er.message, true); }
-    });
-  }
   function pintarKanban(sec) {
     const box = $("#pc-kanban", sec); if (!box) return;
     const f = st.filtro, lista = filtrados(), arq = filtrados(st.arquivados || []);
@@ -1199,7 +1177,7 @@
       <div class="pc3-painel-cab"><div class="pc2-filtros"><input class="entrada" type="search" id="pc-busca" placeholder="Buscar pelo título" value="${esc(f.q)}"><button type="button" class="btn" id="pc-filtros" aria-expanded="${!!st.verFiltros}">Filtros${nFil ? ` (${nFil})` : ""}</button>
         ${!st.verFiltros ? "" : `${sel("nicho", "Nicho", nichos)}${sel("formato", "Formato", FORMATOS)}${sel("funil", "Funil", FUNIS)}${sel("tipo", "Tipo", ["Orgânico", "UGC", "Publi"])}`}
         ${f.q || f.nicho || f.formato || f.funil || f.tipo ? `<button type="button" class="pc2-link" id="pc-limpar">limpar</button>` : ""}</div></div>
-      <div class="pc2-kanban pc3-kanban">${colunaIdeias()}${COLUNAS.map((col) => {
+      <div class="pc2-kanban pc3-kanban">${COLUNAS.map((col) => {
         let cards = col === ARQ ? arq : lista.filter((p) => p.status === col);
         const total = cards.length;
         if (col === "Publicado" || col === ARQ) cards = cards.sort((a, b) => String(b.data || "").localeCompare(String(a.data || ""))).slice(0, 30);
@@ -1209,7 +1187,7 @@
         return `<section class="pc2-col pc3-col qp-col${col === ARQ ? " qp-arq" : ""}${fechada ? " fechada" : ""}" data-col="${esc(col)}" style="--cor:${cor}"><div class="pc2-col-cab"><i class="pc3-ponto"></i><b>${esc(nomeStatus(col))}</b><span>${total}</span>${col === ARQ ? `<button type="button" class="pc2-link qp-ver-arq" id="pc-ver-arq">${fechada ? "ver" : "fechar"}</button>` : `<button type="button" class="pc2-mais" data-criar="${esc(col)}" aria-label="Adicionar em ${esc(nomeStatus(col))}">${ic.mais}</button>`}</div>
           <div class="pc2-col-lista">${fechada ? `<p class="pc2-vazio pc3-vazio">${total ? "Conteúdos que não vão sair. Arraste para cá ou toque em ver." : "Arraste para cá o que não vai mais sair"}</p>` : cards.map(cartaoKanban).join("") || `<p class="pc2-vazio pc3-vazio">Arraste para cá</p>`}${!fechada && (resto || (st.verCol[col] && !f.q && cards.length > LIM)) ? `<button type="button" class="qpv-mais" data-vercol="${esc(col)}">${resto ? `ver mais ${resto}` : "ver menos"}</button>` : ""}</div></section>`;
       }).join("")}</div></div>`;
-    ligarCliques(box); ligarColunaIdeias(sec, box);
+    ligarCliques(box);
     const busca = $("#pc-busca", box);
     busca.addEventListener("input", () => { st.filtro.q = busca.value; pintarKanban(sec); });
     if (foco) { const b = $("#pc-busca", box); b.focus(); b.setSelectionRange(b.value.length, b.value.length); }

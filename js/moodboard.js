@@ -643,7 +643,7 @@
       const txt = [j.briefing, j.escopo].filter(Boolean).join("\n\n"); if (txt && !b.briefingTexto) { b.briefingTexto = txt.slice(0, 12000); b.briefingArquivo = "briefing do job " + j.marca; }
       pintar();
     });
-    $("#mb-novo").addEventListener("click", () => { st.atual = novo(); st.avisos = []; st.paletaManual = false; pintar(); (window.painelRolarTopo ? window.painelRolarTopo() : window.scrollTo(0, 0)); });
+    $("#mb-novo").addEventListener("click", () => { st.atual = novo(); st.avisos = []; st.paletaManual = false; pintar(); window.scrollTo({ top: 0 }); });
     $("#mb-arquivo").addEventListener("change", async (e) => {
       const arq = e.target.files[0]; if (!arq) return; lerForm();
       try { estado("Lendo o briefing…"); await anexarBriefing(arq); estado(""); pintar(); toast("Briefing lido. Confira os campos."); } catch (er) { estado(""); toast(er.message, true); }
@@ -663,11 +663,11 @@
     const jobId = window.moodboardDoJob; window.moodboardDoJob = "";
     if (jobId) {
       const salvo = (st.lista || []).find((m) => String(m.job_id) === jobId);
-      if (salvo) { await abrirProjeto(salvo.id); (window.painelRolarTopo ? window.painelRolarTopo() : window.scrollTo(0, 0)); return; }
+      if (salvo) { await abrirProjeto(salvo.id); window.scrollTo({ top: 0 }); return; }
       st.atual = novo(); st.avisos = []; st.paletaManual = false; st.atual.job_id = jobId; pintar();
       const sel = $("#mb-form") && $("#mb-form").elements.job;
       if (sel) { sel.value = jobId; sel.dispatchEvent(new Event("change")); }
-      (window.painelRolarTopo ? window.painelRolarTopo() : window.scrollTo(0, 0));
+      window.scrollTo({ top: 0 });
     }
   }
   document.addEventListener("painel:aba", (e) => { if (e.detail === ABA) abrirAba(); });

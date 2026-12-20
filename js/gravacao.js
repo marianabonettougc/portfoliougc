@@ -160,7 +160,7 @@
         <div style="margin-top:auto"><div class="gv-pe"><span>${c.ok} de ${c.total} gravados</span><span>${c.ok ? "Continuar" : "Começar"} →</span></div><div class="gv-barra"><i style="width:${c.pct}%"></i></div></div></button>`; }).join("")}</div>` : `<div class="gv-vazio">${st.feitos ? "Nenhum roteiro gravado ainda." : "Nenhum roteiro esperando gravação. Quando a marca aprovar, ele aparece aqui."}</div>`}</div>`;
     $$("[data-it]", raiz).forEach((b) => {
       const it = st.itens.find((x) => String(x.id) === b.dataset.it); porLogo($(".gv-logo", b), it);
-      b.onclick = () => { st.aberto = it.id; pintar(); (window.painelRolarTopo ? window.painelRolarTopo() : window.scrollTo(0, 0)); };
+      b.onclick = () => { st.aberto = it.id; pintar(); window.scrollTo(0, 0); };
     });
     $("[data-feitos]", raiz).onclick = () => { st.feitos = !st.feitos; pintar(); };
   }

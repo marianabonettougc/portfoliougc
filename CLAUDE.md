@@ -752,11 +752,3 @@ Pedido da Mari: três áreas no menu Conteúdo (Conteúdos, Meus roteiros, Refer
 
 ## Notas emitidas para terceiros (20/12/2026, pedido da Mari)
 - Financeiro CNPJ > Notas e MEI: cartão "Notas emitidas para terceiros" (useNotasTerceiros/NotasTerceirosCard) e o limite do MEI soma essas notas. Quando a ação tem dados.nfNumero, nfEmissao e nfValor (conferidos no Emissor Nacional), vale a data de EMISSÃO e o valor da NOTA; sem eles, pagto e total. Entrada do Finanças CPF ligada à ação (conecteeId) não soma de novo.
-
-## Celular = aplicativo de verdade (20/12/2026, pedido da Mari: "o fundo fica mexendo no celular, tem que ser tipo um app")
-- No iPhone, overflow:hidden no html/body não segura a página (ela quica e a barra do Safari some e volta). Bloco "CELULAR = APLICATIVO DE VERDADE" no fim de css/jovial.css: até 900px o body do painel é position:fixed e quem rola é a .conteudo (topo sticky dentro dela); nas abas do aplicativo a .conteudo não rola e só o iframe rola. Topo e barra de baixo sólidos (sem desfoque), sem o botão de menu (o "Mais" abre o menu), sem barras de rolagem à vista. Dentro do aplicativo (html.no-app) overscroll-behavior none e fundo creme.
-- Por isso, no celular window.scrollTo não move nada: usar window.painelRolarTopo(suave) (js/admin.js). mostrarAba zera a rolagem da .conteudo ao trocar de aba. ajustarAlturaGestao mede a altura do iframe até o começo da barra de baixo (não pela window.innerHeight). Ao sair de um campo, se o teclado deixou a página deslocada, ela volta ao 0.
-
-## Conteúdos em 2 abas + carinha de Notion (20/12/2026, pedido da Mari: "Fazer agora, Produção, Calendário e Ideias, tá muito cheio"; "carinha meio notion", só nesta aba)
-- Abas: Produção | Calendário (+ botão Planejar o ano). Fazer agora (#pc-geral) mora no topo do Calendário (data-pcpar "cal"); o Banco de ideias virou a 1ª coluna "Ideias" da Produção (colunaIdeias/ligarColunaIdeias em js/painel-conteudo.js: ideias sem conteúdo e não descartadas, "+ Nova ideia", tocar = transformarIdeia, "ver todas" abre o banco inteiro com Ganchos e "‹ Voltar para Produção"). Partes antigas: geral -> cal, ideias/ganchos acendem Produção. PARTES_CONTEUDOS (js/admin.js) igual.
-- Visual de Notion só em #aba-planejar (bloco "CONTEÚDOS COM CARINHA DE NOTION" no fim de css/jovial.css). Ela NÃO quer isso em UGC's & Publis nem no resto do painel.

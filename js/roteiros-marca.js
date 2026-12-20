@@ -473,7 +473,7 @@
     r.campos = Object.assign({ titulo: "", formato: "" }, r.campos || {});
     garantirBlocos(r.campos);
     pintarEditor();
-    (window.painelRolarTopo ? window.painelRolarTopo(true) : window.scrollTo({ top: 0, behavior: "smooth" }));
+    window.scrollTo({ top: 0, behavior: "smooth" });
   }
   function inp(id, rot, val, tipo = "text") { return `<label>${esc(rot)}<input type="${tipo}" data-c="${id}" value="${esc(val || "")}"></label>`; }
   function area(id, rot, val, h) { return `<label>${esc(rot)}<textarea data-c="${id}" ${h ? `style="min-height:${h}px"` : ""}>${esc(val || "")}</textarea></label>`; }
