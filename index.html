@@ -481,32 +481,16 @@
      ========================================================= */
   /* Espaços menores em volta de "Como podemos trabalhar" */
   section#destaques{padding-bottom:16px}
-  section#servicos{padding:28px 0 0;overflow:hidden}
+  section#servicos{padding-top:28px;padding-bottom:36px}
   section#trabalhos{padding-top:20px}
-  /* Foto recortada de um lado e os serviços em cartões de vidro ligados por uma linha */
-  .servicos-cena{position:relative;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.08fr);align-items:end}
-  .servicos-foto{align-self:end;position:relative;z-index:0;margin-right:-90px}
-  .servicos-foto::before{content:"";position:absolute;left:4%;right:10%;bottom:0;height:78%;border-radius:999px 999px 0 0;background:linear-gradient(180deg,#ead9c6,#f1e6d8)}
-  .servicos-foto img{position:relative;display:block;width:100%;height:auto}
-  .servicos-lado{position:relative;z-index:1;padding-bottom:44px}
-  #servicos .cabecalho{margin-bottom:22px;text-align:right}
-  #servicos .sobretitulo{justify-content:flex-end}
-  #servicos .cabecalho h2{margin:0}
-  .servicos-grid{position:relative;display:grid;gap:12px;list-style:none;margin:0;padding:0}
-  .servicos-grid::before{content:"";position:absolute;left:26px;top:8px;bottom:60px;border-left:1.5px dashed #c9a58a}
-  .servico{position:relative;padding:15px 22px 16px 58px;text-align:right;border:1px solid rgba(255,255,255,.85);border-radius:18px;background:rgba(255,253,249,.8);-webkit-backdrop-filter:blur(9px);backdrop-filter:blur(9px);box-shadow:0 8px 22px rgba(61,43,32,.09);transition:transform .2s ease,box-shadow .2s ease}
-  .servico::before{content:"";position:absolute;left:20px;top:-6px;width:13px;height:13px;border-radius:50%;background:#a87058;box-shadow:0 0 0 4px rgba(168,112,88,.18)}
-  .servico:hover{transform:translateX(-5px);box-shadow:var(--sombra-hover)}
-  .servico h3{font-size:1.08rem;margin:0 0 3px}
-  .servico-num{margin-right:8px;color:#a8603f;font-weight:700}
-  .servico p{margin:0;font-size:.92rem;line-height:1.5;color:var(--texto-suave)}
-  @media (max-width:860px){
-    .servicos-cena{grid-template-columns:minmax(0,1fr)}
-    .servicos-lado{display:contents}
-    #servicos .cabecalho{order:1;margin-bottom:10px;position:relative;z-index:1}
-    .servicos-foto{order:2;width:min(100%,460px);margin:0 auto}
-    .servicos-grid{order:3;z-index:1;margin:-64px 0 32px}
-  }
+  #servicos .cabecalho{margin-bottom:18px}
+  #servicos .cabecalho h2{margin-top:0}
+  .servicos-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;list-style:none;margin:0;padding:0}
+  .servico{display:flex;gap:14px;align-items:flex-start;padding:18px 18px 20px;transition:transform .2s ease,box-shadow .2s ease}
+  .servico:hover{transform:translateY(-3px);box-shadow:var(--sombra-hover)}
+  .servico-num{font-family:"Poppins",sans-serif;flex-shrink:0;width:50px;height:50px;border-radius:50%;border:2px dashed var(--vermelho);color:var(--vermelho);display:flex;align-items:center;justify-content:center;font-weight:800;font-size:1.05rem}
+  .servico h3{font-size:1.1rem;margin-bottom:4px}
+  .servico p{font-size:.93rem;color:var(--texto-suave)}
 
   /* =========================================================
      7. NÚMEROS E DEPOIMENTOS
@@ -733,6 +717,7 @@
     .contato-foto{position:static;width:min(74%,300px);margin:22px auto 0}
     .faq{grid-template-columns:minmax(0,1fr)}
     .marcas-grade{grid-template-columns:repeat(8,minmax(0,1fr))}
+    .servicos-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
     .fb-palco{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
     .fb-foto{grid-column:1/-1;grid-row:1}
     .fb-foto img{max-height:520px;width:auto;max-width:100%}
@@ -796,7 +781,7 @@
     .case-destaque{grid-template-columns:minmax(0,1fr);gap:16px}
     .case-video{max-width:220px}
     .case-titulo{white-space:normal}
-    .depoimentos{grid-template-columns:minmax(0,1fr)}
+    .servicos-grid,.depoimentos{grid-template-columns:minmax(0,1fr)}
     .metricas{gap:10px}
     .trabalhos-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
     .carrossel > ul{grid-auto-columns:62%}
@@ -985,17 +970,11 @@
   <!-- ================= COMO PODEMOS TRABALHAR (logo abaixo das fotos) ================= -->
   <section id="servicos" aria-labelledby="titulo-servicos">
     <div class="container">
-      <div class="servicos-cena">
-        <div class="servicos-foto revelar"><img src="mari-bonetto-servicos.webp" width="1011" height="963" loading="lazy" alt="Mari Bonetto sorrindo, de cabelo solto e blusa de tricô bege"></div>
-        <div class="servicos-lado">
-          <div class="cabecalho revelar">
-            <p class="sobretitulo">Serviços</p>
-            <h2 id="titulo-servicos">Como podemos <em>trabalhar</em></h2>
-          </div>
-          <!-- Os serviços vêm do array "servicos" no script -->
-          <ol class="servicos-grid" id="servicos-grid"></ol>
-        </div>
+      <div class="cabecalho revelar">
+        <h2 id="titulo-servicos">Como podemos trabalhar</h2>
       </div>
+      <!-- Os serviços vêm do array "servicos" no script -->
+      <ol class="servicos-grid" id="servicos-grid"></ol>
     </div>
   </section>
 
@@ -1990,9 +1969,9 @@ $("#fb-baixo").innerHTML = feedbacks.filter((f) => f.lado === "baixo").map(carta
 
 // ---------- Serviços ----------
 $("#servicos-grid").innerHTML = servicos.map((s, i) => `
-  <li class="servico revelar">
-    <h3><span class="servico-num" aria-hidden="true">${String(i + 1).padStart(2, "0")}</span>${escapar(s.titulo)}</h3>
-    <p>${escapar(s.descricao)}</p>
+  <li class="cartao servico revelar">
+    <span class="servico-num" aria-hidden="true">${String(i + 1).padStart(2, "0")}</span>
+    <div><h3>${escapar(s.titulo)}</h3><p>${escapar(s.descricao)}</p></div>
   </li>`).join("");
 
 // ---------- Números e depoimentos ----------
@@ -2463,7 +2442,7 @@ else registrarVisita(false);
     ", além de alto engajamento e comentários de pessoas que se identificaram com a situação.": ", plus high engagement and comments from people who related to the situation.",
     "E o resultado para o meu trabalho foi além das métricas: depois desse conteúdo, fui": "And the result for my work went beyond the metrics: after this content, I was",
     "recontratada pela Pantene em mais de 4 campanhas": "rehired by Pantene for more than 4 campaigns",
-    "Como podemos": "How we can", "trabalhar": "work together", "Mari Bonetto sorrindo, de cabelo solto e blusa de tricô bege": "Mari Bonetto smiling, with her hair down and a beige knit top", "Vídeo UGC": "UGC video",
+    "Como podemos trabalhar": "How we can work together", "Vídeo UGC": "UGC video",
     "Vídeo vertical com roteiro, gravação e edição, falando do produto como quem indica para uma amiga.": "Vertical video with script, filming and editing, talking about the product like recommending it to a friend.",
     "Corte para anúncio": "Ad cuts", "Versões curtas com ganchos diferentes, prontas para testar nos anúncios da sua marca.": "Short versions with different hooks, ready to test in your brand's ads.",
     "Fotos do produto": "Product photos", "Fotos do produto em uso, com luz natural e cenário de casa, para site, anúncio e redes.": "Photos of the product in use, with natural light and a home setting, for website, ads and social media.",
