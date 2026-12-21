@@ -35,6 +35,7 @@
     return out;
   }
   function direcao(d, out) {
+    d = d.replace(/^VISUAL\s*:\s*/, "");
     const m = d.match(/^([\s\S]*?)[.;,]?\s*(?:TEXTO|TEXTO NA TELA|Texto na tela)\s*:\s*([\s\S]+)$/);
     if (m) { if (m[1].trim()) out.mostrar.push(m[1].trim()); out.tela.push(aspas(m[2])); }
     else if (d.trim()) out.mostrar.push(d.trim());
@@ -106,7 +107,7 @@
         const num = Number(m[1].match(/\d+/)[0]);
         if (c && c.doc && c.num === num && !m[2] && !m[3]) return;
         modo = ""; const slide = /^slide/i.test(m[1]);
-        c = nova(m[1][0].toUpperCase() + m[1].slice(1).toLowerCase() + (m[2] ? " · " + frase(m[2].trim()) : "")); nome = "";
+        c = nova(m[1][0].toUpperCase() + m[1].slice(1).toLowerCase() + (m[2] ? " · " + frase(m[2].includes("(") ? m[2].trim() : m[2].replace(/\)\s*$/, "").trim()) : "")); nome = "";
         c.num = num; c.cena = !slide; c.doc = Boolean(m[2]) && !m[3];
         if (m[3]) { if (slide) juntar(c, m[3]); else { const p = m[3].split(/\s*\|\s*/); direcao(p[0], c); p.slice(1).forEach((x) => direcao(x, c)); } }
         return;
