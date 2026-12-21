@@ -463,7 +463,7 @@
         <div class="pc2-cab-acoes"><button class="btn pc2-btn-ano" type="button" data-pcaba="ano" title="Narrativa, ritmo, temas do ano e 2 meses à frente">${icAno}Planejar o ano</button><button class="btn btn-principal" type="button" id="pc-novo">${ic.mais}Novo conteúdo</button></div>
       </header>
       <nav class="sub-abas pc-abas" aria-label="Partes de Conteúdos">
-        <button type="button" class="sub-aba" data-pcaba="geral">Fazer agora<small>o que é pra hoje</small></button><button type="button" class="sub-aba" data-pcaba="quadro">Produção<small>em que etapa está</small></button><button type="button" class="sub-aba" data-pcaba="cal">Calendário<small>que dia vai sair</small></button><button type="button" class="sub-aba" data-pcaba="eps">Episódios<small>suas séries</small></button><button type="button" class="sub-aba" data-pcaba="ideias">Ideias<small>guardado pra depois</small></button>
+        <button type="button" class="sub-aba" data-pcaba="geral">Fazer agora<small>sua semana</small></button><button type="button" class="sub-aba" data-pcaba="quadro">Produção<small>em que etapa está</small></button><button type="button" class="sub-aba" data-pcaba="cal">Calendário<small>que dia vai sair</small></button><button type="button" class="sub-aba" data-pcaba="eps">Episódios<small>suas séries</small></button><button type="button" class="sub-aba" data-pcaba="ideias">Ideias<small>guardado pra depois</small></button>
       </nav>
       <p class="desc-aba" id="pc-desc"></p>
       <section data-pcpar="geral" id="pc-geral"></section>
@@ -511,7 +511,7 @@
     const ABA_DA_PARTE = { ganchos: "ideias", cfg: "ano" };
     // Para que serve cada parte (nov/2026, pedido da Mari)
     const DESC_PARTE = {
-      geral: "Esta semana: o plano dos próximos dias. Arraste os conteúdos entre os dias, mude a data ou use o + para criar um novo naquele dia.",
+      geral: "Esta semana em calendário: o que gravar e postar em cada dia. Arraste os conteúdos entre os dias, mude a data ou use o + para criar um novo naquele dia.",
       quadro: "Quadro de produção: em que etapa cada conteúdo está, da ideia até postado. Abra um cartão para escrever o roteiro.",
       cal: "Calendário: o mês inteiro com os seus posts e as datas das publis. Arraste um conteúdo para mudar o dia.",
       eps: "Episódios: as séries do seu perfil, com os episódios na ordem, o que gravar e o que falta completar.",
@@ -919,30 +919,38 @@
       // o cartão mostra o conteúdo como ele está agora (título, formato e horário editados aparecem aqui)
       const post = it.post_id && acharConteudo(it.post_id);
       if (post) { x.titulo = post.tema || x.titulo; x.fmt = post.formato || x.fmt; if (tipo === "postar") x.hora = post.horario || x.hora; }
-      return `<div class="pq-card pqv-item pq-${tipo}${it.feito ? " feito" : ""}" draggable="true" data-item="${esc(it.id)}" data-onde="${onde}">
-        <div class="pqv-txt"><button type="button" class="pq-titulo" data-editar="${esc(it.id)}" data-onde="${onde}" title="Abrir">${esc(x.titulo)}</button>
-          <div class="pqv-pe"><span class="pqv-tipo">${ROT_ITEM[tipo]}</span>${esc([x.fmt, x.hora].filter(Boolean).join(" · "))}</div></div>
-        <div class="pqv-lado"><label class="pq-feito"><input type="checkbox" data-feito="${esc(it.id)}" data-onde="${onde}" ${it.feito ? "checked" : ""}><span>${it.feito ? IC_PL.ok + "Feito" : "Marcar feito"}</span></label>
+      return `<div class="pq-card pqs-card pq-${tipo}${it.feito ? " feito" : ""}" draggable="true" data-item="${esc(it.id)}" data-onde="${onde}">
+        <span class="pqs-tipo">${IC_PL[tipo]}${ROT_ITEM[tipo]}</span>
+        <button type="button" class="pq-titulo" data-editar="${esc(it.id)}" data-onde="${onde}" title="Abrir">${esc(x.titulo)}</button>
+        <span class="pqs-info">${esc([x.fmt, x.hora].filter(Boolean).join(" · "))}</span>
+        <div class="pqs-pe"><label class="pq-feito"><input type="checkbox" data-feito="${esc(it.id)}" data-onde="${onde}" aria-label="Marcar feito: ${esc(x.titulo)}" ${it.feito ? "checked" : ""}><span>${it.feito ? IC_PL.ok + "Feito" : "Marcar feito"}</span></label>
           <span class="pq-acoes"><button type="button" class="pq-btn" data-mover="${esc(it.id)}" data-onde="${onde}" title="Mudar de dia" aria-label="Mudar de dia">${IC_PL.mover}</button><button type="button" class="pq-btn" data-tirar="${esc(it.id)}" data-onde="${onde}" title="Tirar do plano" aria-label="Tirar do plano">${IC_PL.tirar}</button></span></div>
       </div>`;
     };
     const hj = iso(hoje);
-    // dez/2026 (pedido da Mari: "bagunçada, não dá vontade de ler"): hoje em destaque, o resto em lista, sem rolar de lado
-    const dias = p.dias || [], temHoje = dias.some((d) => d.data === hj);
-    const linha = (d) => { const its = tarefas(d), eHoje = d.data === hj; return `<div class="pq-col pqv-dia${eHoje ? " hoje" : ""}${its.length ? "" : " vazia"}" data-dia="${d.data}">
-        <div class="pqv-data"><small>${eHoje ? "hoje" : esc(String(d.nome).slice(0, 3).toLowerCase())}</small><b>${Number(d.data.slice(8, 10))}</b></div>
-        <div class="pqv-itens">${its.map((it) => cartao(it, d.data)).join("") || `<p class="pqv-livre">Dia livre</p>`}</div>
-        <button type="button" class="pq-btn pq-add" data-add-dia="${d.data}" title="Colocar um conteúdo neste dia" aria-label="Colocar um conteúdo neste dia">${ic.mais}</button></div>`; };
-    const passados = temHoje ? dias.filter((d) => d.data < hj) : [], abertos = passados.flatMap(tarefas).filter((it) => !it.feito).length;
+    // 21/12/2026 (pedido da Mari: "transforme em um calendário"): a semana em 7 colunas; no celular, faixa com os dias e o dia escolhido embaixo
+    const dias = p.dias || [], num = (d) => Number(d.data.slice(8, 10)), curto = (d) => esc(String(d.nome).slice(0, 3).toLowerCase());
+    if (!dias.some((d) => d.data === pl.dia)) pl.dia = (dias.find((d) => d.data === hj) || dias.find((d) => tarefas(d).some((it) => !it.feito)) || dias[0] || {}).data;
+    const coluna = (d) => { const its = tarefas(d); return `<div class="pq-col pqs-dia${d.data === hj ? " hoje" : d.data < hj ? " passou" : ""}${d.data === pl.dia ? " sel" : ""}" data-dia="${d.data}">
+        <div class="pqs-cab"><small>${d.data === hj ? "hoje" : curto(d)}</small><b>${num(d)}</b><button type="button" class="pq-btn pq-add" data-add-dia="${d.data}" title="Colocar um conteúdo neste dia" aria-label="Colocar um conteúdo em ${brCurta(d.data)}">${ic.mais}</button></div>
+        ${its.map((it) => cartao(it, d.data)).join("") || `<p class="pqs-livre">Dia livre</p>`}</div>`; };
+    const mesDe = (dt) => MESES[Number(dt.slice(5, 7)) - 1], a = dias[0], z = dias[dias.length - 1];
+    const periodo = !a ? "" : a.data.slice(0, 7) === z.data.slice(0, 7) ? `${num(a)} a ${num(z)} de ${mesDe(a.data)}` : `${num(a)} de ${mesDe(a.data)} a ${num(z)} de ${mesDe(z.data)}`;
     box.innerHTML = topo + `
       ${r.foco ? `<p class="pc-plano-foco"><b>Foco:</b> ${esc(r.foco)}</p>` : ""}
-      <p class="pqv-resumo">${feitas} de ${todas.length} feitas nesta semana<span class="pq-barra"><span style="width:${pct}%"></span></span></p>
+      <div class="pqs-barra"><div class="pqs-nav"><button type="button" class="icone-btn" data-plano-ir="1" aria-label="Semana anterior" title="Semana anterior"${pl.idx >= pl.lista.length - 1 ? " disabled" : ""}>${ic.esq}</button><b>${esc(periodo)}</b><button type="button" class="icone-btn" data-plano-ir="-1" aria-label="Próxima semana" title="Próxima semana"${pl.idx <= 0 ? " disabled" : ""}>${ic.dir}</button></div>
+        <p class="pqv-resumo">${feitas} de ${todas.length} feitas nesta semana<span class="pq-barra"><span style="width:${pct}%"></span></span></p></div>
       ${p.aviso ? `<p class="faixa faixa-erro">${esc(p.aviso)}</p>` : ""}
-      <div class="pqv">${(temHoje ? dias.filter((d) => d.data >= hj) : dias).map(linha).join("")}</div>
-      ${passados.length ? `<details class="pqv-dobra"${pl.verPassados ? " open" : ""}><summary>Dias que passaram${abertos ? ` · ${plural(abertos, "tarefa sem marcar", "tarefas sem marcar")}` : ""}</summary><div class="pqv">${passados.filter((d) => tarefas(d).length).map(linha).join("") || `<p class="pqv-livre">Nada planejado</p>`}</div></details>` : ""}
-      <button type="button" class="qpv-mais pqv-cal" data-vercal>Ver os próximos dias no Calendário</button>`;
+      <div class="pqs"><div class="pqs-faixa">${dias.map((d) => { const its = tarefas(d); return `<button type="button" class="${d.data === pl.dia ? "sel" : ""}${d.data === hj ? " hoje" : ""}" data-ver-dia="${d.data}" aria-pressed="${d.data === pl.dia}" aria-label="${esc(d.nome)} ${num(d)}, ${plural(its.length, "tarefa", "tarefas")}"><small>${curto(d)}</small><b>${num(d)}</b><i>${its.slice(0, 3).map((it) => `<span class="${it.feito ? "ok" : ""}"></span>`).join("")}</i></button>`; }).join("")}</div>
+        <div class="pqs-grade">${dias.map(coluna).join("")}</div></div>
+      <button type="button" class="qpv-mais pqv-cal" data-vercal>Ver o mês inteiro no Calendário</button>`;
     $("[data-vercal]", box).addEventListener("click", () => st.mostrarParte("cal"));
-    const dob = $(".pqv-dobra", box); if (dob) dob.addEventListener("toggle", () => { pl.verPassados = dob.open; });
+    $$("[data-plano-ir]", box).forEach((b) => b.addEventListener("click", () => { pl.idx += Number(b.dataset.planoIr); pl.atual = pl.lista[pl.idx]; pintarPlano(); }));
+    $$("[data-ver-dia]", box).forEach((b) => b.addEventListener("click", () => {
+      pl.dia = b.dataset.verDia;
+      $$("[data-ver-dia]", box).forEach((x) => { x.classList.toggle("sel", x === b); x.setAttribute("aria-pressed", x === b); });
+      $$(".pqs-dia", box).forEach((x) => x.classList.toggle("sel", x.dataset.dia === pl.dia));
+    }));
     ligarPlano(box);
   }
   async function salvarPlano(campos) {

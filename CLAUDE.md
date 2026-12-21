@@ -760,3 +760,6 @@ Pedido da Mari: três áreas no menu Conteúdo (Conteúdos, Meus roteiros, Refer
 ## Conteúdos > Episódios (20/12/2026, pedido da Mari)
 - Aba "Episódios" em Conteúdos (chave "eps", pintarEpisodios em js/painel-conteudo.js, estilos .ep-* no fim de css/painel.css). Uma série = conteúdos de painel_conteudo com o mesmo campo serie, na ordem de episodio (colunas novas, texto e inteiro). É o mesmo cartão do Quadro e do Calendário; tocar abre a leitura "Gravar". Série e número se editam em Editar > Classificação e objetivo; "Novo episódio" já numera.
 - Primeira série: "Em Busca do Cabelo dos Sonhos" (pausa na progressiva). Roteiros dela vão direto para esta aba, não para documento.
+
+## Conteúdos > Fazer agora em calendário (21/12/2026, pedido da Mari: "transforme ela em um calendário")
+- A lista virou o calendário da semana (pintarPlano, classes .pqs-* no fim de css/painel.css): 7 colunas de segunda a domingo, setas para trocar entre os planos salvos, hoje destacado, dias passados dentro da própria grade. Sem espaço (celular), uma faixa com os 7 dias e bolinhas; tocar mostra as tarefas do dia (pl.dia). Continua sendo o plano da semana (planos_semana): marcar feito, arrastar, mudar de dia, tirar e + iguais. O mês inteiro continua só na aba Calendário.
