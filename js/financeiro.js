@@ -1,7 +1,7 @@
 // =========================================================
 // FINANÇAS BONETTO (marianabonetto.com.br/financeiro)
 // App das finanças pessoais (CPF) da Mari e do Eduardo. Cada um entra com a própria senha e vê
-// só o seu perfil (linha "mari" ou "eduardo" da tabela financeiro_contas; o banco decide pela
+// só o seu perfil, menos a Mari, que também abre o do Eduardo (linha "mari" ou "eduardo" da tabela financeiro_contas; o banco decide pela
 // função perfil_financeiro). O painel do Eduardo usa a paleta azul-acinzentada da referência Payno (tema-edu).
 // Abas: Dashboard, Entradas, Saídas, Cartões (compras por cartão somam sozinhas na fatura e no fim
 // do mês ele confere com o valor do banco), Empréstimos, Reserva & Investimentos, Visão anual
@@ -106,7 +106,9 @@
 
   // ---------- banco ----------
   async function carregar() {
-    const { data, error } = await banco.from("financeiro_contas").select("id,nome,dados,atualizado_em").eq("id", st.atual);
+    const idPedido = st.atual;
+    const { data, error } = await banco.from("financeiro_contas").select("id,nome,dados,atualizado_em").eq("id", idPedido);
+    if (idPedido !== st.atual) return; // trocou de painel enquanto carregava: não mistura os dados
     if (error) throw new Error("Não consegui abrir as finanças: " + error.message);
     const p = PERFIS.find((x) => x.id === st.atual), linha = (data || [])[0];
     st.perfis[p.id] = { ...vazio(), ...((linha && linha.dados) || {}) };
@@ -419,6 +421,25 @@
     });
   }
 
+  // dez/2026 (pedido da Mari): ela abre e edita também o painel do Eduardo; ele continua vendo só o dele
+  const trocaPerfil = () => `<div class="fn-troca" role="group" aria-label="De quem são as finanças">${PERFIS.map((x) => `<button type="button" data-perfil="${x.id}" class="${x.id === st.atual ? "on" : ""}" aria-pressed="${x.id === st.atual}">${esc(x.curto)}</button>`).join("")}</div>`;
+  function aplicarTema() {
+    document.body.classList.toggle("tema-edu", st.atual === "eduardo"); document.body.classList.toggle("tema-mari", st.atual === "mari");
+    const tema = document.querySelector('meta[name="theme-color"]'); if (tema) tema.content = st.atual === "eduardo" ? "#eef1f6" : "#f4f2ff";
+  }
+  async function trocarPerfil(id) {
+    if (!st.dona || st.trocando || id === st.atual || !PERFIS.some((x) => x.id === id)) return;
+    st.trocando = true;
+    try {
+      if (st.pendente) { clearTimeout(st.salvando); await salvarAgora(st.atual); if (st.pendente) return; } // não salvou: fica onde está
+      const antes = st.atual; st.atual = id;
+      try { await carregar(); } catch (e) { st.atual = antes; toast(e.message, true); return; }
+      st.cartaoSel = null; st.mesFiltro = null; st.anoAbertos = {}; if (st.aba === "acesso") st.aba = "dash";
+      try { history.replaceState(null, "", location.pathname + (id === "mari" ? "" : "?perfil=" + id)); } catch (e) { /* segue */ }
+      aplicarTema(); pintar(); window.scrollTo(0, 0);
+    } finally { st.trocando = false; }
+  }
+
   function pintar() {
     const p = PERFIS.find((x) => x.id === st.atual);
     const abas = [...ABAS, ...(st.dona ? [["acesso", "Acesso"]] : [])];
@@ -428,12 +449,12 @@
       <aside class="fn-lado">
         ${st.dona ? `<a class="fn-voltar" href="../admin/#dashboard">${ICONE.voltar}Voltar ao painel</a>` : ""}
         <div class="fn-marca"><span class="fn-marca-ic"><svg viewBox="0 0 24 24"><path d="M3 17l6-6 4 4 8-8M15 7h6v6"/></svg></span><div><b>Finanças</b><small>Bonetto</small></div></div>
-        <div class="fn-dono">${esc(p.nome)}</div>
+        ${st.dona ? trocaPerfil() : `<div class="fn-dono">${esc(p.nome)}</div>`}
         <nav class="fn-nav">${abas.map(([k, t]) => `<button type="button" data-aba="${k}" class="${st.aba === k ? "on" : ""}">${ICONE[k] || ""}${t}</button>`).join("")}</nav>
         <div class="fn-usuario"><span class="fn-av">${esc((st.email[0] || "?").toUpperCase())}</span><div><b>${esc(st.email)}</b><small>${st.dona ? "Mari" : "acesso liberado"}</small></div><button class="fn-icone" type="button" data-sair title="Sair" aria-label="Sair">${ICONE.sair}</button></div>
       </aside>
       <main class="fn-principal">
-        <div class="fn-celular-topo">${st.dona ? `<a class="fn-icone fn-voltar-cel" href="../admin/#dashboard" aria-label="Voltar ao painel" title="Voltar ao painel">${ICONE.voltar}</a>` : ""}<b class="fn-dono">${esc(p.nome)}</b><button class="fn-icone" type="button" data-olho aria-label="Esconder valores">${ICONE.olho}</button><button class="fn-icone" type="button" data-sair aria-label="Sair">${ICONE.sair}</button></div>
+        <div class="fn-celular-topo">${st.dona ? `<a class="fn-icone fn-voltar-cel" href="../admin/#dashboard" aria-label="Voltar ao painel" title="Voltar ao painel">${ICONE.voltar}</a>` : ""}${st.dona ? trocaPerfil() : `<b class="fn-dono">${esc(p.nome)}</b>`}<button class="fn-icone" type="button" data-olho aria-label="Esconder valores">${ICONE.olho}</button><button class="fn-icone" type="button" data-sair aria-label="Sair">${ICONE.sair}</button></div>
         <div class="fn-topo"><div><h1>${st.aba === "dash" ? (st.atual === "mari" ? "Oi, Mari! 💜" : "Oi, Eduardo! 💙") : `${TITULO[st.aba]} <em>${esc(p.curto)}</em>`}</h1><p>${st.aba === "dash" ? `Bom momento para cuidar das suas finanças · ${MESES[st.ref.m]} de ${st.ref.y}` : st.aba === "acesso" ? "Quem pode entrar nas finanças" : st.aba === "anual" ? `Navegue pelos meses e acompanhe cada ${st.anoAba === "entrada" ? "entrada" : "saída"}` : `${MESES[st.ref.m]} de ${st.ref.y}`}</p></div>
           <div class="fn-topo-acoes">${st.aba !== "acesso" && st.aba !== "anual" ? `<div class="fn-mes"><button type="button" data-mes="-1" aria-label="Mês anterior">‹</button><span>${MESES[st.ref.m]} ${st.ref.y}</span><button type="button" data-mes="1" aria-label="Próximo mês">›</button></div>
             <button class="fn-btn principal" type="button" data-fab>${ICONE.mais}Lançar</button>` : ""}<button class="fn-icone" type="button" data-olho title="Esconder valores" aria-label="Esconder valores">${ICONE.olho}</button></div></div>
@@ -992,7 +1013,7 @@
     if (st.atual !== "mari" || !st.dona || !st.sessao) return false;
     let est = null;
     try { const { data } = await banco.from("app_state").select("data").eq("user_id", st.sessao.user.id).maybeSingle(); est = data && data.data; } catch (e) { return false; }
-    if (!est) return false;
+    if (!est || st.atual !== "mari") return false; // trocou para o painel do Eduardo no meio: não mistura
     const d = D(), jobs = new Map((est.jobs || []).map((j) => [String(j.id), j]));
     const tx = (est.transacoes || []).filter((t) => t.tipo === "receita" && t.status !== "Cancelado" && Number(t.valor) > 0);
     const assinatura = (l) => JSON.stringify([l.descricao, l.valor, l.dataPrevista, l.dataPagamento, l.data, l.pago, l.categoria, l.marca, l.pjRemovido]);
@@ -1497,6 +1518,7 @@
     ])));
     $$("[data-cartao-aba]", raiz).forEach((b) => b.addEventListener("click", () => { st.cartaoSel = b.dataset.cartaoAba; pintar(); }));
     $$("[data-mes-filtro]", raiz).forEach((b) => b.addEventListener("click", () => { st.mesFiltro = b.dataset.mesFiltro; pintar(); }));
+    $$("[data-perfil]", raiz).forEach((b) => b.addEventListener("click", () => trocarPerfil(b.dataset.perfil)));
     $$("[data-sair]", raiz).forEach((b) => b.addEventListener("click", async () => { await banco.auth.signOut(); telaEntrar(); }));
     $$("[data-olho]", raiz).forEach((b) => b.addEventListener("click", () => { ocultar = !ocultar; try { localStorage.setItem("fn-ocultar", ocultar ? "1" : "0"); } catch (e) { /* sem armazenamento */ } pintar(); }));
     $$("[data-mes]", raiz).forEach((b) => b.addEventListener("click", () => { const x = new Date(st.ref.y, st.ref.m + Number(b.dataset.mes), 1); st.ref = { y: x.getFullYear(), m: x.getMonth() }; pintar(); }));
@@ -1578,8 +1600,8 @@
     st.sessao = data.session; st.email = (data.session.user.email || "").toLowerCase(); st.dona = st.email === window.BANCO_EMAIL_DONA;
     const { data: perfil } = await banco.rpc("perfil_financeiro");
     if (!perfil || !PERFIS.some((p) => p.id === perfil)) { await banco.auth.signOut(); telaEntrar("entrar", "Esse e-mail ainda não tem acesso. Peça para a Mari liberar na aba Acesso."); return; }
-    st.atual = perfil; document.body.classList.toggle("tema-edu", perfil === "eduardo"); document.body.classList.toggle("tema-mari", perfil === "mari");
-    const tema = document.querySelector('meta[name="theme-color"]'); if (tema) tema.content = perfil === "eduardo" ? "#eef1f6" : "#f4f2ff";
+    const pedido = new URLSearchParams(location.search).get("perfil");
+    st.atual = st.dona && PERFIS.some((p) => p.id === pedido) ? pedido : perfil; aplicarTema();
     $("#raiz").innerHTML = `<p class="fn-carregando">Abrindo as finanças…</p>`;
     try { await carregar(); } catch (e) { $("#raiz").innerHTML = `<p class="fn-carregando">${esc(e.message)}</p>`; return; }
     pintar();
@@ -1597,7 +1619,7 @@
       if (MINHA_V && v && v !== MINHA_V && !ocupado) location.reload();
     } catch (e) { /* sem internet: tenta depois */ }
   }
-  document.addEventListener("visibilitychange", () => { if (!document.hidden) { conferirVersao(); if (st.sessao && !st.pendente && !document.querySelector("dialog[open]")) carregar().then(() => pintar()).catch(() => {}); } });
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) { conferirVersao(); if (st.sessao && !st.trocando && !st.pendente && !document.querySelector("dialog[open]")) carregar().then(() => pintar()).catch(() => {}); } });
   setInterval(conferirVersao, 5 * 60 * 1000);
   iniciar();
   window.financeiroApp = { estado: st, conselhosGerais, plano }; // usado nos testes

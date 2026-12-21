@@ -749,3 +749,10 @@ a{color:var(--principal)}
 @media (max-width:600px){.fn-ct-esq,.fn-ct-dir{padding:14px}.fn-ct-big{font-size:30px}.fn-ct-plast.tilt{width:220px}.fn-ct-k b{font-size:16px}}
 .fn-ct-dois{align-items:start}
 @media (max-width:1300px){.fn-ct-dir{display:flex}.fn-ct-dir .fn-ct-plast{width:100%;max-width:360px;align-self:center}}
+
+/* dez/2026: a Mari alterna entre o painel dela e o do Eduardo */
+.fn-troca{display:flex;gap:4px;padding:4px;margin:0 6px 12px;border-radius:999px;background:rgba(120,120,150,.12)}
+.fn-troca button{flex:1;border:0;background:none;color:var(--suave);font:600 13px "Poppins",system-ui,sans-serif;padding:8px 14px;border-radius:999px;cursor:pointer}
+.fn-troca button.on{background:var(--principal);color:#fff}
+.fn-celular-topo .fn-troca{margin:0;flex:1;max-width:220px}
+.fn-celular-topo .fn-troca button{padding:9px 10px}
