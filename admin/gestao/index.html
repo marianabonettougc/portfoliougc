@@ -2306,7 +2306,7 @@
   .badge.badge-padrao{ box-sizing:border-box; flex:0 0 124px; width:124px; height:28px; padding:0 8px; justify-content:center; font-size:12px; font-weight:500; line-height:1; letter-spacing:0; text-transform:none; white-space:nowrap; }
   @media(max-width:700px){ .badge.badge-padrao{ flex-basis:104px; width:104px; } }
 </style>
-<link rel="stylesheet" href="../../css/jovial.css?v=202612211530">
+<link rel="stylesheet" href="../../css/jovial.css?v=202612211810">
 </head>
 <body>
 <div id="root"></div>
@@ -10570,7 +10570,7 @@ function LimiteMEITab({nf, ano, state}){
       </div>
       <div className="nm-grupos">
         {g.map(x=><button key={x.k} type="button" className={"fc-n nm-g"+(filtro===x.k?" on":"")} aria-pressed={filtro===x.k} onClick={()=>filtrar(filtro===x.k?"todas":x.k)}>
-          <span><i style={{background:COR_NF[x.k]}}/>{x.t}</span><b>{fmtMoney(x.k==="assessoria" ? fcSoma(tac) : x.v)}</b><small>{x.k==="assessoria" ? tac.length+(tac.length===1?" comissão":" comissões")+(x.n ? " · "+fmtMoney(x.v)+" em notas" : " · sem nota") : x.n+(x.n===1?" nota":" notas")+" · "+pct(x.v)+" do limite"}</small><small>{x.k==="afiliacao" && afil.length ? "Só suas · recebido: "+fmtMoney(fcSoma(afil)) : DICA_NF[x.k]}</small></button>)}
+          <span><i style={{background:COR_NF[x.k]}}/>{x.t}</span><b>{fmtMoney(x.k==="assessoria" ? fcSoma(tac) : x.k==="afiliacao" && afil.length ? Math.max(fcSoma(afil), x.v) : x.v)}</b><small>{x.k==="assessoria" ? tac.length+(tac.length===1?" comissão":" comissões")+(x.n ? " · "+fmtMoney(x.v)+" em notas" : " · sem nota") : x.k==="afiliacao" && afil.length ? "Recebido no ano · "+fmtMoney(x.v)+" em "+x.n+(x.n===1?" nota":" notas")+" ("+pct(x.v)+" do limite)" : x.n+(x.n===1?" nota":" notas")+" · "+pct(x.v)+" do limite"}</small><small>{x.k==="afiliacao" && afil.length ? (fcSoma(afil)>x.v ? fmtMoney(fcSoma(afil)-x.v)+" sem nota (TikTok Shop, Kiwify e diferença da Shopee)" : "Só suas") : DICA_NF[x.k]}</small></button>)}
       </div>
       <EntradasCNPJ ano={ano} notas={total} teto={teto} state={state}/>
       <div className="card">
