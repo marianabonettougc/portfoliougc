@@ -2306,7 +2306,7 @@
   .badge.badge-padrao{ box-sizing:border-box; flex:0 0 124px; width:124px; height:28px; padding:0 8px; justify-content:center; font-size:12px; font-weight:500; line-height:1; letter-spacing:0; text-transform:none; white-space:nowrap; }
   @media(max-width:700px){ .badge.badge-padrao{ flex-basis:104px; width:104px; } }
 </style>
-<link rel="stylesheet" href="../../css/jovial.css?v=202612182209">
+<link rel="stylesheet" href="../../css/jovial.css?v=202612210330">
 </head>
 <body>
 <div id="root"></div>
@@ -4867,16 +4867,21 @@ function Dashboard({ocultar, alternarOcultar, abrirAba, mudar, state, updateStat
               </div>
             </span></div>
           <div className="dz-mes2">
+            <span className="dz-mes2-aba" aria-hidden="true">Calendário de prazos</span>
+            <div className="dz-mes2-painel">
             <div className="dz-mes2-cab">
-              <button className="db-redondo db-redondo-p" onClick={()=>setMesCal(m=>new Date(m.getFullYear(), m.getMonth()-1, 1))} aria-label="Mês anterior"><DbIcone tipo="esq" tam={15}/></button>
-              <b>{MESES_EXT[mesCal.getMonth()].replace(/^./, c=>c.toUpperCase())} {mesCal.getFullYear()}</b>
-              <button className="db-redondo db-redondo-p" onClick={()=>setMesCal(m=>new Date(m.getFullYear(), m.getMonth()+1, 1))} aria-label="Próximo mês"><DbIcone tipo="dir" tam={15}/></button>
+              <b>{MESES_EXT[mesCal.getMonth()].replace(/^./, c=>c.toUpperCase())}</b>
+              <button className="dz-mes2-seta" onClick={()=>setMesCal(m=>new Date(m.getFullYear(), m.getMonth()-1, 1))} aria-label="Mês anterior"><DbIcone tipo="esq" tam={14}/></button>
+              <label className="dz-mes2-ano"><select value={mesCal.getFullYear()} onChange={e=>{ const a = Number(e.target.value); setMesCal(m=>new Date(a, m.getMonth(), 1)); }} aria-label="Ano">
+                {[...new Set([hojeD.getFullYear()-1, hojeD.getFullYear(), hojeD.getFullYear()+1, mesCal.getFullYear()])].sort().map(a=><option key={a} value={a}>{a}</option>)}</select></label>
+              <button className="dz-mes2-seta" onClick={()=>setMesCal(m=>new Date(m.getFullYear(), m.getMonth()+1, 1))} aria-label="Próximo mês"><DbIcone tipo="dir" tam={14}/></button>
             </div>
             <div className="dz-mes2-grade">{["S","T","Q","Q","S","S","D"].map((d,i)=><small key={"c"+i}>{d}</small>)}
-              {diasMesCal.map((d,i)=>d ? <button key={i} className={(d.iso===hoje?"hoje ":"")+(d.iso===diaSel?"sel ":"")+(d.atr?"atr ":"")+(d.iso<hoje?"passado":"")} onClick={()=>setDiaSel(d.iso)} aria-label={dataBR(d.iso)+(d.n?`, ${d.n} compromisso${d.n===1?"":"s"}`:"")+(d.atr?", com pendência atrasada":"")}>
-                <span>{d.dia}</span>{d.n>0 && <em>{d.cats.map(c=><i key={c} className={"c-"+c}/>)}</em>}</button> : <span key={i}/>)}</div>
+              {[...diasMesCal, ...Array((7-diasMesCal.length%7)%7).fill(null)].map((d,i)=>d ? <button key={i} className={(d.iso===hoje?"hoje ":"")+(d.iso===diaSel?"sel ":"")+(d.n?"tem ":"")+(d.atr?"atr ":"")+(d.iso<hoje?"passado":"")} onClick={()=>setDiaSel(d.iso)} aria-pressed={d.iso===diaSel} aria-label={dataBR(d.iso)+(d.n?`, ${d.n} compromisso${d.n===1?"":"s"}`:"")+(d.atr?", com pendência atrasada":"")}>
+                <span>{d.dia}</span>{d.n>0 && <em>{d.cats.map(c=><i key={c} className={"c-"+c}/>)}</em>}</button> : <span key={i} className="vago"/>)}</div>
             {(()=>{ const tem = new Set(diasMesCal.flatMap(d=>d ? d.cats : [])); const atr = diasMesCal.some(d=>d && d.atr); const cats = ["grav","ent","post","apr","reu"].filter(c=>tem.has(c));
               return (cats.length || atr) ? <div className="dz-leg2">{cats.map(c=><span key={c}><i className={"c-"+c}/>{NOME_CAT[c]}</span>)}{atr && <span><i className="c-atr"/>Atrasado</span>}</div> : null; })()}
+            </div>
           </div>
           <div className="dz-dia">
             <div className="dz-dia-cab"><b>{diaSel===hoje ? "Hoje" : `${DIAS_NOME[diaSelD.getDay()]}, ${fmtDia(diaSel)}`}</b>
