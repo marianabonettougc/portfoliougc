@@ -676,15 +676,7 @@ a{color:var(--principal)}
 .fn-det-barra{display:block;height:6px;border-radius:6px;background:var(--bege);overflow:hidden;margin-top:6px}
 .fn-det-barra i{display:block;height:100%;border-radius:6px;background:var(--principal)}
 .fn-det-ano + .fn-det-res{grid-template-columns:repeat(2,minmax(0,1fr))}
-/* Início e Mês (dez/2026) */
-.fn-ini-hero{display:flex;flex-direction:column;gap:4px;background:color-mix(in srgb,var(--principal) 12%,var(--cartao));border:1px solid color-mix(in srgb,var(--principal) 25%,transparent);border-radius:20px;padding:20px 22px;margin:0 0 14px;color:var(--texto)}
-.fn-ini-hero small{font-size:13px;color:var(--suave)}.fn-ini-hero b{font-size:34px;font-family:Poppins,sans-serif;color:var(--principal)}.fn-ini-hero span{font-size:13px;color:var(--suave)}
-.fn-ini-hero.neg b{color:#b8473a}
-.fn-ini-venc{display:flex;justify-content:space-between;align-items:center;gap:12px;width:100%;text-align:left;cursor:pointer;border-color:rgba(184,71,58,.35);background:#fdf1ef;margin-bottom:14px;font:inherit;color:var(--texto)}
-.fn-ini-venc span{display:flex;flex-direction:column;gap:3px}.fn-ini-venc span b,.fn-ini-venc>b{color:#b8473a}.fn-ini-venc small{color:var(--suave);font-size:12.5px}.fn-ini-venc>b{font-size:20px}
-.fn-ini-g{display:flex;justify-content:space-between;font-size:14px;margin-top:10px}
-.fn-ini-mini{display:flex;flex-direction:column;gap:4px;text-align:left;cursor:pointer;font:inherit;color:var(--texto);width:100%}
-.fn-ini-mini small,.fn-ini-mini span{font-size:12.5px;color:var(--suave)}.fn-ini-mini b{font-size:22px}
+/* linha de fatura usada em Cartões */
 .fn-mv-lista{display:flex;flex-direction:column}
 .fn-mv{display:flex;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid var(--linha)}.fn-mv:last-child{border-bottom:0}
 .fn-mv-x{flex:1;display:flex;align-items:center;gap:10px;min-width:0;background:none;border:0;padding:0;font:inherit;color:var(--texto);text-align:left;cursor:pointer}
@@ -694,13 +686,7 @@ a{color:var(--principal)}
 .fn-mv-v{font-size:14px;font-weight:600;white-space:nowrap}.fn-mv-v.entra{color:#2f7a4f}
 .fn-mv-st{border:0;border-radius:999px;padding:5px 10px;font:inherit;font-size:11.5px;font-weight:600;cursor:pointer;white-space:nowrap;min-width:78px}
 .fn-mv-st.ok{background:#e6f4ec;color:#2f7a4f}.fn-mv-st.amb{background:#fbf3d9;color:#8a6a12}.fn-mv-st.mal{background:#fdecea;color:#b8473a}
-.fn-mes-res{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-bottom:14px}
-.fn-mes-res div{background:var(--cartao);border:1px solid var(--linha);border-radius:16px;padding:12px 14px;display:flex;flex-direction:column;gap:2px}
-.fn-mes-res small{font-size:12px;color:var(--suave)}.fn-mes-res b{font-size:18px}.fn-mes-res b.entra{color:#2f7a4f}.fn-mes-res b.mal{color:#b8473a}
-.fn-mes-filtro{margin-bottom:14px;max-width:420px}
-.fn-mes-dia p{font-size:12.5px;color:var(--suave);margin:12px 4px 6px;text-transform:capitalize}.fn-mes-dia .fn-caixa{padding-top:4px;padding-bottom:4px}
-.fn-mes-rep{margin-top:16px}.fn-mes-rep summary{cursor:pointer;display:flex;flex-direction:column;gap:2px}.fn-mes-rep summary span{font-size:12.5px;color:var(--suave)}
-@media (max-width:600px){.fn-ini-hero b{font-size:28px}.fn-mes-res b{font-size:15px}.fn-mv-st{min-width:0}}
+@media (max-width:600px){.fn-mv-st{min-width:0}}
 /* Cartões em abas (dez/2026, layout RoamPay na paleta lilás da Mari) */
 .fn-ct-abas{display:flex;gap:8px;overflow-x:auto;padding:2px 2px 10px;margin-bottom:6px;scrollbar-width:none}
 .fn-ct-abas button{flex-shrink:0;display:flex;flex-direction:column;align-items:flex-start;gap:1px;border:1px solid var(--linha);background:var(--cartao);border-radius:14px;padding:8px 14px;font:inherit;font-size:13.5px;font-weight:600;color:var(--texto);cursor:pointer}
