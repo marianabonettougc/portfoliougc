@@ -2306,7 +2306,7 @@
   .badge.badge-padrao{ box-sizing:border-box; flex:0 0 124px; width:124px; height:28px; padding:0 8px; justify-content:center; font-size:12px; font-weight:500; line-height:1; letter-spacing:0; text-transform:none; white-space:nowrap; }
   @media(max-width:700px){ .badge.badge-padrao{ flex-basis:104px; width:104px; } }
 </style>
-<link rel="stylesheet" href="../../css/jovial.css?v=202612211330">
+<link rel="stylesheet" href="../../css/jovial.css?v=202612211405">
 </head>
 <body>
 <div id="root"></div>
@@ -10455,6 +10455,35 @@ function useNotasEmitidas(state, terceiros){
   },[r.lista, state.jobs, terceiros]);
   return {...r, notas, salvar};
 }
+// dez/2026 (pedido da Mari): o que entrou na conta do CNPJ, comparado com as notas. Os valores ficam em configuracoes
+// "entradas_cnpj_mei" (nunca neste arquivo). "fora" = devolução, aparece na lista mas não entra na estimativa.
+function EntradasCNPJ({ano, notas, teto}){
+  const [r,setR] = useState({d:null, erro:false});
+  useEffect(()=>{
+    let vivo = true;
+    supabaseClient.from("configuracoes").select("valor").eq("chave","entradas_cnpj_mei").maybeSingle()
+      .then(({data,error})=>{ if(error) throw error; if(vivo) setR({d:data && data.valor ? JSON.parse(data.valor)[ano] : null, erro:false}); })
+      .catch(()=>{ if(vivo) setR({d:null, erro:true}); });
+    return ()=>{ vivo = false; };
+  },[ano]);
+  if(r.erro) return <div className="card" style={{marginBottom:16}}><p className="fc-vazio">Não consegui ler as entradas da conta agora. Volte nesta aba daqui a pouco.</p></div>;
+  if(!r.d) return null;
+  const d = r.d, sem = d.semNota||[], conta = fcSoma(sem.filter(x=>!x.fora)), est = notas+conta;
+  return (
+    <div className="card" style={{marginBottom:16}}>
+      <div className="fc-cab"><h3>Entradas na conta do <em>CNPJ</em></h3></div>
+      <div className="nm-topo" style={{marginBottom:14}}>
+        <div><span>Entrou em {ano}</span><b>{fmtMoney(d.total)}</b><small>{d.conta}, até {fmtDataBR(d.ate)}, sem transferências suas</small></div>
+        <div><span>Notas + recebido sem nota</span><b className={est>teto?"verm":""}>{fmtMoney(est)}</b><small>{(est/teto*100).toLocaleString("pt-BR",{maximumFractionDigits:1})}% do limite, estimativa</small></div>
+      </div>
+      <div className="nm-ent"><div><b>Com nota de {ano}</b></div><strong>{fmtMoney(d.comNota)}</strong></div>
+      <div className="nm-ent"><div><b>Com nota de {ano-1}</b><small>Recebido em {ano}, contado no ano da nota</small></div><strong>{fmtMoney(d.notaAnterior)}</strong></div>
+      <div className="nm-ent"><div><b>Sem nota na lista</b><small>Detalhes abaixo</small></div><strong>{fmtMoney(fcSoma(sem))}</strong></div>
+      {sem.map(x=><div key={x.desc} className="nm-ent sub"><div><b>{x.desc}</b><small>{x.obs}{x.fora ? " Fora da estimativa." : ""}</small></div><strong>{fmtMoney(x.valor)}</strong></div>)}
+      <p className="fc-sub" style={{margin:"14px 0 0"}}>Leve estes valores ao contador: é ele quem confirma o que conta como faturamento, inclusive o que foi repassado. Nota já emitida e ainda não paga está na estimativa, mas não nas entradas.</p>
+    </div>
+  );
+}
 function LimiteMEITab({nf, ano}){
   const [filtro,setFiltro] = useState("todas");
   const [nova,setNova] = useState(null);
@@ -10487,12 +10516,13 @@ function LimiteMEITab({nf, ano}){
         </div>
         {total>tol ? <p className="nm-aviso"><Icon name="warning" size={17}/><span>O total passou de {fmtMoney(tol)}, que é 20% acima do limite. {ano===2026 ? `Para pedir o MEI de volta em janeiro de 2027, o faturamento de 2026 precisa ficar até R$ 110.000,00. ${total<=110000 ? "Em notas, faltam "+fmtMoney(110000-total)+" para esse valor." : "As notas já passaram desse valor."} ` : ""}Fale com um contador antes de emitir mais notas.</span></p>
           : total>teto*.9 ? <p className="nm-aviso"><Icon name="warning" size={17}/><span>{total>teto ? "Você passou do limite do ano." : "Você está perto do limite do ano."} Fale com um contador antes de emitir mais notas.</span></p> : null}
-        <p className="fc-sub" style={{margin:"12px 0 0"}}>Soma das notas pelo valor cheio e pela data de emissão, com o que foi repassado. O que você recebeu sem nota também conta no faturamento do MEI e não está nesta soma.</p>
+        <p className="fc-sub" style={{margin:"12px 0 0"}}>Soma das notas pelo valor cheio e pela data de emissão, com o que foi repassado. O que você recebeu sem nota também conta no faturamento do MEI e não está nesta soma: veja abaixo, em Entradas na conta do CNPJ.</p>
       </div>
       <div className="fc-tres" style={{marginBottom:16}}>
         {g.map(x=><button key={x.k} type="button" className={"fc-n nm-g"+(filtro===x.k?" on":"")} aria-pressed={filtro===x.k} onClick={()=>setFiltro(filtro===x.k?"todas":x.k)}>
           <span><i style={{background:COR_NF[x.k]}}/>{x.t}</span><b>{fmtMoney(x.v)}</b><small>{x.n} {x.n===1?"nota":"notas"} · {pct(x.v)} do limite</small></button>)}
       </div>
+      <EntradasCNPJ ano={ano} notas={total} teto={teto}/>
       <div className="card">
         <div className="tabs" style={{marginBottom:8, flexWrap:"wrap"}}>
           {[["todas","Todas",validas.length], ...g.map(x=>[x.k,x.t,x.n]), ["canceladas","Canceladas",canceladas.length]].map(([k,t,n])=><div key={k} className={"tab "+(filtro===k?"active":"")} onClick={()=>setFiltro(k)}>{t} ({n})</div>)}
