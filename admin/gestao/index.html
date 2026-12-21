@@ -2306,7 +2306,7 @@
   .badge.badge-padrao{ box-sizing:border-box; flex:0 0 124px; width:124px; height:28px; padding:0 8px; justify-content:center; font-size:12px; font-weight:500; line-height:1; letter-spacing:0; text-transform:none; white-space:nowrap; }
   @media(max-width:700px){ .badge.badge-padrao{ flex-basis:104px; width:104px; } }
 </style>
-<link rel="stylesheet" href="../../css/jovial.css?v=202612211500">
+<link rel="stylesheet" href="../../css/jovial.css?v=202612211515">
 </head>
 <body>
 <div id="root"></div>
@@ -10487,9 +10487,10 @@ function useNotasEmitidas(state, terceiros){
 }
 // dez/2026 (pedido da Mari): o que entrou na conta do CNPJ, comparado com as notas. Os valores ficam em configuracoes
 // "entradas_cnpj_mei" (nunca neste arquivo). "fora" = devolução, aparece na lista mas não entra na estimativa.
-function EntradasCNPJ({ano, notas, teto}){
+function EntradasCNPJ({ano, notas, teto, state}){
   const [r,setR] = useState({d:null, erro:false});
   const [aberto,setAberto] = useAbertoNM("entradas");
+  const [lado,setLado] = useState("com");
   useEffect(()=>{
     let vivo = true;
     supabaseClient.from("configuracoes").select("valor").eq("chave","entradas_cnpj_mei").maybeSingle()
@@ -10499,25 +10500,37 @@ function EntradasCNPJ({ano, notas, teto}){
   },[ano]);
   if(r.erro) return <div className="card" style={{marginBottom:16}}><p className="fc-vazio">Não consegui ler as entradas da conta agora. Volte nesta aba daqui a pouco.</p></div>;
   if(!r.d) return null;
-  const d = r.d, sem = d.semNota||[], conta = fcSoma(sem.filter(x=>!x.fora)), est = notas+conta;
+  const d = r.d;
+  // depois da data do extrato, o que os jobs receberem entra sozinho, no lado certo
+  const jobDe = (t)=>(state.jobs||[]).find(j=>j.id===t.jobId);
+  const novos = (state.transacoes||[]).filter(t=>t.tipo==="receita" && t.status==="Confirmado" && t.jobId && (t.moeda||"BRL")==="BRL" && String(t.data).slice(0,4)===String(ano) && String(t.data).slice(0,10)>d.ate)
+    .map(t=>{ const j = jobDe(t)||{}, nf = j.nf||{}; return {data:t.data, desc:String(j.marca||t.descricao||"").trim(), de:(nf.tomador||{}).razaoSocial||"", valor:Number(t.valor||0), nf:nfEmitida(j) ? (nf.numero||"anexada") : "", falta:!nfEmitida(j) && !!nf.precisa}; });
+  const nCom = novos.filter(x=>x.nf), nPede = novos.filter(x=>x.falta), nSem = novos.filter(x=>!x.nf && !x.falta);
+  const grupo = (desc, obs, itens, extra)=>({desc, obs, itens, valor:fcSoma(itens), ...extra});
+  const com = [{desc:"NF de "+ano, obs:"", itens:d.itensNota||[], valor:d.comNota}, {desc:"NF de "+(ano-1), obs:"Recebido em "+ano+", contado no ano da nota", itens:d.itensNotaAnterior||[], valor:d.notaAnterior}, grupo("Novos, pelos jobs do painel","Recebidos depois de "+fmtDataBR(d.ate), nCom)].filter(x=>x.valor>0);
+  const sem = (d.semNota||[]).concat([grupo("Novos sem NF, pelos jobs do painel","Recebidos depois de "+fmtDataBR(d.ate), nSem), grupo("Falta emitir a NF","O job pede nota e ela ainda não foi emitida", nPede)]).filter(x=>x.valor>0);
+  const vCom = fcSoma(com), vSem = fcSoma(sem), total = vCom+vSem, est = notas+fcSoma(sem.filter(x=>!x.fora)), outra = d.outraConta||[];
+  const pc = (v)=>(total ? v/total*100 : 0).toLocaleString("pt-BR",{maximumFractionDigits:0})+"% do que entrou";
+  const bloco = (x)=><details key={x.desc} className="nm-tac"><summary className="nm-ent"><div><b>{x.desc}</b><small>{(x.itens||[]).length} {(x.itens||[]).length===1?"pagamento":"pagamentos"}{x.obs ? " · "+x.obs : ""}{x.fora ? ". Fora da estimativa do limite" : ""}</small></div><strong>{fmtMoney(x.valor)}</strong></summary>
+    {(x.itens||[]).map((i,n)=><div key={n} className="nm-ent sub"><div><b>{i.desc}</b><small>{fmtDataBR(i.data)}{i.de && i.de!==i.desc ? " · "+i.de : ""}{i.nf ? " · NF "+i.nf : ""}</small></div><strong>{fmtMoney(i.valor)}</strong></div>)}
+  </details>;
+  const abrir = (k)=>{ if(aberto && lado===k) return setAberto(false); setLado(k); if(!aberto) setAberto(true); };
   return (
     <div className="card" style={{marginBottom:16}}>
-      <div className="fc-cab nm-cab"><h3>Entradas na conta do <em>CNPJ</em></h3>{!aberto && <b>{fmtMoney(d.total)}</b>}<BotaoNM aberto={aberto} onClick={()=>setAberto(!aberto)} nome="Entradas na conta do CNPJ"/></div>
-      {aberto && <>
-      <div className="nm-topo" style={{marginBottom:14}}>
-        <div><span>Entrou em {ano}</span><b>{fmtMoney(d.total)}</b><small>{d.conta}, até {fmtDataBR(d.ate)}, sem transferências suas</small></div>
-        <div><span>Notas + recebido sem nota</span><b className={est>teto?"verm":""}>{fmtMoney(est)}</b><small>{(est/teto*100).toLocaleString("pt-BR",{maximumFractionDigits:1})}% do limite, estimativa</small></div>
+      <div className="fc-cab nm-cab"><h3>Entradas na conta do <em>CNPJ</em></h3><b>{fmtMoney(total)}</b><BotaoNM aberto={aberto} onClick={()=>setAberto(!aberto)} nome="Entradas na conta do CNPJ"/></div>
+      <div className="nm-lados">
+        {[["com","Entrou com NF",vCom],["sem","Entrou sem NF",vSem]].map(([k,t,v])=><button key={k} type="button" className={"fc-n nm-g"+(aberto && lado===k?" on":"")} aria-pressed={aberto && lado===k} onClick={()=>abrir(k)}><span>{t}</span><b>{fmtMoney(v)}</b><small>{pc(v)}</small></button>)}
       </div>
-      <div className="nm-ent"><div><b>Com nota de {ano}</b></div><strong>{fmtMoney(d.comNota)}</strong></div>
-      <div className="nm-ent"><div><b>Com nota de {ano-1}</b><small>Recebido em {ano}, contado no ano da nota</small></div><strong>{fmtMoney(d.notaAnterior)}</strong></div>
-      <div className="nm-ent"><div><b>Sem nota na lista</b><small>Detalhes abaixo</small></div><strong>{fmtMoney(fcSoma(sem))}</strong></div>
-      {sem.map(x=><div key={x.desc} className="nm-ent sub"><div><b>{x.desc}</b><small>{x.obs}{x.fora ? " Fora da estimativa." : ""}</small></div><strong>{fmtMoney(x.valor)}</strong></div>)}
-      <p className="fc-sub" style={{margin:"14px 0 0"}}>Leve estes valores ao contador: é ele quem confirma o que conta como faturamento, inclusive o que foi repassado. Nota já emitida e ainda não paga está na estimativa, mas não nas entradas.</p>
+      {aberto && <>
+      <div style={{marginTop:14}}>{(lado==="com" ? com : sem).map(bloco)}</div>
+      {lado==="sem" && outra.length>0 && <div className="nm-afil">{bloco(grupo("Caiu em outra conta, sem NF no painel","Não está na soma acima nem na estimativa", outra))}</div>}
+      <div className="nm-ent" style={{marginTop:14}}><div><b>Estimativa para o limite</b><small>Notas de {ano} + o que entrou sem NF, sem as devoluções · {(est/teto*100).toLocaleString("pt-BR",{maximumFractionDigits:1})}% do limite</small></div><strong>{fmtMoney(est)}</strong></div>
+      <p className="fc-sub" style={{margin:"14px 0 0"}}>{d.conta}, conferido no extrato até {fmtDataBR(d.ate)}, sem transferências suas. Depois disso, o que os jobs do painel receberem entra sozinho. Mesmo sem nota, o valor pode contar como faturamento do MEI: confirme com um contador.</p>
       </>}
     </div>
   );
 }
-function LimiteMEITab({nf, ano}){
+function LimiteMEITab({nf, ano, state}){
   const [filtro,setFiltro] = useState("todas");
   const [nova,setNova] = useState(null);
   const [aberto,setAberto] = useAbertoNM("lista");
@@ -10559,7 +10572,7 @@ function LimiteMEITab({nf, ano}){
         {g.map(x=><button key={x.k} type="button" className={"fc-n nm-g"+(filtro===x.k?" on":"")} aria-pressed={filtro===x.k} onClick={()=>filtrar(filtro===x.k?"todas":x.k)}>
           <span><i style={{background:COR_NF[x.k]}}/>{x.t}</span><b>{fmtMoney(x.v)}</b><small>{x.n} {x.n===1?"nota":"notas"} · {pct(x.v)} do limite</small><small>{x.k==="afiliacao" && afil.length ? "Você como afiliada: "+fmtMoney(fcSoma(afil))+(tac.length ? " · TACs da MD: "+fmtMoney(fcSoma(tac)) : "") : DICA_NF[x.k]}</small></button>)}
       </div>
-      <EntradasCNPJ ano={ano} notas={total} teto={teto}/>
+      <EntradasCNPJ ano={ano} notas={total} teto={teto} state={state}/>
       <div className="card">
         <div className="fc-cab nm-cab"><h3>Todas as <em>notas</em></h3>{!aberto && <b>{validas.length} {validas.length===1?"nota":"notas"} · {fmtMoney(total)}</b>}<BotaoNM aberto={aberto} onClick={()=>setAberto(!aberto)} nome="Todas as notas"/></div>
         {aberto && <>
@@ -11020,7 +11033,7 @@ function Financeiro({state, updateState, go, pessoal, semTopo}){
         );
       })()}
 
-      {pageTab==="Limite MEI" && <LimiteMEITab nf={notasEmit} ano={now.getFullYear()}/>}
+      {pageTab==="Limite MEI" && <LimiteMEITab nf={notasEmit} ano={now.getFullYear()} state={state}/>}
       {pageTab==="Notas e MEI" && (()=>{
         const anoAtual = now.getFullYear();
         const notasCpfAno = notasCpf.lista.filter(l=>String(l.data).slice(0,4)===String(anoAtual) && !l.conecteeId);
