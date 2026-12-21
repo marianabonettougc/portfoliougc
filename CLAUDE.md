@@ -785,3 +785,12 @@ Pedido da Mari: três áreas no menu Conteúdo (Conteúdos, Meus roteiros, Refer
 - Cartão "Entradas na conta do CNPJ" (EntradasCNPJ, 21/12/2026): extrato do Inter PJ comparado com as notas. Fonte: configuracoes "entradas_cnpj_mei" = {ano: {conta, ate, total, comNota, notaAnterior, semNota [{desc, obs, valor, fora}]}}. É um retrato conferido à mão, não atualiza sozinho: ao reler o extrato, refazer os valores e "ate". Valores nunca no repositório.
 - "Entradas na conta do CNPJ" e "Todas as notas" abrem e fecham na setinha (useAbertoNM, localStorage nm-entradas e nm-lista; começam fechados com o total à vista). Tocar num grupo abre a lista.
 - Entradas COM NF x SEM NF (21/12/2026, pedido da Mari: "tem plataforma que não pede nota"): o cartão "Entradas na conta do CNPJ" mostra sempre os dois totais; tocar em um abre os pagamentos por grupo (data, quem pagou, número da NF). Dados novos em entradas_cnpj_mei: itensNota, itensNotaAnterior, semNota[].itens e outraConta (sem NF em outra conta, fora da soma). Pagamento de job confirmado depois de "ate" entra sozinho: com NF, sem NF ou "Falta emitir a NF" (nf.precisa sem nota). Ao reler o extrato e avançar "ate", passar esses pagamentos para as listas.
+
+## Finanças: Início, Mês e botão + (21/12/2026, pedido da Mari: app "muito confuso")
+- Abas: Início (telaInicio), Mês (telaMes), Cartões, Empréstimos, Reserva, Ano (Visão anual). Entradas e Saídas saíram do menu (st.aba antigo vira "mes"). Celular: Início, Mês, Cartões, Ano + Mais.
+- A TRAVA SAIU (substitui a regra de nov/2026 "só a Visão anual lança"): bloq = false, qualquer tela lança, edita e marca pago.
+- Botão + / "Lançar": Entrou dinheiro, Gastei, Paguei uma conta (todosVencimentos), Compra no cartão.
+- Início: sobra/falta do mês, contas vencidas (abre a lista para pagar), próximos 10 dias, gastos em 4 grupos (GRUPOS: Cartões, Contas da casa, Empréstimos, Dia a dia), atalhos de dívida e reserva.
+- Mês: Entrou/Saiu/Sobrou, filtro Tudo/Entradas/Saídas/Em aberto, lista por dia (linhaMov: tocar no status alterna pago, na linha edita), repasses num bloco separado no fim.
+- dividaCartao: nunca menor que as faturas vencidas e não pagas do cartão.
+- Próximos passos combinados: juntar Cartões e Empréstimos em "Dívidas"; Ano com gráfico + reserva + planilha.

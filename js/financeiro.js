@@ -30,10 +30,10 @@
   const dataBR = (iso) => iso ? new Date(iso + "T00:00:00").toLocaleDateString("pt-BR") : "";
 
   const PERFIS = [{ id: "mari", nome: "Mari Bonetto", curto: "Mari" }, { id: "eduardo", nome: "Eduardo Bonetto", curto: "Eduardo" }];
-  const ABAS = [["dash", "Dashboard"], ["entradas", "Entradas"], ["saidas", "Saídas"], ["cartoes", "Cartões"], ["emprestimos", "Empréstimos"], ["reserva", "Reserva & Investimentos"], ["anual", "Visão anual"]];
-  const NO_CELULAR = ["dash", "anual", "saidas", "cartoes"]; // nov/2026: a Visão anual (onde se lança) fica no menu de baixo; Entradas vai para "Mais" // menu de baixo no celular; o resto fica em "Mais"
-  const CURTO = { dash: "Início", reserva: "Reserva", anual: "Ano" };
-  const TITULO = { dash: "Visão geral", entradas: "Entradas", saidas: "Saídas", cartoes: "Cartões", emprestimos: "Empréstimos", reserva: "Reserva & Investimentos", anual: "Visão anual", acesso: "Acesso" };
+  const ABAS = [["dash", "Início"], ["mes", "Mês"], ["cartoes", "Cartões"], ["emprestimos", "Empréstimos"], ["reserva", "Reserva & Investimentos"], ["anual", "Ano"]];
+  const NO_CELULAR = ["dash", "mes", "cartoes", "anual"]; // nov/2026: a Visão anual (onde se lança) fica no menu de baixo; Entradas vai para "Mais" // menu de baixo no celular; o resto fica em "Mais"
+  const CURTO = { mes: "Mês", dash: "Início", reserva: "Reserva", anual: "Ano" };
+  const TITULO = { mes: "Mês", dash: "Visão geral", entradas: "Entradas", saidas: "Saídas", cartoes: "Cartões", emprestimos: "Empréstimos", reserva: "Reserva & Investimentos", anual: "Visão anual", acesso: "Acesso" };
   const CAT_ENTRADA = ["Salário", "UGC", "PUBLI", "PUBLI COMERCIAL", "MARKETPLACE", "Outros"]; // nov/2026: etiquetas pedidas pela Mari (+ as que ela criar, em dados.etiquetas)
   const CAT_SAIDA = ["Conta fixa", "Cartão", "Empréstimo", "Financiamento", "Dívida pessoal", "Mercado", "Farmácia", "Delivery", "Restaurante", "Streaming", "Assinaturas", "Transporte", "Combustível", "Compras online", "Roupas", "Beleza", "Casa", "Filhos", "Pet", "Saúde", "Educação", "Lazer", "Repasse", "Outros"];
   // nov/2026: a saída ganha o tipo sozinha pelo que ela escreve (ela pode trocar)
@@ -84,6 +84,7 @@
     check: '<svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>',
     olho: '<svg viewBox="0 0 24 24"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>',
     sair: '<svg viewBox="0 0 24 24"><path d="M15 4h4v16h-4M10 8l-4 4 4 4M6 12h10"/></svg>',
+    mes: '<svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4M7 14h3M7 17h6"/></svg>',
     anual: '<svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M3 14h18M9 4v16M15 4v16"/></svg>',
     brilho: '<svg viewBox="0 0 24 24"><path d="M12 3v4M12 17v4M3 12h4M17 12h4M6 6l2.5 2.5M15.5 15.5 18 18M6 18l2.5-2.5M15.5 8.5 18 6"/></svg>',
   };
@@ -197,7 +198,8 @@
   }
   function dividaCartao(c) {
     if (c.status === "Quitado") return 0;
-    if (Number(c.divida) > 0) return Number(c.divida);
+    const vencidas = soma(D().lancamentos.filter((l) => !l.pago && l.data <= hojeIso() && eDoCartao(l, c)));
+    if (Number(c.divida) > 0) return Math.max(Number(c.divida), vencidas);
     return soma(D().lancamentos.filter((l) => !l.pago && eDoCartao(l, c)));
   }
   // ---------- compras no cartão: cada compra soma sozinha na fatura do mês certo ----------
@@ -420,7 +422,8 @@
   function pintar() {
     const p = PERFIS.find((x) => x.id === st.atual);
     const abas = [...ABAS, ...(st.dona ? [["acesso", "Acesso"]] : [])];
-    const bloq = !["anual", "acesso"].includes(st.aba); // nov/2026 (pedido da Mari): só a Visão anual lança e edita; o resto só mostra
+    if (st.aba === "entradas" || st.aba === "saidas") st.aba = "mes";
+    const bloq = false; // dez/2026: a trava saiu, lança e marca pago de qualquer tela // nov/2026 (pedido da Mari): só a Visão anual lança e edita; o resto só mostra
     $("#raiz").innerHTML = tingir(`<div class="fn-app${bloq ? " fn-bloq" : ""}">
       <aside class="fn-lado">
         ${st.dona ? `<a class="fn-voltar" href="../admin/#dashboard">${ICONE.voltar}Voltar ao painel</a>` : ""}
@@ -433,9 +436,9 @@
         <div class="fn-celular-topo">${st.dona ? `<a class="fn-icone fn-voltar-cel" href="../admin/#dashboard" aria-label="Voltar ao painel" title="Voltar ao painel">${ICONE.voltar}</a>` : ""}<b class="fn-dono">${esc(p.nome)}</b><button class="fn-icone" type="button" data-olho aria-label="Esconder valores">${ICONE.olho}</button><button class="fn-icone" type="button" data-sair aria-label="Sair">${ICONE.sair}</button></div>
         <div class="fn-topo"><div><h1>${st.aba === "dash" ? (st.atual === "mari" ? "Oi, Mari! 💜" : "Oi, Eduardo! 💙") : `${TITULO[st.aba]} <em>${esc(p.curto)}</em>`}</h1><p>${st.aba === "dash" ? `Bom momento para cuidar das suas finanças · ${MESES[st.ref.m]} de ${st.ref.y}` : st.aba === "acesso" ? "Quem pode entrar nas finanças" : st.aba === "anual" ? `Navegue pelos meses e acompanhe cada ${st.anoAba === "entrada" ? "entrada" : "saída"}` : `${MESES[st.ref.m]} de ${st.ref.y}`}</p></div>
           <div class="fn-topo-acoes">${st.aba !== "acesso" && st.aba !== "anual" ? `<div class="fn-mes"><button type="button" data-mes="-1" aria-label="Mês anterior">‹</button><span>${MESES[st.ref.m]} ${st.ref.y}</span><button type="button" data-mes="1" aria-label="Próximo mês">›</button></div>
-            <button class="fn-btn" type="button" data-novo="saida">${ICONE.sai}Saída</button><button class="fn-btn principal" type="button" data-novo="entrada">${ICONE.entra}Entrada</button>` : ""}<button class="fn-icone" type="button" data-olho title="Esconder valores" aria-label="Esconder valores">${ICONE.olho}</button></div></div>
+            <button class="fn-btn principal" type="button" data-fab>${ICONE.mais}Lançar</button>` : ""}<button class="fn-icone" type="button" data-olho title="Esconder valores" aria-label="Esconder valores">${ICONE.olho}</button></div></div>
         ${bloq ? `<div class="fn-aviso-bloq">${ICONE.anual}<span>Aqui é só para ver. Para lançar ou mudar valores, use a <b>Visão anual</b>.</span><button class="fn-btn pequeno principal" type="button" data-aba="anual">Abrir a Visão anual</button></div>` : ""}
-        <div id="fn-conteudo">${blocoAjuda(st.aba)}${{ dash: telaDash, entradas: () => telaMovimento("entrada"), saidas: () => telaMovimento("saida"), cartoes: telaCartoes, emprestimos: telaEmprestimos, reserva: telaReserva, anual: telaAnual, acesso: telaAcesso }[st.aba]()}</div>
+        <div id="fn-conteudo">${blocoAjuda(st.aba)}${{ dash: telaInicio, mes: telaMes, entradas: () => telaMovimento("entrada"), saidas: () => telaMovimento("saida"), cartoes: telaCartoes, emprestimos: telaEmprestimos, reserva: telaReserva, anual: telaAnual, acesso: telaAcesso }[st.aba]()}</div>
       </main>
       <nav class="fn-baixo">${NO_CELULAR.map((k) => `<button type="button" data-aba="${k}" class="${st.aba === k ? "on" : ""}">${ICONE[k] || ""}${CURTO[k] || TITULO[k]}</button>`).join("")}<button type="button" data-mais class="${NO_CELULAR.includes(st.aba) ? "" : "on"}">${ICONE.mais3}Mais</button></nav>
       <button class="fn-fab" type="button" data-fab aria-label="Lançar entrada, saída ou compra">${ICONE.mais}</button>
@@ -639,6 +642,7 @@
   }
   // nov/2026 (pedido da Mari): "Como usar esta aba", para não esquecer; fica fechado até ela tocar
   const AJUDA = {
+    mes: ["Entradas e saídas do mês juntas, por dia. Toque no status para marcar como pago ou recebido; toque na linha para editar.", "Repasses ficam num bloco separado no fim: caíram na sua conta, mas não são seus.", "Para lançar, use o botão + (Entrou dinheiro, Gastei, Paguei uma conta)."],
     dash: ["Esta tela só mostra: tudo vem do que você lança na Visão anual.", "Os cartões coloridos do topo abrem o detalhe ao tocar.", "Situação do mês: se sobrou ou faltou, o que mais pesou e quanto das entradas vai para dívidas (o ideal é até 30%).", "Minha jornada: quanto falta de dívida, o seu plano do mês (marca sozinho) e o melhor movimento agora.", "Use as setas do mês no topo para ver outros meses."],
     anual: ["É aqui que você lança e edita tudo, igual à planilha. O resto do app só mostra.", "Escolha Saídas ou Entradas, o ano e o mês. + Nova saída / + Nova entrada para lançar.", "Gasto no cartão: em Nova saída, escolha o cartão em \"Como paguei\". Ele entra dentro da fatura e não soma duas vezes.", "Na linha da fatura, o botão do cartão abre as compras dela: + Compra, editar e \"Veio no banco\".", "Troque a situação (pago, a pagar) direto na tabela. O botão de copiar leva a linha para o mês seguinte."],
     entradas: ["Só mostra as entradas do mês. Para lançar ou mudar, use a Visão anual.", "Entradas do CNPJ (publi e UGC) chegam sozinhas do painel e aparecem com a marca CNPJ.", "Salário, MARKETPLACE e PUBLI COMERCIAL você lança na Visão anual."],
@@ -1000,6 +1004,44 @@
     d.etiquetasV2 = true; salvar();
   }
 
+
+  // ---------- Início e Mês (dez/2026, pedido da Mari: app "muito confuso") ----------
+  const GRUPOS = [["Cartões", (l) => l.categoria === "Cartão"], ["Contas da casa", (l) => l.categoria === "Conta fixa"], ["Empréstimos", (l) => l.categoria === "Empréstimo"], ["Dia a dia", () => true]];
+  const grupoDe = (l) => GRUPOS.find(([, f]) => f(l))[0];
+  const linhaMov = (l) => { const ent = l.tipo === "entrada", sit = l.pago ? "ok" : vencidoL(l) ? "mal" : "amb";
+    return `<div class="fn-mv"><button type="button" class="fn-mv-x" data-editar-l="${esc(l.id)}"><span class="fn-mv-ic ${ent ? "entra" : "sai"}">${ent ? ICONE.entra : ICONE.sai}</span><span class="fn-mv-t"><b>${esc(l.descricao || "Sem nome")}</b><small>${esc(l.categoria || "Outros")}${l.origem === "pj" ? " · CNPJ" : ""}</small></span><span class="fn-mv-v ${ent ? "entra" : ""}">${ent ? "+ " : ""}${R$(l.valor)}</span></button><button type="button" class="fn-mv-st ${sit}" data-pagar="${esc(l.id)}">${l.pago ? (ent ? "Recebido" : "Pago") : sit === "mal" ? "Atrasado" : ent ? "A receber" : "A pagar"}</button></div>`; };
+  function telaInicio() {
+    const d = D(), atual = resumoMes(st.ref.y, st.ref.m), hoje = hojeIso(), sobra = atual.saldo;
+    const vencidas = d.lancamentos.filter((l) => l.tipo === "saida" && !l.pago && !ehRepasse(l) && vencidoL(l)).sort((a, b) => a.data.localeCompare(b.data));
+    const lim = new Date(Date.now() + 10 * 864e5).toISOString().slice(0, 10);
+    const prox = d.lancamentos.filter((l) => !l.pago && !ehRepasse(l) && l.data >= hoje && l.data <= lim).sort((a, b) => a.data.localeCompare(b.data));
+    const sai = semRepasse(atual.saidas), tot = Math.max(1, soma(sai));
+    const grupos = GRUPOS.map(([n]) => [n, soma(sai.filter((l) => grupoDe(l) === n))]).filter(([, v]) => v > 0.004);
+    const nomes = [...new Set(vencidas.map((l) => l.descricao.replace(/^Fatura |^Parcela /, "")))];
+    const dividas = listaDividas(), divTotal = dividas.reduce((a, x) => a + x.saldo, 0);
+    return `<div class="fn-ini-hero ${sobra >= 0 ? "" : "neg"}"><small>${sobra >= 0 ? "Sobra" : "Falta"} para fechar ${MESES[st.ref.m].toLowerCase()}</small><b>${R$(Math.abs(sobra))}</b><span>Entra ${R$(atual.totalEntradas)} · Sai ${R$(atual.totalSaidas)}</span><span>${R$(atual.aReceber)} ainda a receber · ${R$(atual.aPagar)} ainda a pagar</span></div>
+      ${avisoRepasse(atual)}
+      ${vencidas.length ? `<button type="button" class="fn-caixa fn-ini-venc" data-venc-todos><span><b>Contas vencidas</b><small>${esc(nomes.slice(0, 4).join(", "))}${nomes.length > 4 ? " e mais " + (nomes.length - 4) : ""}</small></span><b>${R$(soma(vencidas))}</b></button>` : ""}
+      <div class="fn-grade">
+        <div class="fn-caixa"><h3>Próximos 10 dias</h3>${prox.length ? `<div class="fn-mv-lista">${prox.map(linhaMov).join("")}</div>` : `<p class="fn-vazio">Nada para pagar ou receber nos próximos dias.</p>`}</div>
+        <div class="fn-caixa"><h3>Para onde vai o dinheiro</h3><p class="sub">Saídas de ${MESES[st.ref.m].toLowerCase()}</p>${grupos.length ? grupos.map(([n, v]) => `<div class="fn-ini-g"><span>${n}</span><b>${R$(v)}</b></div><div class="fn-barra"><i style="width:${(v / tot * 100).toFixed(1)}%"></i></div>`).join("") : `<p class="fn-vazio">Nenhuma saída neste mês.</p>`}
+          <button type="button" class="fn-link" data-aba="mes" style="margin-top:10px">Ver o mês inteiro →</button></div>
+      </div>
+      <div class="fn-grade">
+        <button type="button" class="fn-caixa fn-ini-mini" data-aba="cartoes"><small>Dívidas (cartões e empréstimos)</small><b>${R$(divTotal)}</b><span>${dividas.length} em aberto →</span></button>
+        <button type="button" class="fn-caixa fn-ini-mini" data-aba="reserva"><small>Reserva</small><b>${R$(Number(d.reserva.atual) || 0)}</b><span>ver reserva →</span></button>
+      </div>`;
+  }
+  function telaMes() {
+    const atual = resumoMes(st.ref.y, st.ref.m), f = st.mesFiltro || "tudo";
+    const lm = atual.lancamentos.filter((l) => !ehRepasse(l) && (f === "tudo" || (f === "entrada" ? l.tipo === "entrada" : f === "saida" ? l.tipo === "saida" : !l.pago)));
+    const dias = {}; [...lm].sort((a, b) => a.data.localeCompare(b.data) || (a.tipo === "entrada" ? -1 : 1)).forEach((l) => { (dias[l.data] = dias[l.data] || []).push(l); });
+    const SEM = ["domingo", "segunda", "terça", "quarta", "quinta", "sexta", "sábado"];
+    return `<div class="fn-mes-res"><div><small>Entrou</small><b class="entra">${R$(atual.totalEntradas)}</b></div><div><small>Saiu</small><b>${R$(atual.totalSaidas)}</b></div><div><small>${atual.saldo >= 0 ? "Sobrou" : "Faltou"}</small><b class="${atual.saldo >= 0 ? "entra" : "mal"}">${R$(Math.abs(atual.saldo))}</b></div></div>
+      <div class="fn-seg fn-mes-filtro">${[["tudo", "Tudo"], ["entrada", "Entradas"], ["saida", "Saídas"], ["aberto", "Em aberto"]].map(([k, t]) => `<button type="button" data-mes-filtro="${k}" class="${f === k ? "on" : ""}">${t}</button>`).join("")}</div>
+      ${Object.keys(dias).length ? Object.entries(dias).map(([dt, ls]) => `<div class="fn-mes-dia"><p>${dataBR(dt).slice(0, 5)} · ${SEM[new Date(dt + "T00:00:00").getDay()]}</p><div class="fn-caixa fn-mv-lista">${ls.map(linhaMov).join("")}</div></div>`).join("") : `<p class="fn-vazio">Nada aqui em ${MESES[st.ref.m].toLowerCase()}. Use o botão + para lançar.</p>`}
+      ${atual.repasses.length ? `<details class="fn-caixa fn-mes-rep"><summary><b>Repasses do mês</b><span>${R$(atual.repasse)} · não contam como ganho nem gasto</span></summary><div class="fn-mv-lista">${atual.repasses.map(linhaMov).join("")}</div></details>` : ""}`;
+  }
   // ---------- Visão anual (nov/2026, a partir da referência da Mari): meses no topo, o mês escolhido embaixo ----------
   function mudarSituacao(l, sit) {
     const ent = l.tipo === "entrada";
@@ -1407,8 +1449,9 @@
       ids.forEach((id) => { MIN[id] = fechar; }); guardarMin(); pintar();
     }));
     $$("[data-fab]", raiz).forEach((b) => b.addEventListener("click", () => folha("O que você quer lançar?", [
-      { ic: ICONE.entra, t: "Entrada", acao: () => editarLancamento(null, "entrada") },
-      { ic: ICONE.sai, t: "Saída", acao: () => editarLancamento(null, "saida") },
+      { ic: ICONE.entra, t: "Entrou dinheiro", acao: () => editarLancamento(null, "entrada") },
+      { ic: ICONE.sai, t: "Gastei", acao: () => editarLancamento(null, "saida") },
+      { ic: ICONE.check, t: "Paguei uma conta", acao: () => todosVencimentos() },
       { ic: ICONE.cartoes, t: "Compra no cartão", acao: () => editarCompra(null) },
     ])));
     $$("[data-mais]", raiz).forEach((b) => b.addEventListener("click", () => folha("Mais", [
@@ -1416,6 +1459,7 @@
       { ic: ICONE.olho, t: ocultar ? "Mostrar valores" : "Esconder valores", acao: () => { ocultar = !ocultar; try { localStorage.setItem("fn-ocultar", ocultar ? "1" : "0"); } catch (e) { /* sem armazenamento */ } pintar(); } },
       { ic: ICONE.sair, t: "Sair", acao: async () => { await banco.auth.signOut(); telaEntrar(); } },
     ])));
+    $$("[data-mes-filtro]", raiz).forEach((b) => b.addEventListener("click", () => { st.mesFiltro = b.dataset.mesFiltro; pintar(); }));
     $$("[data-sair]", raiz).forEach((b) => b.addEventListener("click", async () => { await banco.auth.signOut(); telaEntrar(); }));
     $$("[data-olho]", raiz).forEach((b) => b.addEventListener("click", () => { ocultar = !ocultar; try { localStorage.setItem("fn-ocultar", ocultar ? "1" : "0"); } catch (e) { /* sem armazenamento */ } pintar(); }));
     $$("[data-mes]", raiz).forEach((b) => b.addEventListener("click", () => { const x = new Date(st.ref.y, st.ref.m + Number(b.dataset.mes), 1); st.ref = { y: x.getFullYear(), m: x.getMonth() }; pintar(); }));
