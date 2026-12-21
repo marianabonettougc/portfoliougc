@@ -2306,7 +2306,7 @@
   .badge.badge-padrao{ box-sizing:border-box; flex:0 0 124px; width:124px; height:28px; padding:0 8px; justify-content:center; font-size:12px; font-weight:500; line-height:1; letter-spacing:0; text-transform:none; white-space:nowrap; }
   @media(max-width:700px){ .badge.badge-padrao{ flex-basis:104px; width:104px; } }
 </style>
-<link rel="stylesheet" href="../../css/jovial.css?v=202612211405">
+<link rel="stylesheet" href="../../css/jovial.css?v=202612211455">
 </head>
 <body>
 <div id="root"></div>
@@ -10411,11 +10411,36 @@ function NotasTerceirosCard({lista, ano}){
     </div>
   );
 }
-// dez/2026 (pedido da Mari): limite do MEI por TODAS as notas emitidas, separadas em Publi e UGC | Conectee | Outras.
+// dez/2026 (pedido da Mari): limite do MEI por TODAS as notas emitidas, separadas em Publi e UGC | Conectee (com a Andressa)
+// | Publi por fora (influencers que ela fechou sozinha) | Salário MD | Afiliação (marketplaces e Kiwify).
 // A lista conferida no Emissor Nacional fica em configuracoes "notas_emitidas_mei" (nunca neste arquivo). Nota nova de job
 // ou da Conectee com número entra sozinha; as outras ela põe em "Nova nota". Cancelada não soma.
-const GRUPOS_NF = [["ugc","Publi e UGC"],["conectee","Conectee"],["outras","Outras"]];
-const COR_NF = {ugc:"#5a3e2e", conectee:"#d3b48f", outras:"#FCEEA8"};
+const GRUPOS_NF = [["ugc","Publi e UGC"],["conectee","Conectee"],["porfora","Publi por fora"],["md","Salário MD"],["afiliacao","Afiliação"]];
+const COR_NF = {ugc:"#5a3e2e", conectee:"#d3b48f", porfora:"#a06f4d", md:"#FCEEA8", afiliacao:"#c98f78"};
+const DICA_NF = {ugc:"Seus trabalhos", conectee:"Publis com a Andressa", porfora:"Influencers que você fechou sozinha", md:"Microfone Digital", afiliacao:"Marketplaces e Kiwify"};
+// minimizar os cartões compridos da aba (lembrado no aparelho; começam fechados)
+function useAbertoNM(k){
+  const [a,setA] = useState(()=>{ try{ return localStorage.getItem("nm-"+k)==="1"; }catch(e){ return false; } });
+  const mudar = (v)=>{ setA(v); try{ localStorage.setItem("nm-"+k, v?"1":"0"); }catch(e){} };
+  return [a, mudar];
+}
+function BotaoNM({aberto, onClick, nome}){
+  return <button type="button" className="nm-min" aria-expanded={aberto} aria-label={(aberto?"Minimizar ":"Abrir ")+nome} title={aberto?"Minimizar":"Abrir"} onClick={onClick}><Icon name={aberto?"expand_less":"expand_more"} size={20}/></button>;
+}
+// tudo o que ela recebeu como afiliada (marketplaces e cursos na Kiwify), com ou sem nota: vem do Finanças CPF.
+// Comissão de outra influencer (assessoria da MD) não entra.
+function useRecebidoAfiliada(ano){
+  const [l,setL] = useState([]);
+  useEffect(()=>{
+    let vivo = true;
+    supabaseClient.from("financeiro_contas").select("dados").eq("id","mari").maybeSingle().then(({data,error})=>{
+      if(error || !vivo) return;
+      setL((((data||{}).dados||{}).lancamentos||[]).filter(x=>x.tipo==="entrada" && x.origem!=="pj" && x.pago && String(x.data).slice(0,4)===String(ano) && /kiwify|hotmart|tiktok shop|\(minha\)|afiliad/i.test((x.descricao||"")+" "+(x.obs||""))).sort((a,b)=>String(b.data).localeCompare(String(a.data))));
+    }, ()=>{});
+    return ()=>{ vivo = false; };
+  },[ano]);
+  return l;
+}
 const TETO_MEI = {2026:81000, 2027:110000, 2028:140000};
 const tetoDoAno = (a) => TETO_MEI[a] || 140000;
 function useNotasEmitidas(state, terceiros){
@@ -10459,6 +10484,7 @@ function useNotasEmitidas(state, terceiros){
 // "entradas_cnpj_mei" (nunca neste arquivo). "fora" = devolução, aparece na lista mas não entra na estimativa.
 function EntradasCNPJ({ano, notas, teto}){
   const [r,setR] = useState({d:null, erro:false});
+  const [aberto,setAberto] = useAbertoNM("entradas");
   useEffect(()=>{
     let vivo = true;
     supabaseClient.from("configuracoes").select("valor").eq("chave","entradas_cnpj_mei").maybeSingle()
@@ -10471,7 +10497,8 @@ function EntradasCNPJ({ano, notas, teto}){
   const d = r.d, sem = d.semNota||[], conta = fcSoma(sem.filter(x=>!x.fora)), est = notas+conta;
   return (
     <div className="card" style={{marginBottom:16}}>
-      <div className="fc-cab"><h3>Entradas na conta do <em>CNPJ</em></h3></div>
+      <div className="fc-cab nm-cab"><h3>Entradas na conta do <em>CNPJ</em></h3>{!aberto && <b>{fmtMoney(d.total)}</b>}<BotaoNM aberto={aberto} onClick={()=>setAberto(!aberto)} nome="Entradas na conta do CNPJ"/></div>
+      {aberto && <>
       <div className="nm-topo" style={{marginBottom:14}}>
         <div><span>Entrou em {ano}</span><b>{fmtMoney(d.total)}</b><small>{d.conta}, até {fmtDataBR(d.ate)}, sem transferências suas</small></div>
         <div><span>Notas + recebido sem nota</span><b className={est>teto?"verm":""}>{fmtMoney(est)}</b><small>{(est/teto*100).toLocaleString("pt-BR",{maximumFractionDigits:1})}% do limite, estimativa</small></div>
@@ -10481,12 +10508,16 @@ function EntradasCNPJ({ano, notas, teto}){
       <div className="nm-ent"><div><b>Sem nota na lista</b><small>Detalhes abaixo</small></div><strong>{fmtMoney(fcSoma(sem))}</strong></div>
       {sem.map(x=><div key={x.desc} className="nm-ent sub"><div><b>{x.desc}</b><small>{x.obs}{x.fora ? " Fora da estimativa." : ""}</small></div><strong>{fmtMoney(x.valor)}</strong></div>)}
       <p className="fc-sub" style={{margin:"14px 0 0"}}>Leve estes valores ao contador: é ele quem confirma o que conta como faturamento, inclusive o que foi repassado. Nota já emitida e ainda não paga está na estimativa, mas não nas entradas.</p>
+      </>}
     </div>
   );
 }
 function LimiteMEITab({nf, ano}){
   const [filtro,setFiltro] = useState("todas");
   const [nova,setNova] = useState(null);
+  const [aberto,setAberto] = useAbertoNM("lista");
+  const afil = useRecebidoAfiliada(ano);
+  const filtrar = (k)=>{ setFiltro(k); if(k!=="todas") setAberto(true); };
   if(nf.erro && !nf.lista) return <div className="fc"><div className="card"><p className="fc-vazio">Não consegui ler as notas agora. Volte nesta aba daqui a pouco.</p></div></div>;
   if(!nf.lista) return <div className="fc"><div className="card"><p className="fc-vazio">Carregando as notas...</p></div></div>;
   const doAno = nf.notas.filter(x=>String(x.em).slice(0,4)===String(ano)), validas = doAno.filter(x=>!x.cancelada), canceladas = doAno.filter(x=>x.cancelada);
@@ -10518,12 +10549,14 @@ function LimiteMEITab({nf, ano}){
           : total>teto*.9 ? <p className="nm-aviso"><Icon name="warning" size={17}/><span>{total>teto ? "Você passou do limite do ano." : "Você está perto do limite do ano."} Fale com um contador antes de emitir mais notas.</span></p> : null}
         <p className="fc-sub" style={{margin:"12px 0 0"}}>Soma das notas pelo valor cheio e pela data de emissão, com o que foi repassado. O que você recebeu sem nota também conta no faturamento do MEI e não está nesta soma: veja abaixo, em Entradas na conta do CNPJ.</p>
       </div>
-      <div className="fc-tres" style={{marginBottom:16}}>
-        {g.map(x=><button key={x.k} type="button" className={"fc-n nm-g"+(filtro===x.k?" on":"")} aria-pressed={filtro===x.k} onClick={()=>setFiltro(filtro===x.k?"todas":x.k)}>
-          <span><i style={{background:COR_NF[x.k]}}/>{x.t}</span><b>{fmtMoney(x.v)}</b><small>{x.n} {x.n===1?"nota":"notas"} · {pct(x.v)} do limite</small></button>)}
+      <div className="nm-grupos">
+        {g.map(x=><button key={x.k} type="button" className={"fc-n nm-g"+(filtro===x.k?" on":"")} aria-pressed={filtro===x.k} onClick={()=>filtrar(filtro===x.k?"todas":x.k)}>
+          <span><i style={{background:COR_NF[x.k]}}/>{x.t}</span><b>{fmtMoney(x.v)}</b><small>{x.n} {x.n===1?"nota":"notas"} · {pct(x.v)} do limite</small><small>{x.k==="afiliacao" && afil.length ? "Recebido ao todo: "+fmtMoney(fcSoma(afil)) : DICA_NF[x.k]}</small></button>)}
       </div>
       <EntradasCNPJ ano={ano} notas={total} teto={teto}/>
       <div className="card">
+        <div className="fc-cab nm-cab"><h3>Todas as <em>notas</em></h3>{!aberto && <b>{validas.length} {validas.length===1?"nota":"notas"} · {fmtMoney(total)}</b>}<BotaoNM aberto={aberto} onClick={()=>setAberto(!aberto)} nome="Todas as notas"/></div>
+        {aberto && <>
         <div className="tabs" style={{marginBottom:8, flexWrap:"wrap"}}>
           {[["todas","Todas",validas.length], ...g.map(x=>[x.k,x.t,x.n]), ["canceladas","Canceladas",canceladas.length]].map(([k,t,n])=><div key={k} className={"tab "+(filtro===k?"active":"")} onClick={()=>setFiltro(k)}>{t} ({n})</div>)}
         </div>
@@ -10535,6 +10568,11 @@ function LimiteMEITab({nf, ano}){
           <strong className={x.cancelada?"canc":""}>{fmtMoney(x.valor)}</strong>
         </div>)}
         {nf.conferidoEm && <p className="fc-sub" style={{margin:"14px 0 0"}}>Lista conferida no Emissor Nacional em {new Date(nf.conferidoEm).toLocaleDateString("pt-BR")}. Nota de job ou da Conectee com número entra sozinha; para as outras, use Nova nota.</p>}
+        {filtro==="afiliacao" && afil.length>0 && <div className="nm-afil">
+          <div className="nm-ent"><div><b>Tudo o que você recebeu como afiliada em {ano}</b><small>Com e sem nota, pelo Finanças CPF. Só as notas acima entram no total do limite.</small></div><strong>{fmtMoney(fcSoma(afil))}</strong></div>
+          {afil.map(x=><div key={x.id} className="nm-ent sub"><div><b>{x.descricao}</b><small>{fmtDataBR(x.data)}</small></div><strong>{fmtMoney(x.valor)}</strong></div>)}
+        </div>}
+        </>}
       </div>
       {nova && <Modal title="Nova nota" onClose={()=>setNova(null)}>
         <div className="nm-form">
@@ -11021,7 +11059,7 @@ function Financeiro({state, updateState, go, pessoal, semTopo}){
                   <span>{pct.toFixed(1)}% utilizado</span>
                   <span>{faturamentoAno>tetoMEI ? "Passou" : "Falta"}: {fmtMoney(Math.abs(tetoMEI-faturamentoAno))}</span>
                 </div>
-                {porNota && <button className="btn btn-ghost btn-sm" onClick={()=>setPageTab("Limite MEI")}>Ver por grupo: Publi e UGC, Conectee e outras</button>}
+                {porNota && <button className="btn btn-ghost btn-sm" onClick={()=>setPageTab("Limite MEI")}>Ver por grupo de nota</button>}
                 {!porNota && <div style={{fontSize:13, color:"var(--graphite-soft)"}}>Previsão até dezembro (recebido + a receber): <strong style={{color:"var(--graphite)"}}>{fmtMoney(projecaoAnual)}</strong></div>}
                 {!porNota && cpfRecebido>0 && <div style={{fontSize:13, color:"var(--graphite-soft)", marginTop:6}}>Inclui {fmtMoney(cpfRecebido)} de notas emitidas para terceiros e do Finanças CPF, pelo valor cheio (com o que foi repassado).</div>}
                 {notasTerc.erro && <div style={{fontSize:13, color:"var(--wine)", marginTop:6}}>Não consegui ler as notas da Conectee agora, então elas podem estar fora desta conta.</div>}

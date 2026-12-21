@@ -783,3 +783,4 @@ Pedido da Mari: três áreas no menu Conteúdo (Conteúdos, Meus roteiros, Refer
 - AO EMITIR OU CANCELAR NOTA PARA ELA: atualizar também essa lista (e conferidoEm quando reler o Emissor inteiro).
 - O cartão "Limite MEI" de Notas e MEI usa a mesma soma quando há lista no ano. Teto por ano em TETO_MEI (81 mil em 2026, 110 mil em 2027, 140 mil em 2028).
 - Cartão "Entradas na conta do CNPJ" (EntradasCNPJ, 21/12/2026): extrato do Inter PJ comparado com as notas. Fonte: configuracoes "entradas_cnpj_mei" = {ano: {conta, ate, total, comNota, notaAnterior, semNota [{desc, obs, valor, fora}]}}. É um retrato conferido à mão, não atualiza sozinho: ao reler o extrato, refazer os valores e "ate". Valores nunca no repositório.
+- "Entradas na conta do CNPJ" e "Todas as notas" abrem e fecham na setinha (useAbertoNM, localStorage nm-entradas e nm-lista; começam fechados com o total à vista). Tocar num grupo abre a lista.
