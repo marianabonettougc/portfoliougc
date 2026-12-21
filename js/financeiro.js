@@ -33,7 +33,7 @@
   const ABAS = [["dash", "Dashboard"], ["entradas", "Entradas"], ["saidas", "Saídas"], ["cartoes", "Cartões"], ["emprestimos", "Empréstimos"], ["reserva", "Reserva & Investimentos"], ["anual", "Visão anual"]];
   const NO_CELULAR = ["dash", "anual", "saidas", "cartoes"]; // nov/2026: a Visão anual (onde se lança) fica no menu de baixo; Entradas vai para "Mais" // menu de baixo no celular; o resto fica em "Mais"
   const CURTO = { dash: "Início", reserva: "Reserva", anual: "Ano" };
-  const TITULO = { dash: "Visão geral", entradas: "Entradas", saidas: "Saídas", cartoes: "Cartões", emprestimos: "Empréstimos", reserva: "Reserva & Investimentos", anual: "Visão anual", acesso: "Acesso" };
+  const TITULO = { plano: "Plano de ação", dash: "Visão geral", entradas: "Entradas", saidas: "Saídas", cartoes: "Cartões", emprestimos: "Empréstimos", reserva: "Reserva & Investimentos", anual: "Visão anual", acesso: "Acesso" };
   const CAT_ENTRADA = ["Salário", "UGC", "PUBLI", "PUBLI COMERCIAL", "MARKETPLACE", "Outros"]; // nov/2026: etiquetas pedidas pela Mari (+ as que ela criar, em dados.etiquetas)
   const CAT_SAIDA = ["Conta fixa", "Cartão", "Empréstimo", "Financiamento", "Dívida pessoal", "Mercado", "Farmácia", "Delivery", "Restaurante", "Streaming", "Assinaturas", "Transporte", "Combustível", "Compras online", "Roupas", "Beleza", "Casa", "Filhos", "Pet", "Saúde", "Educação", "Lazer", "Repasse", "Outros", "Carro e moto", "Juros e tarifas", "Pix para pessoas", "Saque em dinheiro", "A identificar"];
   // nov/2026: a saída ganha o tipo sozinha pelo que ela escreve (ela pode trocar)
@@ -77,6 +77,7 @@
     sai: '<svg viewBox="0 0 24 24"><path d="M7 17 17 7M9 7h8v8"/></svg>',
     carteira: '<svg viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="13" rx="3"/><path d="M16 12.5h2M3 9h15a3 3 0 0 0-3-3"/></svg>',
     queda: '<svg viewBox="0 0 24 24"><path d="M3 7l6 6 4-4 8 8M15 17h6v-6"/></svg>',
+    plano: '<svg viewBox="0 0 24 24"><path d="M5 21V4M5 4h11l-2 4 2 4H5"/></svg>',
     bandeira: '<svg viewBox="0 0 24 24"><path d="M5 21V4M5 4h11l-2 4 2 4H5"/></svg>',
     mais: '<svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>',
     lapis: '<svg viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg>',
@@ -440,10 +441,13 @@
     } finally { st.trocando = false; }
   }
 
+  // aba "Plano de ação" (21/12/2026, pedido da Mari): logo depois do Dashboard, só em quem tem planoAcao
+  const abasDe = () => [ABAS[0], ...(planoA() ? [["plano", "Plano de ação"]] : []), ...ABAS.slice(1), ...(st.dona ? [["acesso", "Acesso"]] : [])];
   function pintar() {
+    if (st.aba === "plano" && !planoA()) st.aba = "dash";
     const p = PERFIS.find((x) => x.id === st.atual);
-    const abas = [...ABAS, ...(st.dona ? [["acesso", "Acesso"]] : [])];
-    const bloq = !["anual", "acesso", "cartoes"].includes(st.aba); // só a Visão anual e Cartões (dez/2026) lançam e editam; o resto só mostra
+    const abas = abasDe();
+    const bloq = !["anual", "acesso", "cartoes", "plano"].includes(st.aba); // só a Visão anual e Cartões (dez/2026) lançam e editam; o resto só mostra
     $("#raiz").innerHTML = tingir(`<div class="fn-app${bloq ? " fn-bloq" : ""}">
       <aside class="fn-lado">
         ${st.dona ? `<a class="fn-voltar" href="../admin/#dashboard">${ICONE.voltar}Voltar ao painel</a>` : ""}
@@ -454,11 +458,11 @@
       </aside>
       <main class="fn-principal">
         <div class="fn-celular-topo">${st.dona ? `<a class="fn-icone fn-voltar-cel" href="../admin/#dashboard" aria-label="Voltar ao painel" title="Voltar ao painel">${ICONE.voltar}</a>` : ""}${st.dona ? trocaPerfil() : `<b class="fn-dono">${esc(p.nome)}</b>`}<button class="fn-icone" type="button" data-olho aria-label="Esconder valores">${ICONE.olho}</button><button class="fn-icone" type="button" data-sair aria-label="Sair">${ICONE.sair}</button></div>
-        <div class="fn-topo"><div><h1>${st.aba === "dash" ? (st.atual === "mari" ? "Oi, Mari! 💜" : "Oi, Eduardo! 💙") : `${TITULO[st.aba]} <em>${esc(p.curto)}</em>`}</h1><p>${st.aba === "dash" ? `Bom momento para cuidar das suas finanças · ${MESES[st.ref.m]} de ${st.ref.y}` : st.aba === "acesso" ? "Quem pode entrar nas finanças" : st.aba === "anual" ? `Navegue pelos meses e acompanhe cada ${st.anoAba === "entrada" ? "entrada" : "saída"}` : `${MESES[st.ref.m]} de ${st.ref.y}`}</p></div>
-          <div class="fn-topo-acoes">${st.aba !== "acesso" && st.aba !== "anual" ? `<div class="fn-mes"><button type="button" data-mes="-1" aria-label="Mês anterior">‹</button><span>${MESES[st.ref.m]} ${st.ref.y}</span><button type="button" data-mes="1" aria-label="Próximo mês">›</button></div>
+        <div class="fn-topo"><div><h1>${st.aba === "dash" ? (st.atual === "mari" ? "Oi, Mari! 💜" : "Oi, Eduardo! 💙") : `${TITULO[st.aba]} <em>${esc(p.curto)}</em>`}</h1><p>${st.aba === "dash" ? `Bom momento para cuidar das suas finanças · ${MESES[st.ref.m]} de ${st.ref.y}` : st.aba === "acesso" ? "Quem pode entrar nas finanças" : st.aba === "plano" ? "O que pagar primeiro e como sair das dívidas" : st.aba === "anual" ? `Navegue pelos meses e acompanhe cada ${st.anoAba === "entrada" ? "entrada" : "saída"}` : `${MESES[st.ref.m]} de ${st.ref.y}`}</p></div>
+          <div class="fn-topo-acoes">${!["acesso", "anual", "plano"].includes(st.aba) ? `<div class="fn-mes"><button type="button" data-mes="-1" aria-label="Mês anterior">‹</button><span>${MESES[st.ref.m]} ${st.ref.y}</span><button type="button" data-mes="1" aria-label="Próximo mês">›</button></div>
             ${st.aba === "cartoes" ? `<button class="fn-btn principal" type="button" data-fab>${ICONE.mais}Lançar</button>` : `<button class="fn-btn" type="button" data-novo="saida">${ICONE.sai}Saída</button><button class="fn-btn principal" type="button" data-novo="entrada">${ICONE.entra}Entrada</button>`}` : ""}<button class="fn-icone" type="button" data-olho title="Esconder valores" aria-label="Esconder valores">${ICONE.olho}</button></div></div>
         ${bloq ? `<div class="fn-aviso-bloq">${ICONE.anual}<span>Aqui é só para ver. Para lançar ou mudar valores, use a <b>Visão anual</b>.</span><button class="fn-btn pequeno principal" type="button" data-aba="anual">Abrir a Visão anual</button></div>` : ""}
-        <div id="fn-conteudo">${blocoAjuda(st.aba)}${{ dash: telaDash, entradas: () => telaMovimento("entrada"), saidas: () => telaMovimento("saida"), cartoes: telaCartoes, emprestimos: telaEmprestimos, reserva: telaReserva, anual: telaAnual, acesso: telaAcesso }[st.aba]()}</div>
+        <div id="fn-conteudo">${blocoAjuda(st.aba)}${{ dash: telaDash, plano: telaPlano, entradas: () => telaMovimento("entrada"), saidas: () => telaMovimento("saida"), cartoes: telaCartoes, emprestimos: telaEmprestimos, reserva: telaReserva, anual: telaAnual, acesso: telaAcesso }[st.aba]()}</div>
       </main>
       <nav class="fn-baixo">${NO_CELULAR.map((k) => `<button type="button" data-aba="${k}" class="${st.aba === k ? "on" : ""}">${ICONE[k] || ""}${CURTO[k] || TITULO[k]}</button>`).join("")}<button type="button" data-mais class="${NO_CELULAR.includes(st.aba) ? "" : "on"}">${ICONE.mais3}Mais</button></nav>
       <button class="fn-fab" type="button" data-fab aria-label="Lançar entrada, saída ou compra">${ICONE.mais}</button>
@@ -608,7 +612,7 @@
     const proximos = d.lancamentos.filter((l) => l.tipo === "saida" && !l.pago).filter((l) => { const dias = (new Date(l.data + "T00:00:00") - new Date(hojeIso() + "T00:00:00")) / 864e5; return dias <= 30; }).sort((a, b) => a.data.localeCompare(b.data)).slice(0, 40);
     const dE = delta(ent, entA), dS = delta(sai, saiA, true);
     const ganho = ganhoAno(st.ref.y); // entradas do ano (18/12/2026, pedido da Mari)
-    return `${telaPlano()}<div class="fn-kpis seis">
+    return `<div class="fn-kpis seis">
         ${kpi("Entrou no mês", R$(ent), "entra", `${R$(atual.aReceber)} a receber`, "", dE, "entrou")}
         ${kpi("Saiu no mês", R$(sai), "sai", `${R$(atual.aPagar)} a pagar`, "", dS, "saiu")}
         ${kpi(sobra >= 0 ? "Sobrou no mês" : "Faltou no mês", R$(sobra), "carteira", "entradas menos saídas", sobra >= 0 ? "destaque" : "ruim", null, "sobra")}
@@ -819,6 +823,7 @@
   }
   // nov/2026 (pedido da Mari): "Como usar esta aba", para não esquecer; fica fechado até ela tocar
   const AJUDA = {
+    plano: ["Que dinheiro paga o quê: as contas do próximo mês, separadas entre o salário e o vale.", "Os passos se marcam sozinhos, conforme as contas são pagas.", "Antes de parcelar, simule a compra aqui para ver o peso nos próximos meses."],
     dash: ["Esta tela só mostra: tudo vem do que você lança na Visão anual.", "Os cartões coloridos do topo abrem o detalhe ao tocar.", "Situação do mês: se sobrou ou faltou, o que mais pesou e quanto das entradas vai para dívidas (o ideal é até 30%).", "Minha jornada: quanto falta de dívida, o seu plano do mês (marca sozinho) e o melhor movimento agora.", "Use as setas do mês no topo para ver outros meses."],
     anual: ["É aqui que você lança e edita tudo, igual à planilha. O resto do app só mostra.", "Escolha Saídas ou Entradas, o ano e o mês. + Nova saída / + Nova entrada para lançar.", "Gasto no cartão: em Nova saída, escolha o cartão em \"Como paguei\". Ele entra dentro da fatura e não soma duas vezes.", "Na linha da fatura, o botão do cartão abre as compras dela: + Compra, editar e \"Veio no banco\".", "Troque a situação (pago, a pagar) direto na tabela. O botão de copiar leva a linha para o mês seguinte."],
     entradas: ["Só mostra as entradas do mês. Para lançar ou mudar, use a Visão anual.", "Entradas do CNPJ (publi e UGC) chegam sozinhas do painel e aparecem com a marca CNPJ.", "Salário, MARKETPLACE e PUBLI COMERCIAL você lança na Visão anual."],
@@ -1610,7 +1615,7 @@
       { ic: ICONE.cartoes, t: "Compra no cartão", acao: () => editarCompra(null) },
     ])));
     $$("[data-mais]", raiz).forEach((b) => b.addEventListener("click", () => folha("Mais", [
-      ...[...ABAS, ...(st.dona ? [["acesso", "Acesso"]] : [])].filter(([k]) => !NO_CELULAR.includes(k)).map(([k, t]) => ({ ic: ICONE[k], t: k === "reserva" ? "Reserva e investimentos" : t, acao: () => { st.aba = k; pintar(); window.scrollTo(0, 0); } })),
+      ...abasDe().filter(([k]) => !NO_CELULAR.includes(k)).map(([k, t]) => ({ ic: ICONE[k], t: k === "reserva" ? "Reserva e investimentos" : t, acao: () => { st.aba = k; pintar(); window.scrollTo(0, 0); } })),
       { ic: ICONE.olho, t: ocultar ? "Mostrar valores" : "Esconder valores", acao: () => { ocultar = !ocultar; try { localStorage.setItem("fn-ocultar", ocultar ? "1" : "0"); } catch (e) { /* sem armazenamento */ } pintar(); } },
       { ic: ICONE.sair, t: "Sair", acao: async () => { await banco.auth.signOut(); telaEntrar(); } },
     ])));
