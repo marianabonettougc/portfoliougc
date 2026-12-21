@@ -775,3 +775,5 @@ a{color:var(--principal)}
 .fn-poupou{margin:14px 0 0;padding:10px 12px;border-radius:12px;background:var(--verde-suave);color:var(--verde);font-size:13px}
 @media (max-width:900px){.fn-grade.fn-pa{grid-template-columns:minmax(0,1fr)}}
 @media (max-width:600px){.fn-recado{flex-wrap:wrap}.fn-recado p{flex-basis:calc(100% - 40px)}.fn-recado .fn-link{margin-left:36px}}
+
+.fn-ini-g{display:flex;justify-content:space-between;gap:12px;font-size:14px;margin-top:10px}

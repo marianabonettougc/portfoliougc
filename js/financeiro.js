@@ -550,11 +550,23 @@
     st.pausaOk = k; const i = impactoParcela(valor, n);
     return `Pausa antes de parcelar: são ${R$(i.parcela)} por mês até ${i.fim}, em cima de ${R$(i.ja)} que já vencem em ${i.mes}. Dá para esperar 24 horas? Se a compra já foi feita, toque em Salvar de novo.`;
   }
+  // Que dinheiro paga o quê (21/12/2026, regra da Mari): planoAcao.pagamentos [{t, x, dia, ids}], avisosMes {"AAAA-MM": texto}
+  function blocoPagamentos() {
+    const gs = planoA().pagamentos || []; if (!gs.length) return "";
+    const d = D(), ids = gs.flatMap((g) => g.ids || []), hoje = hojeIso().slice(0, 7);
+    const contas = d.lancamentos.filter((l) => l.tipo === "saida" && Number(l.valor) > 0 && l.data.slice(0, 7) >= hoje && ids.some((id) => lancDe(l, id)));
+    const ym = contas.filter((l) => !l.pago).map((l) => l.data.slice(0, 7)).sort()[0]; if (!ym) return "";
+    const mes = contas.filter((l) => l.data.startsWith(ym)), aviso = (planoA().avisosMes || {})[ym];
+    const lado = (g) => { const ls = mes.filter((l) => (g.ids || []).some((id) => lancDe(l, id))).sort((a, b) => a.data.localeCompare(b.data));
+      return `<div class="fn-caixa"><h3>${esc(g.t)}</h3><p class="sub">${esc(g.x || "")}</p>${ls.length ? ls.map((l) => `<div class="fn-ini-g"><span>${l.pago ? "✓ " : ""}${esc(l.descricao.replace(/^Fatura /, ""))} · dia ${Number(l.data.slice(8))}</span><b>${R$(l.valor)}</b></div>`).join("") + `<div class="fn-ini-g"><b>Total</b><b>${R$(soma(ls))}</b></div>` : `<p class="fn-vazio">Nada para pagar com ele neste mês.</p>`}</div>`; };
+    return `<div class="fn-caixa" style="margin-bottom:14px"><h3>Que dinheiro paga o quê · ${MESES[Number(ym.slice(5)) - 1]}</h3><p class="sub">Contas do mês: ${R$(soma(mes))}</p>${aviso ? `<p style="margin:0 0 12px;font-size:13px"><b>Atenção:</b> ${esc(aviso)}</p>` : ""}<div class="fn-grade" style="margin-bottom:0">${gs.map(lado).join("")}</div></div>`;
+  }
   function telaPlano() {
     const pa = planoA(); if (!pa) return "";
     const ps = (pa.passos || []).map((p) => ({ ...p, ...passoPlano(p) })), agora = ps.findIndex((p) => !p.ok && !p.pausa), des = pa.desejos || [], desistiu = des.filter((x) => x.fim === "desistiu");
     const espera = des.filter((x) => !x.fim);
     return `<div class="fn-recado"><span aria-hidden="true">💙</span><p>${esc(recadoHoje())}</p><button type="button" class="fn-link" data-recado>Outro recado</button></div>
+      ${blocoPagamentos()}
       <div class="fn-grade fn-pa">
         <div class="fn-caixa"><h3>Plano de ação</h3><p class="sub">Um passo de cada vez. O app marca sozinho o que já foi feito.</p>
           <ol class="fn-pa-lista">${ps.map((p, i) => `<li class="${p.ok ? "ok" : p.mal ? "mal" : p.pausa ? "pausa" : i === agora ? "agora" : ""}"><span class="n">${p.ok ? "✓" : p.pausa ? "Ⅱ" : i + 1}</span><div><b>${esc(p.t)}</b>${i === agora ? `<em>Comece por aqui</em>` : ""}<small>${esc(p.x || "")}</small><strong>${esc(p.info)}</strong>${p.pausa ? "" : `<div class="fn-barra"><i style="width:${Math.round(Math.max(0, Math.min(1, p.pct)) * 100)}%"></i></div>`}</div></li>`).join("")}</ol></div>
