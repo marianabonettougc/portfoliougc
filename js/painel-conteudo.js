@@ -733,18 +733,17 @@
     const rot = roteiroDe(p);
     // conteúdo com roteiro abre na leitura "Gravar" (js/roteiro-leitura.js); o formulário fica em "Editar"
     const textoRot = (o) => (rot && rot.conteudo) || o.desenvolvimento || "";
-    const leitura = Boolean(p.id && window.RoteiroLeitura && textoRot(p));
+    const leitura = Boolean(p.id && window.RoteiroLeitura), comRot = Boolean(textoRot(p) || p.roteiro_id);
     const blocoRoteiro = p.roteiro_id ? `<details class="pc-editor-secao pc-roteiro" open><summary><strong>Roteiro</strong><span>${rot ? esc([rot.cliente && String(rot.cliente).trim(), rot.etapa].filter(Boolean).join(" · ") || "guardado no editor de roteiros") : "guardado no editor de roteiros"}</span></summary><div class="pc-editor-conteudo">
         ${rot && rot.conteudo ? `<div class="pc-rot-texto">${esc(rot.conteudo)}</div>` : `<p class="pc-ajuda">O texto deste roteiro fica no editor de roteiros. Toque em Editar roteiro para ver e mudar.</p>`}
         <div class="pc-rot-acoes"><button class="btn" type="button" data-abrir-roteiro>${ic.brilho}Editar roteiro</button>${rot && rot.conteudo ? `<button class="btn" type="button" data-copiar-roteiro>Copiar roteiro</button>` : ""}</div>
         </div></details>` : "";
     dlg.innerHTML = `<div class="janela-cabeca"><div><small class="janela-sobretitulo">Conteúdos · ${esc(nomeStatus(p.status || "Ideia"))}</small><h2>${p.id ? esc(p.tema || "Conteúdo") : "Novo conteúdo"}</h2></div><button class="icone-btn" type="button" data-fechar aria-label="Fechar">${ic.x}</button></div>
-      ${leitura ? `<div class="rl-abas" role="tablist"><button type="button" role="tab" data-rl-modo="ler">Gravar</button><button type="button" role="tab" data-rl-modo="editar">Editar</button></div><div class="janela-corpo rl-corpo" data-rl-corpo></div>` : ""}
+      ${leitura ? `<div class="rl-abas" role="tablist"><button type="button" role="tab" data-rl-modo="ler">${comRot ? "Gravar" : "Ideia"}</button><button type="button" role="tab" data-rl-modo="editar">Editar</button></div><div class="janela-corpo rl-corpo" data-rl-corpo></div>` : ""}
       <div class="janela-corpo pc-form pc-editor-compacto">
         ${insp.link ? `<div class="pc-ref"><small>Referência</small><a href="${esc(insp.link)}" target="_blank" rel="noopener">${esc(insp.perfil || "Abrir o post")} · abrir no Instagram</a>${insp.legenda ? `<span>${esc(insp.legenda)}</span>` : ""}${insp.colecao ? `<em>pasta ${esc(insp.colecao)}</em>` : ""}</div>` : ""}
         <section class="pc-editor-bloco">
-          <div class="pc-editor-bloco-cab"><span class="pc-editor-numero">01</span><div><strong>Informações</strong><small>Quando e como este conteúdo será publicado</small></div></div>
-          <label class="campo pc-largo"><span>Título do conteúdo</span><input name="tema" value="${esc(p.tema)}"></label>
+                    <label class="campo pc-largo"><span>Título do conteúdo</span><input name="tema" value="${esc(p.tema)}"></label>
           <div class="pc-editor-dados-grid">
             <label class="campo"><span>Publicação</span><input type="date" name="data" value="${esc(p.data || "")}"></label>
             <label class="campo"><span>Gravação</span><input type="date" name="data_gravacao" value="${esc(p.data_gravacao || "")}"></label>
@@ -753,36 +752,35 @@
             <label class="campo"><span>Etapa de produção</span><select name="status">${COLUNAS.map((x) => `<option value="${esc(x)}" ${x === p.status ? "selected" : ""}>${esc(nomeStatus(x))}</option>`).join("")}</select></label>
           </div>
         </section>
-        <section class="pc-editor-bloco">
-          <div class="pc-editor-bloco-cab"><span class="pc-editor-numero">02</span><div><strong>Classificação</strong><small>Organize o conteúdo por tipo, nicho e pilar</small></div></div>
+        ${blocoRoteiro}
+        <details class="pc-editor-secao"${p.id && !p.roteiro_id && comRot ? " open" : ""}><summary><strong>Gancho, roteiro e legenda</strong></summary><div class="pc-editor-conteudo">
+        <label class="campo pc-largo"><span>Gancho</span><textarea name="hook" rows="2">${esc(p.hook)}</textarea></label>
+        <div class="pg-usar-linha"><button type="button" class="btn btn-mini" data-usar-gancho>${ic.brilho}Usar um gancho magnético</button><button type="button" class="btn btn-mini pg-auto-btn" data-gancho-auto title="A IA escolhe o gancho que mais combina com este produto e já preenche">${ic.brilho}Escolher o melhor pra mim</button>${(st.ganchos || []).filter((g) => p.id && g.post_id === p.id).map((g) => `<span class="pg-testando">testando: ${esc(semAspas(g.texto).slice(0, 60))}</span>`).join("")}</div>
+        ${ganchos.length ? `<details class="pc-editor-extra pc-editor-ganchos"><summary>Outras opções de gancho (${ganchos.length})</summary><div class="pc-ganchos">${ganchos.map((g) => `<button type="button" class="cr-chip" data-gancho>${esc(g)}</button>`).join("")}</div></details>` : ""}
+        <label class="campo pc-largo"><span>Roteiro</span><textarea name="desenvolvimento" rows="9">${esc(p.desenvolvimento)}</textarea></label>
+        <label class="campo pc-largo"><span>CTA</span><input name="cta" value="${esc(p.cta)}"></label>
+        <label class="campo pc-largo"><span>Legenda e hashtags</span><textarea name="legenda" rows="4">${esc(p.legenda)}</textarea></label>
+        ${insp.duracao_seg || (!insp.link && insp.perfil) ? `<p class="pc-ajuda">${!insp.link && insp.perfil ? `Inspirado em ${esc(insp.perfil)}. ` : ""}${insp.duracao_seg ? `Duração estimada: ${insp.duracao_seg}s.` : ""}</p>` : ""}
+        </div></details>
+        <details class="pc-editor-secao"${p.id && !comRot && p.notas ? " open" : ""}><summary><strong>Notas</strong></summary><div class="pc-editor-conteudo">
+        <label class="campo pc-largo"><span>Notas</span><textarea name="notas" rows="2">${esc(p.notas)}</textarea></label>
+        </div></details>
+        <details class="pc-editor-secao"><summary><strong>Classificação e objetivo</strong></summary><div class="pc-editor-conteudo">
           <div class="pc-editor-class-grid">
             <label class="campo"><span>Tipo</span><select name="tipo_conteudo"><option value=""></option>${opt(TIPOS_CONTEUDO, p.tipo_conteudo)}</select></label>
             <label class="campo"><span>Nicho</span><select name="nicho"><option value=""></option>${opt([...new Set([...NICHOS, ...(p.nicho ? [p.nicho] : [])])], p.nicho)}</select></label>
             <label class="campo"><span>Pilar</span><select name="pilar"><option value=""></option>${opt([...new Set([...(st.perfil.pilares || []).map((x) => x.nome), ...(p.pilar ? [p.pilar] : [])])], p.pilar)}</select></label>
             <label class="campo"><span>Marca <small>(somente para publicidade)</small></span><input name="marca" value="${esc(p.marca || "")}" placeholder="Nome da marca"></label>
           </div>
-          ${p.id ? `<div class="pc-editor-refazer"><div><strong>Quer testar outra abordagem?</strong><small>Peça um ajuste e gere uma nova versão deste conteúdo.</small></div><div class="pc-linha"><input class="entrada" id="pc-ajuste" placeholder="Ex.: mais leve, trocar o produto ou o gancho"><button class="btn" type="button" data-refazer>Refazer</button></div></div>` : ""}
-        </section>
-        ${blocoRoteiro}
-        <details class="pc-editor-secao" open><summary><strong>03 · Estratégia</strong><span>Direção criativa, objetivo e gancho</span></summary><div class="pc-editor-conteudo">
         <div class="pc-grade3">
           <label class="campo"><span>Tipo de roteiro</span><select name="tipo_roteiro"><option value=""></option>${opt(ROTEIROS, p.tipo_roteiro)}</select></label>
           <label class="campo"><span>Tipo de UGC</span><select name="tipo_ugc"><option value=""></option>${opt(tipos, p.tipo_ugc)}</select></label>
           <label class="campo"><span>Funil</span><select name="funil">${opt(FUNIS, p.funil)}</select></label>
         </div>
-        ${p.porque ? `<details class="pc-editor-extra"><summary>Por que atrai marca</summary><p>${esc(p.porque)}</p></details>` : ""}
         <label class="campo pc-largo"><span>Objetivo</span><input name="proposito" value="${esc(p.proposito)}" placeholder="Para que serve esse conteúdo no seu perfil"></label>
-        <label class="campo pc-largo"><span>Hook</span><textarea name="hook" rows="2">${esc(p.hook)}</textarea></label>
-        <div class="pg-usar-linha"><button type="button" class="btn btn-mini" data-usar-gancho>${ic.brilho}Usar um gancho magnético</button><button type="button" class="btn btn-mini pg-auto-btn" data-gancho-auto title="A IA escolhe o gancho que mais combina com este produto e já preenche">${ic.brilho}Escolher o melhor pra mim</button>${(st.ganchos || []).filter((g) => p.id && g.post_id === p.id).map((g) => `<span class="pg-testando">testando: ${esc(semAspas(g.texto).slice(0, 60))}</span>`).join("")}</div>
-        ${ganchos.length ? `<details class="pc-editor-extra pc-editor-ganchos"><summary>Outras opções de gancho (${ganchos.length})</summary><div class="pc-ganchos">${ganchos.map((g) => `<button type="button" class="cr-chip" data-gancho>${esc(g)}</button>`).join("")}</div></details>` : ""}
+        ${p.porque ? `<details class="pc-editor-extra"><summary>Por que atrai marca</summary><p>${esc(p.porque)}</p></details>` : ""}
         </div></details>
-        <details class="pc-editor-secao"${leitura && !p.roteiro_id ? " open" : ""}><summary><strong>04 · Roteiro e publicação</strong><span>Desenvolvimento, CTA, legenda e notas</span></summary><div class="pc-editor-conteudo">
-        <label class="campo pc-largo"><span>Desenvolvimento do roteiro</span><textarea name="desenvolvimento" rows="9">${esc(p.desenvolvimento)}</textarea></label>
-        <label class="campo pc-largo"><span>CTA</span><input name="cta" value="${esc(p.cta)}"></label>
-        <label class="campo pc-largo"><span>Legenda e hashtags</span><textarea name="legenda" rows="4">${esc(p.legenda)}</textarea></label>
-        <label class="campo pc-largo"><span>Notas</span><textarea name="notas" rows="2">${esc(p.notas)}</textarea></label>
-        ${insp.duracao_seg || (!insp.link && insp.perfil) ? `<p class="pc-ajuda">${!insp.link && insp.perfil ? `Inspirado em ${esc(insp.perfil)}. ` : ""}${insp.duracao_seg ? `Duração estimada: ${insp.duracao_seg}s.` : ""}</p>` : ""}
-        </div></details>
+        ${p.id ? `<details class="pc-editor-secao"><summary><strong>Pedir outra versão para a IA</strong></summary><div class="pc-editor-conteudo"><div class="pc-editor-refazer"><div class="pc-linha"><input class="entrada" id="pc-ajuste" placeholder="Ex.: mais leve, trocar o produto ou o gancho"><button class="btn" type="button" data-refazer>Refazer</button></div></div></div></details>` : ""}
       </div>
       <div class="janela-rodape pc-editor-rodape">${p.id ? `<button class="btn btn-perigo" type="button" data-excluir>Excluir</button>` : ""}<span class="pc-editor-espaco"></span>
         ${p.id && !p.roteiro_id ? `<details class="pc-editor-mais"><summary>Mais ações <span>⌄</span></summary><div class="pc-editor-mais-menu"><button class="btn" type="button" data-quadro title="Copia o que está aqui para o editor de roteiros e liga os dois">Levar para o editor de roteiros</button><button class="btn" type="button" data-skill>Criar roteiro com a Skill</button></div></details>` : ""}
@@ -798,6 +796,8 @@
         if (modo !== "ler") return;
         const o = ler(), corpo = $("[data-rl-corpo]", dlg);
         corpo.innerHTML = window.RoteiroLeitura.html(o, textoRot(o)); corpo.scrollTop = 0;
+        const cs = $("[data-rl-criar]", corpo); if (cs) cs.addEventListener("click", () => { const b = $("[data-skill]", dlg); if (b) b.click(); });
+        const ab = $("[data-rl-abrir]", corpo); if (ab) ab.addEventListener("click", () => { const b = $("[data-abrir-roteiro]", dlg); if (b) b.click(); });
         const cl = $("[data-rl-legenda]", corpo);
         if (cl) cl.addEventListener("click", async () => { try { await navigator.clipboard.writeText(o.legenda); toast("Legenda copiada."); } catch (e) { toast("Não consegui copiar.", true); } });
         const cp = $("[data-rl-completar]", corpo);

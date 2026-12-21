@@ -153,15 +153,23 @@
       else r.cenas.unshift({ nome: g ? "Gancho escolhido" : "Gancho", fala: p.hook, mostrar: [], tela: [], avulso: true });
     }
     if (p.cta && !tudo().includes(limpo(p.cta))) r.cenas.push({ nome: "CTA", fala: p.cta, mostrar: [], tela: [], avulso: true });
-    const notas = String(p.notas || ""), ms = notas.match(/(?:^|\n)\s*STORIES\s*:\s*([\s\S]+)$/i);
-    const stories = ms ? ms[1].trim() : "", resto = (ms ? notas.slice(0, ms.index) : notas).trim();
+    // notas: parágrafo repetido aparece uma vez só; "STORIES:" vai para o bloco de Stories
+    const vistos = new Set(), st = [], nt = []; let em = nt;
+    String(p.notas || "").split(/\r?\n/).map((x) => x.trim()).filter(Boolean).forEach((x) => {
+      const ms = x.match(/^STORIES\s*:\s*(.*)$/i);
+      if (ms) { em = st; x = ms[1]; } else if (/^[A-ZÀ-Ú][\wÀ-ú ]{2,24}:\s/.test(x)) em = nt;
+      const k = limpo(x); if (!k || vistos.has(k)) return; vistos.add(k); em.push(x);
+    });
+    const stories = st.join("\n"), resto = nt.join("\n");
+    const insp = p.inspiracao || {}, link = /^https?:\/\//.test(insp.link || "") ? insp.link : "";
+    const ideia = !String(texto || "").trim() && !p.roteiro_id;
     const faltam = [...new Set([...r.cenas, ...r.stories].flatMap((c) => [c.fala, ...c.mostrar, ...c.tela].flatMap(falta)).concat(falta(p.legenda)).map((x) => x.slice(1, -1).trim()))];
     const palavras = r.varios > 1 ? 0 : r.cenas.map((c) => c.fala).join(" ").split(/\s+/).filter(Boolean).length;
     const md = r.duracao.match(/(?:=|cerca de)\s*(\d+)\s*s/), seg = carr || foto || !palavras ? 0 : md ? Number(md[1]) : Math.round(palavras / 2.75);
     const nCenas = r.cenas.length;
     const rot = carr ? "O que escrever" : "O que falar";
     const data = p.data ? new Date(p.data + "T12:00:00").toLocaleDateString("pt-BR", { weekday: "short", day: "2-digit", month: "2-digit" }).replace(".", "") : "";
-    const fatos = [["Formato", p.formato], ["Posta", [data, p.horario].filter(Boolean).join(" · ")], ["Grava", p.data_gravacao ? p.data_gravacao.slice(8, 10) + "/" + p.data_gravacao.slice(5, 7) : ""], ["Duração", seg ? `cerca de ${seg} s` : ""], [carr ? "Slides" : "Cenas", foto ? "" : nCenas], ["Marca", p.marca]].filter((x) => x[1]);
+    const fatos = [["Formato", p.formato], ["Posta", [data, p.horario].filter(Boolean).join(" · ")], ["Grava", p.data_gravacao ? p.data_gravacao.slice(8, 10) + "/" + p.data_gravacao.slice(5, 7) : ""], ["Duração", seg && !ideia ? `cerca de ${seg} s` : ""], [carr ? "Slides" : "Cenas", foto || ideia ? "" : nCenas], ["Marca", p.marca], ["Para", ideia ? p.proposito : ""], ["Funil", ideia ? p.funil : ""], ["Tipo", ideia ? p.tipo_ugc : ""]].filter((x) => x[1]);
     const cartao = (c, i) => `${c.titulo ? `<li class="rl-titulo">${esc(c.titulo)}</li>` : ""}<li class="rl-cena${/^Gancho/.test(c.nome) || (i === 0 && !foto && c.tipo !== "story") ? " rl-gancho" : ""}"><span class="rl-n">${i + 1}</span><div class="rl-c">
         <small class="rl-nome">${esc(c.nome)}${c.parte && c.parte !== c.nome ? ` · ${esc(c.parte)}` : ""}</small>
         ${c.fala ? `<p class="rl-fala"><span class="sr-only">${rot}: </span>${marcar(c.fala).replace(/(^|<br>)\(([^()]{3,60})\)\s*/g, '$1<small class="rl-tom">$2</small>')}</p>` : ""}
@@ -174,12 +182,16 @@
     return `<div class="rl">
       <dl class="rl-fatos">${fatos.map(([a, b]) => `<div><dt>${a}</dt><dd>${esc(b)}</dd></div>`).join("")}</dl>
       ${faltam.length ? `<section class="rl-falta"><div><strong>Falta completar ${faltam.length === 1 ? "1 informação" : faltam.length + " informações"}</strong><button class="btn btn-mini" type="button" data-rl-completar>Completar</button></div><ul>${faltam.map((x) => `<li>${esc(x)}</li>`).join("")}</ul></section>` : ""}
-      ${!lido ? `<h3 class="rl-h">O <em>roteiro</em></h3><p class="rl-caixa">${marcar(texto)}</p>` : ""}
-      ${nCenas ? `<h3 class="rl-h">${foto ? "A <em>foto</em>" : carr ? "Slide a <em>slide</em>" : "Cena a <em>cena</em>"}</h3><ol class="rl-cenas">${r.cenas.map(cartao).join("")}</ol>` : ""}
+      ${link ? `<a class="btn rl-ref" href="${esc(link)}" target="_blank" rel="noopener">Ver a referência${insp.perfil ? " · " + esc(insp.perfil) : ""}</a>` : ""}
+      ${ideia ? `${resto ? `<h3 class="rl-h">A <em>ideia</em></h3><div class="rl-ideia">${nt.map((x) => `<p>${marcar(maiuscula(x.replace(/^Intuito\s*:\s*/i, "")))}</p>`).join("")}</div>` : ""}
+        <section class="rl-falta rl-sem"><div><strong>Ainda sem roteiro</strong><button class="btn btn-principal" type="button" data-rl-criar>Criar roteiro</button></div></section>` : ""}
+      ${!ideia && !String(texto || "").trim() ? `<section class="rl-falta rl-sem"><div><strong>O texto está no editor de roteiros</strong><button class="btn btn-principal" type="button" data-rl-abrir>Abrir roteiro</button></div></section>` : ""}
+      ${!lido && String(texto || "").trim() ? `<h3 class="rl-h">O <em>roteiro</em></h3><p class="rl-caixa">${marcar(texto)}</p>` : ""}
+      ${nCenas ? `<h3 class="rl-h">${ideia ? "Já <em>definido</em>" : foto ? "A <em>foto</em>" : carr ? "Slide a <em>slide</em>" : "Cena a <em>cena</em>"}</h3><ol class="rl-cenas">${r.cenas.map(cartao).join("")}</ol>` : ""}
       ${r.takes.length ? `<h3 class="rl-h">Takes para <em>gravar</em></h3><ol class="rl-takes">${r.takes.map((x) => `<li>${marcar(x)}</li>`).join("")}</ol>` : ""}
       ${stories || r.stories.length ? `<h3 class="rl-h">Nos <em>Stories</em></h3>${r.storiesNota ? `<p>${esc(r.storiesNota.replace(/\)$/, "").replace(/ \(/, " · "))}</p>` : ""}${stories ? `<p class="rl-caixa">${marcar(stories)}</p>` : ""}${r.stories.length ? `<ol class="rl-cenas rl-stories">${r.stories.map(cartao).join("")}</ol>` : ""}` : ""}
       ${p.legenda || r.legenda.length ? `<h3 class="rl-h">Legenda ${p.legenda ? `<button class="btn btn-mini" type="button" data-rl-legenda>Copiar</button>` : ""}</h3><p class="rl-caixa">${marcar(p.legenda || r.legenda.join("\n"))}</p>` : ""}
-      ${dobra("Mais informações", par("Objetivo", p.proposito) + par("Por que atrai marca", p.porque) + par("Funil", p.funil) + par("Tipo de UGC", p.tipo_ugc) + par("Duração", r.duracao) + par("Sobre a legenda", p.legenda ? r.legenda.join("\n") : "") + par("Do roteiro", r.extra.join("\n")) + par("Notas", resto))}
+      ${dobra("Mais informações", par("Objetivo", ideia ? "" : p.proposito) + par("Por que atrai marca", p.porque) + par("Funil", ideia ? "" : p.funil) + par("Tipo de UGC", ideia ? "" : p.tipo_ugc) + par("Duração", r.duracao) + par("Sobre a legenda", p.legenda ? r.legenda.join("\n") : "") + par("Do roteiro", r.extra.join("\n")) + par("Notas", ideia ? "" : resto))}
     </div>`;
   }
   raiz.RoteiroLeitura = { ler, html };

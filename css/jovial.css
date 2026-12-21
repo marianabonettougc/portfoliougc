@@ -251,3 +251,8 @@ dialog[data-modo="ler"] .pc-editor-compacto,dialog[data-modo="ler"] .pc-editor-r
 .rl-stories .rl-gancho{background:#fff;border-color:rgba(107,74,53,.16)}
 .rl-titulo{margin:16px 0 0;font-size:17px;font-weight:600;color:var(--escuro)}
 .rl-tom{display:block;font:500 12.5px/1.6 "Poppins",sans-serif;letter-spacing:0;color:#7a5a45}
+.rl-ideia p{margin:0 0 10px;font-size:18px;line-height:1.55;font-weight:500;max-width:60ch}
+.rl-sem{margin:18px 0 6px}.rl-ref{margin:0 0 14px}
+.pc-editor-compacto .pc-editor-dados-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+.pc-editor-compacto .pc-editor-refazer{padding:0;border:0;background:none}.pc-editor-compacto .pc-editor-refazer .pc-linha{flex:1}
+@media (max-width:700px){.pc-editor-compacto .pc-editor-dados-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.pc-editor-compacto .pc-editor-secao>summary{flex-direction:row;align-items:center}}
