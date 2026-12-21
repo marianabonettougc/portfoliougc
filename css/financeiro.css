@@ -742,3 +742,36 @@ a{color:var(--principal)}
 .fn-troca button.on{background:var(--principal);color:#fff}
 .fn-celular-topo .fn-troca{margin:0;flex:1;max-width:220px}
 .fn-celular-topo .fn-troca button{padding:9px 10px}
+
+/* dez/2026: plano de ação, pausa antes de parcelar e recado do dia (painel do Eduardo) */
+.fn-recado{display:flex;align-items:center;gap:12px;background:var(--principal);color:#fff;border-radius:var(--raio);padding:16px 18px;margin-bottom:14px}
+.fn-recado p{margin:0;flex:1;font-size:15.5px;font-weight:500;line-height:1.45}
+.fn-recado .fn-link{color:#fff;white-space:nowrap}
+.fn-pa{align-items:start}
+.fn-pa-lista{list-style:none;margin:0;padding:0}
+.fn-pa-lista li{display:flex;gap:12px;padding:13px 0;border-top:1px solid var(--linha)}
+.fn-pa-lista li:first-child{border-top:0;padding-top:0}
+.fn-pa-lista .n{flex:0 0 30px;height:30px;border-radius:50%;display:grid;place-items:center;font-size:13px;font-weight:700;background:var(--bege);color:var(--principal)}
+.fn-pa-lista li>div{flex:1;min-width:0}
+.fn-pa-lista b{font-size:14.5px;font-weight:600}
+.fn-pa-lista em{font-style:normal;font-size:11px;font-weight:600;margin-left:8px;padding:2px 9px;border-radius:999px;background:var(--principal);color:#fff;white-space:nowrap}
+.fn-pa-lista small{display:block;font-size:12.5px;line-height:1.5;color:var(--texto);opacity:.75;margin:3px 0 5px}
+.fn-pa-lista strong{display:block;font-size:12.5px;font-weight:600;margin-bottom:6px}
+.fn-pa-lista .fn-barra{height:6px}
+.fn-pa-lista .agora .n{background:var(--principal);color:#fff}
+.fn-pa-lista .ok .n{background:var(--verde-suave);color:var(--verde)}
+.fn-pa-lista .ok .fn-barra i{background:var(--verde)}
+.fn-pa-lista .mal .n{background:var(--vermelho-suave);color:var(--vermelho)}
+.fn-pa-lista .mal strong{color:var(--vermelho)}
+.fn-pausa{display:grid;gap:10px}
+.fn-pausa>div{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:10px}
+.fn-pausa label{font-size:12.5px;display:grid;gap:4px}
+.fn-pausa .fn-entrada{font-size:16px}
+.fn-pausa-cx{margin-top:12px;padding:14px;border-radius:14px;background:var(--bege);font-size:13.5px;line-height:1.5}
+.fn-pausa-cx p{margin:0 0 8px}.fn-pausa-cx ul{margin:0 0 8px;padding-left:18px}
+.fn-pa h4{font-size:13.5px;margin:16px 0 6px}
+.fn-desejos>div{display:flex;align-items:center;gap:8px;padding:8px 0;border-top:1px solid var(--linha)}
+.fn-desejos p{margin:0;flex:1;min-width:0}.fn-desejos b{font-size:13.5px;overflow-wrap:anywhere}.fn-desejos small{display:block;font-size:12px;color:var(--suave)}
+.fn-poupou{margin:14px 0 0;padding:10px 12px;border-radius:12px;background:var(--verde-suave);color:var(--verde);font-size:13px}
+@media (max-width:900px){.fn-grade.fn-pa{grid-template-columns:minmax(0,1fr)}}
+@media (max-width:600px){.fn-recado{flex-wrap:wrap}.fn-recado p{flex-basis:calc(100% - 40px)}.fn-recado .fn-link{margin-left:36px}}
