@@ -621,7 +621,6 @@
         ${kpi(`Ganhei em ${st.ref.y}`, R$(ganho.recebido), "entra", ganho.aReceber > 0.004 ? `+ ${R$(ganho.aReceber)} a receber` : "ver mês a mês", "", null, "ano")}
       </div>
       ${avisoRepasse(atual)}
-      ${blocoGanhos(atual.entradas)}
       <div class="fn-grade">
         ${graficoAno(anos)}
         <div class="fn-caixa"><h3>Reserva de segurança</h3><p class="sub">Meta: ${d.reserva.metaMeses || 6} meses de gastos</p>
@@ -923,18 +922,6 @@
       add(cat, Number(l.valor) || 0);
     });
     return Object.entries(porCat).filter(([, v]) => v > 0.004).sort((a, b) => b[1] - a[1]);
-  }
-  // Eduardo (21/12/2026, pedido da Mari): o que ele recebe sempre separado em salário, vale, férias, 13º...
-  const GANHOS_EMP = ["Salário", "Vale", "Férias", "13º salário", "PLR / bônus", "Extra da empresa"];
-  function blocoGanhos(ents) {
-    if (st.atual !== "eduardo") return "";
-    const por = (ls) => { const o = {}; ls.forEach((l) => { const k = l.categoria || "Outros"; o[k] = (o[k] || 0) + (Number(l.valor) || 0); }); return o; };
-    const mes = por(ents), ano = por(D().lancamentos.filter((l) => l.tipo === "entrada" && l.pago && l.data.slice(0, 4) === String(st.ref.y)));
-    const outras = Object.keys({ ...mes, ...ano }).filter((k) => !GANHOS_EMP.includes(k) && ((mes[k] || 0) >= 0.01 || ano[k] >= 1)).sort((a, b) => (ano[b] || 0) - (ano[a] || 0));
-    const tot = (o, ks) => ks.reduce((a, k) => a + (o[k] || 0), 0), v = (x) => (x > 0.004 ? R$(x) : "–");
-    const lin = (k) => `<tr><td>${esc(k)}</td><td class="num">${v(mes[k] || 0)}</td><td class="num">${v(ano[k] || 0)}</td></tr>`;
-    const soma2 = (t, ks) => `<tr><td><b>${t}</b></td><td class="num"><b>${v(tot(mes, ks))}</b></td><td class="num"><b>${v(tot(ano, ks))}</b></td></tr>`;
-    return `<div class="fn-caixa" style="margin-bottom:14px"><h3>O que entrou, separado</h3><p class="sub">Trabalho de um lado, o resto do outro</p><div class="fn-rolar"><table class="fn-tabela" style="min-width:0"><thead><tr><th>Tipo</th><th class="num">${MESES[st.ref.m]}</th><th class="num">Recebido em ${st.ref.y}</th></tr></thead><tbody>${GANHOS_EMP.map(lin).join("")}${soma2("Total do trabalho", GANHOS_EMP)}${outras.map(lin).join("")}${outras.length ? soma2("Total das outras entradas", outras) : ""}</tbody></table></div></div>`;
   }
   function porFormaPagamento(lm) {
     const grupos = {}, add = (k, v) => { grupos[k] = (grupos[k] || 0) + (Number(v) || 0); };
