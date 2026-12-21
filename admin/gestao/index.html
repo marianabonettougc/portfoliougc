@@ -2306,7 +2306,7 @@
   .badge.badge-padrao{ box-sizing:border-box; flex:0 0 124px; width:124px; height:28px; padding:0 8px; justify-content:center; font-size:12px; font-weight:500; line-height:1; letter-spacing:0; text-transform:none; white-space:nowrap; }
   @media(max-width:700px){ .badge.badge-padrao{ flex-basis:104px; width:104px; } }
 </style>
-<link rel="stylesheet" href="../../css/jovial.css?v=202612211515">
+<link rel="stylesheet" href="../../css/jovial.css?v=202612211530">
 </head>
 <body>
 <div id="root"></div>
@@ -10415,9 +10415,9 @@ function NotasTerceirosCard({lista, ano}){
 // | Publi por fora (influencers que ela fechou sozinha) | Salário MD | Afiliação (marketplaces e Kiwify).
 // A lista conferida no Emissor Nacional fica em configuracoes "notas_emitidas_mei" (nunca neste arquivo). Nota nova de job
 // ou da Conectee com número entra sozinha; as outras ela põe em "Nova nota". Cancelada não soma.
-const GRUPOS_NF = [["ugc","Publi e UGC"],["conectee","Conectee"],["porfora","Publi por fora"],["md","Salário MD"],["afiliacao","Afiliação"]];
-const COR_NF = {ugc:"#5a3e2e", conectee:"#d3b48f", porfora:"#a06f4d", md:"#FCEEA8", afiliacao:"#c98f78"};
-const DICA_NF = {ugc:"Seus trabalhos", conectee:"Publis com a Andressa", porfora:"Influencers que você fechou sozinha", md:"Microfone Digital", afiliacao:"Marketplaces e Kiwify"};
+const GRUPOS_NF = [["ugc","Publi e UGC"],["conectee","Conectee"],["porfora","Publi por fora"],["md","Salário MD"],["afiliacao","Afiliação"],["assessoria","Assessoria Afiliação"]];
+const COR_NF = {ugc:"#5a3e2e", conectee:"#d3b48f", porfora:"#a06f4d", md:"#FCEEA8", afiliacao:"#c98f78", assessoria:"#8a634b"};
+const DICA_NF = {ugc:"Seus trabalhos", conectee:"Publis com a Andressa", porfora:"Influencers que você fechou sozinha", md:"Microfone Digital", afiliacao:"Suas comissões", assessoria:"TACs das meninas da MD"};
 // minimizar os cartões compridos da aba (lembrado no aparelho; começam fechados)
 function useAbertoNM(k){
   const [a,setA] = useState(()=>{ try{ return localStorage.getItem("nm-"+k)==="1"; }catch(e){ return false; } });
@@ -10570,17 +10570,17 @@ function LimiteMEITab({nf, ano, state}){
       </div>
       <div className="nm-grupos">
         {g.map(x=><button key={x.k} type="button" className={"fc-n nm-g"+(filtro===x.k?" on":"")} aria-pressed={filtro===x.k} onClick={()=>filtrar(filtro===x.k?"todas":x.k)}>
-          <span><i style={{background:COR_NF[x.k]}}/>{x.t}</span><b>{fmtMoney(x.v)}</b><small>{x.n} {x.n===1?"nota":"notas"} · {pct(x.v)} do limite</small><small>{x.k==="afiliacao" && afil.length ? "Você como afiliada: "+fmtMoney(fcSoma(afil))+(tac.length ? " · TACs da MD: "+fmtMoney(fcSoma(tac)) : "") : DICA_NF[x.k]}</small></button>)}
+          <span><i style={{background:COR_NF[x.k]}}/>{x.t}</span><b>{fmtMoney(x.k==="assessoria" ? fcSoma(tac) : x.v)}</b><small>{x.k==="assessoria" ? tac.length+(tac.length===1?" comissão":" comissões")+(x.n ? " · "+fmtMoney(x.v)+" em notas" : " · sem nota") : x.n+(x.n===1?" nota":" notas")+" · "+pct(x.v)+" do limite"}</small><small>{x.k==="afiliacao" && afil.length ? "Só suas · recebido: "+fmtMoney(fcSoma(afil)) : DICA_NF[x.k]}</small></button>)}
       </div>
       <EntradasCNPJ ano={ano} notas={total} teto={teto} state={state}/>
       <div className="card">
         <div className="fc-cab nm-cab"><h3>Todas as <em>notas</em></h3>{!aberto && <b>{validas.length} {validas.length===1?"nota":"notas"} · {fmtMoney(total)}</b>}<BotaoNM aberto={aberto} onClick={()=>setAberto(!aberto)} nome="Todas as notas"/></div>
         {aberto && <>
         <div className="tabs" style={{marginBottom:8, flexWrap:"wrap"}}>
-          {[["todas","Todas",validas.length], ...g.map(x=>[x.k,x.t,x.n]), ["canceladas","Canceladas",canceladas.length]].map(([k,t,n])=><div key={k} className={"tab "+(filtro===k?"active":"")} onClick={()=>setFiltro(k)}>{t} ({n})</div>)}
+          {[["todas","Todas",validas.length], ...g.map(x=>[x.k,x.t,x.k==="assessoria"?tac.length:x.n]), ["canceladas","Canceladas",canceladas.length]].map(([k,t,n])=><div key={k} className={"tab "+(filtro===k?"active":"")} onClick={()=>setFiltro(k)}>{t} ({n})</div>)}
         </div>
         {filtro==="canceladas" && <p className="fc-sub" style={{margin:"0 0 6px"}}>Nota cancelada não conta no limite.</p>}
-        {!lista.length && <p className="fc-vazio">Nenhuma nota aqui.</p>}
+        {!lista.length && !(filtro==="assessoria" && tac.length>0) && <p className="fc-vazio">Nenhuma nota aqui.</p>}
         {lista.map(x=><div key={x.n} className="nm-lin">
           <div><b>{x.desc||x.tomador||"Nota "+x.n}</b><small>NF {x.n} · {fmtDataBR(x.em)}{x.tomador && x.tomador!==x.desc ? " · "+x.tomador : ""}</small></div>
           <select aria-label={"Grupo da nota "+x.n} value={x.cancelada?"cancelada":x.grupo} onChange={e=>mudar(x,e.target.value)}>{GRUPOS_NF.map(([k,t])=><option key={k} value={k}>{t}</option>)}<option value="cancelada">Cancelada</option></select>
@@ -10591,8 +10591,8 @@ function LimiteMEITab({nf, ano, state}){
           <div className="nm-ent"><div><b>Tudo o que você recebeu como afiliada em {ano}</b><small>Com e sem nota, pelo Finanças CPF. Só as notas acima entram no total do limite.</small></div><strong>{fmtMoney(fcSoma(afil))}</strong></div>
           {afil.map(x=><div key={x.id} className="nm-ent sub"><div><b>{x.descricao}</b><small>{fmtDataBR(x.data)}</small></div><strong>{fmtMoney(x.valor)}</strong></div>)}
         </div>}
-        {filtro==="afiliacao" && tac.length>0 && <div className="nm-afil">
-          <div className="nm-ent"><div><b>TACs da MD em {ano}</b><small>Sua parte nas vendas das meninas na Shopee, Mercado Livre e Amazon. Toque no nome para ver uma por uma.</small></div><strong>{fmtMoney(fcSoma(tac))}</strong></div>
+        {filtro==="assessoria" && tac.length>0 && <div className="nm-afil">
+          <div className="nm-ent"><div><b>Assessoria Afiliação em {ano}</b><small>TACs da MD: sua parte nas vendas das meninas na Shopee, Mercado Livre e Amazon. Toque no nome para ver uma por uma. Não entra no total das notas.</small></div><strong>{fmtMoney(fcSoma(tac))}</strong></div>
           {tacPor.map(([k,l])=><details key={k} className="nm-tac"><summary className="nm-ent sub"><div><b>{k}</b><small>{l.length} {l.length===1?"comissão":"comissões"}</small></div><strong>{fmtMoney(fcSoma(l))}</strong></summary>
             {l.map(x=><div key={x.id} className="nm-ent sub dentro"><div><b>{x.descricao}</b><small>{fmtDataBR(x.data)}</small></div><strong>{fmtMoney(x.valor)}</strong></div>)}
           </details>)}
