@@ -731,11 +731,15 @@
     const ganchos = Array.isArray(p.ganchos) ? p.ganchos : [];
     const insp = p.inspiracao || {};
     const rot = roteiroDe(p);
+    // conteúdo com roteiro abre na leitura "Gravar" (js/roteiro-leitura.js); o formulário fica em "Editar"
+    const textoRot = (o) => (rot && rot.conteudo) || o.desenvolvimento || "";
+    const leitura = Boolean(p.id && window.RoteiroLeitura && textoRot(p));
     const blocoRoteiro = p.roteiro_id ? `<details class="pc-editor-secao pc-roteiro" open><summary><strong>Roteiro</strong><span>${rot ? esc([rot.cliente && String(rot.cliente).trim(), rot.etapa].filter(Boolean).join(" · ") || "guardado no editor de roteiros") : "guardado no editor de roteiros"}</span></summary><div class="pc-editor-conteudo">
         ${rot && rot.conteudo ? `<div class="pc-rot-texto">${esc(rot.conteudo)}</div>` : `<p class="pc-ajuda">O texto deste roteiro fica no editor de roteiros. Toque em Editar roteiro para ver e mudar.</p>`}
         <div class="pc-rot-acoes"><button class="btn" type="button" data-abrir-roteiro>${ic.brilho}Editar roteiro</button>${rot && rot.conteudo ? `<button class="btn" type="button" data-copiar-roteiro>Copiar roteiro</button>` : ""}</div>
         </div></details>` : "";
     dlg.innerHTML = `<div class="janela-cabeca"><div><small class="janela-sobretitulo">Conteúdos · ${esc(nomeStatus(p.status || "Ideia"))}</small><h2>${p.id ? esc(p.tema || "Conteúdo") : "Novo conteúdo"}</h2></div><button class="icone-btn" type="button" data-fechar aria-label="Fechar">${ic.x}</button></div>
+      ${leitura ? `<div class="rl-abas" role="tablist"><button type="button" role="tab" data-rl-modo="ler">Gravar</button><button type="button" role="tab" data-rl-modo="editar">Editar</button></div><div class="janela-corpo rl-corpo" data-rl-corpo></div>` : ""}
       <div class="janela-corpo pc-form pc-editor-compacto">
         ${insp.link ? `<div class="pc-ref"><small>Referência</small><a href="${esc(insp.link)}" target="_blank" rel="noopener">${esc(insp.perfil || "Abrir o post")} · abrir no Instagram</a>${insp.legenda ? `<span>${esc(insp.legenda)}</span>` : ""}${insp.colecao ? `<em>pasta ${esc(insp.colecao)}</em>` : ""}</div>` : ""}
         <section class="pc-editor-bloco">
@@ -772,7 +776,7 @@
         <div class="pg-usar-linha"><button type="button" class="btn btn-mini" data-usar-gancho>${ic.brilho}Usar um gancho magnético</button><button type="button" class="btn btn-mini pg-auto-btn" data-gancho-auto title="A IA escolhe o gancho que mais combina com este produto e já preenche">${ic.brilho}Escolher o melhor pra mim</button>${(st.ganchos || []).filter((g) => p.id && g.post_id === p.id).map((g) => `<span class="pg-testando">testando: ${esc(semAspas(g.texto).slice(0, 60))}</span>`).join("")}</div>
         ${ganchos.length ? `<details class="pc-editor-extra pc-editor-ganchos"><summary>Outras opções de gancho (${ganchos.length})</summary><div class="pc-ganchos">${ganchos.map((g) => `<button type="button" class="cr-chip" data-gancho>${esc(g)}</button>`).join("")}</div></details>` : ""}
         </div></details>
-        <details class="pc-editor-secao"><summary><strong>04 · Roteiro e publicação</strong><span>Desenvolvimento, CTA, legenda e notas</span></summary><div class="pc-editor-conteudo">
+        <details class="pc-editor-secao"${leitura && !p.roteiro_id ? " open" : ""}><summary><strong>04 · Roteiro e publicação</strong><span>Desenvolvimento, CTA, legenda e notas</span></summary><div class="pc-editor-conteudo">
         <label class="campo pc-largo"><span>Desenvolvimento do roteiro</span><textarea name="desenvolvimento" rows="9">${esc(p.desenvolvimento)}</textarea></label>
         <label class="campo pc-largo"><span>CTA</span><input name="cta" value="${esc(p.cta)}"></label>
         <label class="campo pc-largo"><span>Legenda e hashtags</span><textarea name="legenda" rows="4">${esc(p.legenda)}</textarea></label>
@@ -785,6 +789,27 @@
         <button class="btn btn-principal" type="button" data-salvar>Salvar alterações</button></div>`;
     const ler = () => { const o = { ...p }; delete o.ganchoTeste; $$("[name]", dlg).forEach((el) => { o[el.name] = el.value.trim() || null; }); o.status = o.status || "Ideia"; return o; };
     $("[data-fechar]", dlg).addEventListener("click", () => dlg.close());
+    delete dlg.dataset.modo;
+    if (leitura) {
+      const irPara = (modo) => {
+        dlg.dataset.modo = modo;
+        $$("[data-rl-modo]", dlg).forEach((b) => b.setAttribute("aria-selected", String(b.dataset.rlModo === modo)));
+        dlg.scrollTop = 0;
+        if (modo !== "ler") return;
+        const o = ler(), corpo = $("[data-rl-corpo]", dlg);
+        corpo.innerHTML = window.RoteiroLeitura.html(o, textoRot(o)); corpo.scrollTop = 0;
+        const cl = $("[data-rl-legenda]", corpo);
+        if (cl) cl.addEventListener("click", async () => { try { await navigator.clipboard.writeText(o.legenda); toast("Legenda copiada."); } catch (e) { toast("Não consegui copiar.", true); } });
+        const cp = $("[data-rl-completar]", corpo);
+        if (cp) cp.addEventListener("click", () => {
+          irPara("editar");
+          const alvo = p.roteiro_id ? $("[data-abrir-roteiro]", dlg) : $("[name=desenvolvimento]", dlg); if (!alvo) return;
+          alvo.scrollIntoView({ block: "center" }); alvo.focus({ preventScroll: true });
+        });
+      };
+      $$("[data-rl-modo]", dlg).forEach((b) => b.addEventListener("click", () => irPara(b.dataset.rlModo)));
+      irPara("ler");
+    }
     $$("[data-gancho]", dlg).forEach((b) => b.addEventListener("click", () => { const h = $("[name=hook]", dlg); const antigo = h.value; h.value = b.textContent; b.textContent = antigo; }));
     delete dlg.dataset.ganchoTeste; if (p.ganchoTeste) dlg.dataset.ganchoTeste = String(p.ganchoTeste);
     const ug = $("[data-usar-gancho]", dlg);

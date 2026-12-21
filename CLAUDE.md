@@ -752,3 +752,7 @@ Pedido da Mari: três áreas no menu Conteúdo (Conteúdos, Meus roteiros, Refer
 
 ## Notas emitidas para terceiros (20/12/2026, pedido da Mari)
 - Financeiro CNPJ > Notas e MEI: cartão "Notas emitidas para terceiros" (useNotasTerceiros/NotasTerceirosCard) e o limite do MEI soma essas notas. Quando a ação tem dados.nfNumero, nfEmissao e nfValor (conferidos no Emissor Nacional), vale a data de EMISSÃO e o valor da NOTA; sem eles, pagto e total. Entrada do Finanças CPF ligada à ação (conecteeId) não soma de novo.
+
+## Conteúdos: janela abre em "Gravar" (20/12/2026, pedido da Mari: "informações todas espalhadas, tem que ser mais visual de ler e entender o que gravar")
+- Conteúdo com roteiro abre na leitura (aba Gravar): formato, data, duração e cenas; "Falta completar" com os campos entre colchetes; cada cena num cartão com a fala grande, Mostrar e Texto na tela; takes, Stories, legenda com Copiar e "Mais informações" dobrado. A aba Editar é o formulário de sempre. Conteúdo sem roteiro abre direto no formulário.
+- js/roteiro-leitura.js (window.RoteiroLeitura.{ler, html}) só lê o texto (desenvolvimento ou o roteiro ligado), nunca grava. Entende GANCHO:/SLIDE N:/(slide N)/[CENA N]/FOTO:/Fala:+Tela:/ETAPA+CENA+TAKE+FALA/o modelo em tabela de marca e STORIES. Formato que não reconhecer aparece como texto inteiro; nada pode sumir. Estilos .rl-* no fim de css/jovial.css. dlg.dataset.modo = ler | editar.

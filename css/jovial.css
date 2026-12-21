@@ -209,3 +209,45 @@ button.fr-num{cursor:pointer}button.fr-num:hover{box-shadow:0 10px 26px rgba(61,
 
 /* Banco de ideias: tipo de conteúdo do perfil (20/12/2026) */
 .bi-funil.bi-tipo{background:#FCEEA8;color:#5a3e2e;font-weight:600}
+
+/* CONTEÚDOS, janela do conteúdo: leitura "Gravar" (20/12/2026, pedido da Mari: "mais visual de ler e entender o que gravar") */
+dialog[data-modo="ler"] .pc-editor-compacto,dialog[data-modo="ler"] .pc-editor-rodape,dialog[data-modo="editar"] .rl-corpo{display:none!important}
+.rl-abas{display:flex;gap:4px;margin:12px 20px 0;padding:4px;border-radius:12px;background:var(--creme1);width:max-content}
+.rl-abas button{border:0;background:transparent;border-radius:9px;padding:8px 22px;min-height:38px;font-size:14px;font-weight:500;color:#6e5646;cursor:pointer}
+.rl-abas button[aria-selected="true"]{background:var(--escuro);color:#fffdf8;font-weight:600}
+.rl-corpo{padding:16px 20px 26px!important}
+.rl{color:var(--tinta);font-size:15px;line-height:1.55;overflow-wrap:anywhere}
+.rl mark{background:var(--grifo);color:inherit;border-radius:4px;padding:1px 6px;font-weight:600}
+.rl-fatos{display:flex;flex-wrap:wrap;gap:10px 30px;margin:0 0 18px}
+.rl-fatos dt{font-size:12.5px;color:#6e5646}.rl-fatos dd{margin:0;font-size:15px;font-weight:600}
+.rl-falta{background:var(--creme1);border-radius:14px;padding:14px 16px;margin-bottom:6px}
+.rl-falta>div{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.rl-falta strong{font-size:15px;font-weight:600}
+.rl-falta ul{list-style:none;display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 0;padding:0}
+.rl-falta li{background:var(--grifo);border-radius:8px;padding:4px 10px;font-size:13.5px}
+.rl .rl-h{display:flex;align-items:center;justify-content:space-between;gap:.25em;font-family:var(--tit);font-weight:400;font-size:23px;letter-spacing:-.02em;margin:24px 0 12px}
+.rl .rl-h:not(:has(button)){display:block}
+.rl .rl-h em{font-style:italic;font-weight:800;background:linear-gradient(transparent 56%,var(--grifo) 56%,var(--grifo) 94%,transparent 94%);padding:0 .12em}
+.rl .rl-h .btn{font-family:"Poppins",sans-serif;letter-spacing:0}
+.rl-cenas,.rl-takes{list-style:none;margin:0;padding:0;display:grid;gap:12px}
+.rl-cena{display:flex;gap:14px;padding:16px 18px;border-radius:16px;background:#fff;border:1px solid rgba(107,74,53,.16)}
+.rl-n{flex:none;width:34px;height:34px;border-radius:50%;display:grid;place-items:center;background:var(--creme2);color:var(--escuro);font-weight:700;font-size:15px}
+.rl-c{flex:1;min-width:0;display:grid;gap:10px}
+.rl-nome{font-size:13px;font-weight:600;color:#7a5a45;line-height:1.3;padding-top:7px}
+.rl-fala{margin:0;font-size:18px;line-height:1.5;font-weight:500;max-width:62ch}
+.rl-gancho{background:var(--creme1);border-color:transparent}.rl-gancho .rl-n{background:var(--escuro);color:#fffdf8}
+.rl-gancho .rl-fala{font-family:var(--tit);font-size:25px;line-height:1.32;font-weight:600;letter-spacing:-.015em}
+.rl-l{display:flex;gap:10px;align-items:flex-start;font-size:14.5px;color:#54402f}
+.rl-l svg{flex:none;width:19px;height:19px;margin-top:2px;color:#8a634b}
+.rl-l b{display:block;font-size:12.5px;font-weight:600;color:#7a5a45}.rl-l span{display:block}
+.rl-tela span{font-weight:600;color:var(--tinta)}
+.rl-takes{gap:0;counter-reset:t}.rl-takes li{counter-increment:t;display:flex;gap:12px;padding:10px 0;border-bottom:1px solid rgba(107,74,53,.12)}
+.rl-takes li::before{content:counter(t);flex:none;width:22px;font-weight:700;color:#8a634b}
+.rl-caixa{margin:0;padding:14px 16px;border-radius:14px;background:#fff;border:1px solid rgba(107,74,53,.16)}
+.rl-dobra{margin-top:22px;border-top:1px solid rgba(107,74,53,.16)}
+.rl-dobra summary{cursor:pointer;padding:14px 0;min-height:44px;font-size:14px;font-weight:600;color:var(--escuro)}
+.rl-dobra p{margin:0 0 14px;font-size:14px;max-width:72ch}.rl-dobra p b{display:block;font-size:12.5px;color:#7a5a45}
+@media (max-width:700px){.rl-abas{width:auto;margin:10px 14px 0}.rl-abas button{flex:1}.rl-corpo{padding:14px 14px 26px!important}.rl-cena{padding:14px;gap:11px}.rl-n{width:28px;height:28px;font-size:13.5px}.rl-nome{padding-top:4px}.rl-fala{font-size:17px}.rl-gancho .rl-fala{font-size:22px}.rl-fatos{gap:10px 22px}}
+.rl-stories .rl-gancho{background:#fff;border-color:rgba(107,74,53,.16)}
+.rl-titulo{margin:16px 0 0;font-size:17px;font-weight:600;color:var(--escuro)}
+.rl-tom{display:block;font:500 12.5px/1.6 "Poppins",sans-serif;letter-spacing:0;color:#7a5a45}
