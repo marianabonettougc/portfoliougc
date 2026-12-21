@@ -21,6 +21,7 @@ Reescreva afirmando direto.
 Conte a mudança sem truque: "comecei a usar e ficou mais simples".
 
 ## Cara de IA
+JAMAIS usar, em nenhum roteiro (regra da Mari, 21/12/2026): "Sem drama" · "Sem esforço"
 "E sinceramente?" · "Isso muda tudo" · "Isso muda o jogo" · "É o tipo de..." · "De um lado... do outro" · "Tem produtos que... e tem produtos que..."
 
 ## Marcas de texto artificial

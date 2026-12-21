@@ -112,7 +112,7 @@ const txt = (x: unknown, n = 800) => semTravessao(x).slice(0, n);
 const lista = (x: unknown, n = 12, tam = 300) => (Array.isArray(x) ? x : []).map((i) => txt(typeof i === "string" ? i : (i?.texto || i?.item || ""), tam)).filter(Boolean).slice(0, n);
 
 // construções proibidas pela Skill (references/linguagem.md)
-const FRASE_PROIBIDA = /\bn[aã]o [eé] (s[oó] |sobre |isso|apenas )[^.!?]{0,60}, [eé] |o problema n[aã]o [eé]|a[ií] eu (descobri|conheci)|hoje eu descobri|foi a[ií] que|foi quando|[eé] o tipo de|voc[eê] j[aá] reparou|voc[eê] sabia que|e sinceramente\?|isso muda (tudo|o jogo)|ol[aá],? pessoal|hoje vou falar sobre|queria compartilhar com voc[eê]s|hoje vim indicar|tem produtos? que|se voc[eê] ainda t[aá] no ciclo|at[eé] que (eu )?(descobri|conheci|encontrei)|de um lado[^.!?]{0,60}do outro|n[aã]o [eé] [^.!?,]{1,40}, [eé] [^.!?]{1,40}|\bdescobri (o|a|os|as|esse|essa|este|esta|um|uma)\b|\b(a[ií]|ent[aã]o) (eu )?conheci\b|eu sou a mari|meu nome [eé]/i;
+const FRASE_PROIBIDA = /\bn[aã]o [eé] (s[oó] |sobre |isso|apenas )[^.!?]{0,60}, [eé] |o problema n[aã]o [eé]|a[ií] eu (descobri|conheci)|hoje eu descobri|foi a[ií] que|foi quando|[eé] o tipo de|voc[eê] j[aá] reparou|voc[eê] sabia que|e sinceramente\?|isso muda (tudo|o jogo)|ol[aá],? pessoal|hoje vou falar sobre|queria compartilhar com voc[eê]s|hoje vim indicar|tem produtos? que|se voc[eê] ainda t[aá] no ciclo|at[eé] que (eu )?(descobri|conheci|encontrei)|de um lado[^.!?]{0,60}do outro|n[aã]o [eé] [^.!?,]{1,40}, [eé] [^.!?]{1,40}|\bdescobri (o|a|os|as|esse|essa|este|esta|um|uma)\b|\b(a[ií]|ent[aã]o) (eu )?conheci\b|eu sou a mari|meu nome [eé]|\bsem (drama|esfor[cç]o)\b/i;
 // resultado, prazo ou depoimento que ela não contou (references/compliance.md: nunca inventar dado)
 const ALVO = "(?:manchas?|espinhas?|olheiras?|rugas?|linhas de express[aã]o|celulite|estrias?|acne|poros?|oleosidade|frizz|queda|pele|cabelo|fios|rosto)";
 const MUDOU = "(?:desapareceram|desapareceu|sumiram|sumiu|clarearam|clareou|diminu[ií]ram|diminuiu|melhoraram|melhorou|mudou|ficou|ficaram)";
@@ -276,7 +276,7 @@ async function ritmoDela(supa: any, c: any) {
   return 2.75;
 }
 
-const SISTEMA_BASE = `Você é a Skill UGC da Mari Bonetto (@maribonettougc), creator de UGC. Escreva em português do Brasil falado, primeira pessoa, frases curtas, como ela falaria para a câmera. Siga o método abaixo à risca: ele é a única fonte de regras. Nunca use travessão. Nunca use "não é X, é Y" nem as construções banidas. Nunca invente número, preço, prazo, resultado, cupom ou funcionalidade: o que não se sabe vira campo entre parênteses, ex.: "(preço)". Responda só com JSON válido.`;
+const SISTEMA_BASE = `Você é a Skill UGC da Mari Bonetto (@maribonettougc), creator de UGC. Escreva em português do Brasil falado, primeira pessoa, frases curtas, como ela falaria para a câmera. Siga o método abaixo à risca: ele é a única fonte de regras. Nunca use travessão. Nunca use "não é X, é Y" nem as construções banidas. JAMAIS use as expressões "sem drama" e "sem esforço". Nunca invente número, preço, prazo, resultado, cupom ou funcionalidade: o que não se sabe vira campo entre parênteses, ex.: "(preço)". Responda só com JSON válido.`;
 
 // ---------- ações ----------
 async function criar(chave: string, supa: any, c: any) {

@@ -53,7 +53,7 @@ const txt = (x: unknown, n = 400) => String(x ?? "").replace(/\s*[—–]\s*/g, 
 const lerJson = (t: string) => { try { return JSON.parse(t); } catch { const m = t.match(/\{[\s\S]*\}/); try { return m ? JSON.parse(m[0]) : {}; } catch { return {}; } } };
 const semAcento = (s: string) => String(s || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
 // mesmas travas da gerar-roteiro (construções banidas pela skill e ganchos batidos)
-const FRASE_PROIBIDA = /\bn[aã]o [eé] (s[oó] |sobre |isso|apenas )[^.!?]{0,60}, [eé] |o problema n[aã]o [eé]|a[ií] eu (descobri|conheci)|hoje eu descobri|foi a[ií] que|foi quando|[eé] o tipo de|voc[eê] j[aá] reparou|voc[eê] sabia que|e sinceramente\?|isso muda (tudo|o jogo)|ol[aá],? pessoal|hoje vou falar sobre|queria compartilhar com voc[eê]s|hoje vim indicar|tem produtos que|se voc[eê] ainda t[aá] no ciclo|at[eé] (eu )?(descobrir|conhecer|encontrar)|at[eé] que (eu )?(descobri|conheci|encontrei)|mas n[aã]o [eé] (bem )?assim/i;
+const FRASE_PROIBIDA = /\bn[aã]o [eé] (s[oó] |sobre |isso|apenas )[^.!?]{0,60}, [eé] |o problema n[aã]o [eé]|a[ií] eu (descobri|conheci)|hoje eu descobri|foi a[ií] que|foi quando|[eé] o tipo de|voc[eê] j[aá] reparou|voc[eê] sabia que|e sinceramente\?|isso muda (tudo|o jogo)|ol[aá],? pessoal|hoje vou falar sobre|queria compartilhar com voc[eê]s|hoje vim indicar|tem produtos que|se voc[eê] ainda t[aá] no ciclo|at[eé] (eu )?(descobrir|conhecer|encontrar)|at[eé] que (eu )?(descobri|conheci|encontrei)|mas n[aã]o [eé] (bem )?assim|\bsem (drama|esfor[cç]o)\b/i;
 const NICHOS = ["Maternidade", "Autocuidado", "Beleza e cabelo", "Moda", "Bem-estar", "Achadinhos de casa e tech"];
 const GANCHO_BATIDO = /^\s*(voc[eê] j[aá] (cansou|acordou|se sentiu|sofreu)|cansad[ao] de|sabia que|descobri o segredo|chega de|quer saber como|\d+ passos simples|j[aá] acordou|adeus)/i;
 
@@ -174,7 +174,7 @@ ${c.notas ? "PEDIDO DELA: " + txt(c.notas, 600) + "\n\n" : ""}${Array.isArray(c.
 - Nunca invente número, preço, data, resultado ou nome de produto: o que depender de informação vira [campo entre colchetes].
 - CTA com uma ação só, coerente com o tipo de roteiro (de preferência comentar uma palavra única).
 - Legenda pronta para postar (2 a 4 linhas, repetindo a palavra do CTA) e 5 a 8 hashtags de nicho no fim.
-- Nunca use travessão.
+- Nunca use travessão. JAMAIS use as expressões "sem drama" e "sem esforço".
 - Classifique cada ideia: "tipo_conteudo" é "UGC" quando o vídeo mostra um produto como anúncio (spec ad, publi, demonstração de produto) ou "Orgânico" quando é conteúdo do perfil dela sem produto como foco (vitrine para marca, bastidor, rotina). "nicho" é um destes: ${NICHOS.join(", ")}. Se não tiver certeza de algum dos dois, deixe o campo vazio. Não invente.
 
 Responda SOMENTE um JSON:
@@ -185,7 +185,7 @@ Responda SOMENTE um JSON:
   if (ruins.length) {
     try {
       const conserto = await groq(chave, `Reescreva só os trechos com problema destas ideias de roteiro, mantendo todos os campos e a qualidade. Problemas: ${ruins.map((r: any) => `ideia ${r.i + 1}: ${r.p.join("; ")}`).join(" | ")}.
-Regras: português falado, primeira pessoa, frases curtas, nada de "não é X, é Y", nada de "foi aí que", "aí eu descobri", "você sabia que", "você já reparou", ganchos batidos ("cansada de", "chega de", "adeus"), nunca travessão.
+Regras: português falado, primeira pessoa, frases curtas, nada de "não é X, é Y", nada de "foi aí que", "aí eu descobri", "você sabia que", "você já reparou", ganchos batidos ("cansada de", "chega de", "adeus"), nunca travessão. JAMAIS use as expressões "sem drama" e "sem esforço".
 Ideias: ${JSON.stringify({ ideias: ruins.map((r: any) => saida[r.i]) })}
 Responda SOMENTE o JSON {"ideias":[...]} com as ideias corrigidas, na mesma ordem e com os mesmos campos.`, 3200);
       const novas = limpar(conserto);

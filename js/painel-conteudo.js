@@ -1728,7 +1728,7 @@
       2: { foco: "Volta às aulas e Carnaval", datas: ["Volta às aulas", "Carnaval (06 a 10/02)"],
         marcas: "Fecham Páscoa, Dia da Mulher e Dia do Consumidor. Começam a falar de Dia das Mães: portfólio de beleza e maternidade em dia.",
         temas: { [P1]: "Volta às aulas: a manhã de uma mãe de duas", [P2]: "Make e cabelo que aguentam calor e Carnaval", [P3]: "Looks de Carnaval sem fantasia completa", [P4]: "Voltar a treinar depois das férias", [P5]: "Material escolar e organização da rotina das meninas" },
-        ideias: [ide("A manhã da volta às aulas aqui em casa, do despertador ao portão", P1, "Reels", "Meio"), ide("Lancheira sem drama: o que eu mando para as meninas", P1, "Carrossel", "Meio"),
+        ideias: [ide("A manhã da volta às aulas aqui em casa, do despertador ao portão", P1, "Reels", "Meio"), ide("Lancheira da semana: o que eu mando para as meninas", P1, "Carrossel", "Meio"),
           ide("Material escolar: o que eu comprei e o que eu não compro mais", P5, "Reels", "Topo"), ide("Organizei o cantinho de estudo das meninas", P5, "Carrossel", "Topo"),
           ide("Make que aguenta o bloquinho: testei no calor", P2, "Reels", "Topo"), ide("Cabelo preso de Carnaval em 5 minutos", P2, "Reels", "Topo"),
           ide("3 looks de Carnaval com peças que eu já tenho", P3, "Carrossel", "Meio"), ide("Voltei a treinar depois das férias: como eu encaixo na rotina", P4, "Reels", "Meio"),

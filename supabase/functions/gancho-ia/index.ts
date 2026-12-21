@@ -27,7 +27,7 @@ const txt = (x: unknown, n = 600) => semTravessao(typeof x === "string" || typeo
 const lerJson = (t: string) => { try { return JSON.parse(t); } catch { const m = t.match(/\{[\s\S]*\}/); try { return m ? JSON.parse(m[0]) : {}; } catch { return {}; } } };
 
 // mesmas travas da Skill UGC (supabase/functions/skill-ugc)
-const FRASE_PROIBIDA = /\bn[aã]o [eé] (s[oó] |sobre |isso|apenas )[^.!?]{0,60}, [eé] |o problema n[aã]o [eé]|a[ií] eu (descobri|conheci)|hoje eu descobri|foi a[ií] que|foi quando|[eé] o tipo de|voc[eê] j[aá] reparou|voc[eê] sabia que|e sinceramente\?|isso muda (tudo|o jogo)|ol[aá],? pessoal|hoje vou falar sobre|queria compartilhar com voc[eê]s|hoje vim indicar|at[eé] que (eu )?(descobri|conheci|encontrei)|n[aã]o [eé] [^.!?,]{1,40}, [eé] [^.!?]{1,40}|\bdescobri (o|a|os|as|esse|essa|este|esta|um|uma)\b|\b(a[ií]|ent[aã]o) (eu )?conheci\b|eu sou a mari|meu nome [eé]/i;
+const FRASE_PROIBIDA = /\bn[aã]o [eé] (s[oó] |sobre |isso|apenas )[^.!?]{0,60}, [eé] |o problema n[aã]o [eé]|a[ií] eu (descobri|conheci)|hoje eu descobri|foi a[ií] que|foi quando|[eé] o tipo de|voc[eê] j[aá] reparou|voc[eê] sabia que|e sinceramente\?|isso muda (tudo|o jogo)|ol[aá],? pessoal|hoje vou falar sobre|queria compartilhar com voc[eê]s|hoje vim indicar|at[eé] que (eu )?(descobri|conheci|encontrei)|n[aã]o [eé] [^.!?,]{1,40}, [eé] [^.!?]{1,40}|\bdescobri (o|a|os|as|esse|essa|este|esta|um|uma)\b|\b(a[ií]|ent[aã]o) (eu )?conheci\b|eu sou a mari|meu nome [eé]|\bsem (drama|esfor[cç]o)\b/i;
 const GANCHO_BATIDO = /^\s*(voc[eê] j[aá] (cansou|acordou|se sentiu|sofreu)|cansad[ao] de|sabia que|descobri o segredo|chega de|quer saber como|\d+ passos simples|j[aá] acordou|adeus)/i;
 
 let modelosGroq: { texto: string; reserva: string } | null = null;
@@ -97,7 +97,7 @@ ${lista}
 COMO ADAPTAR
 - Mantenha a lógica do gancho (a mecânica que faz prender) e troque o genérico pelo detalhe concreto deste produto e desta situação.
 - O formato da adaptação depende do tipo do gancho escolhido: Verbal = ${COMO.Verbal}; Textual = ${COMO.Textual}; Visual = ${COMO.Visual}; Microgancho = ${COMO.Microgancho}.
-- Português falado do Brasil, frases curtas, como amiga dando dica. Nunca use travessão.
+- Português falado do Brasil, frases curtas, como amiga dando dica. Nunca use travessão. JAMAIS use as expressões "sem drama" e "sem esforço".
 - Proibido: falso contraste ("não é X, é Y"), falsa revelação ("aí eu descobri", "foi aí que", "até que conheci"), "você sabia que", "olá pessoal", "hoje vou falar sobre", se apresentar pelo nome, e começar com "cansada de", "chega de", "sabia que", "você já cansou", "quer saber como".
 - NUNCA invente número, preço, prazo, resultado, cupom, ingrediente ou claim que não esteja no conteúdo: o que faltar vai entre colchetes, ex.: "[confirme: tempo de uso]".
 

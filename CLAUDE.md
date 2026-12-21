@@ -763,3 +763,7 @@ Pedido da Mari: três áreas no menu Conteúdo (Conteúdos, Meus roteiros, Refer
 
 ## Conteúdos > Fazer agora em calendário (21/12/2026, pedido da Mari: "transforme ela em um calendário")
 - A lista virou o calendário da semana (pintarPlano, classes .pqs-* no fim de css/painel.css): 7 colunas de segunda a domingo, setas para trocar entre os planos salvos, hoje destacado, dias passados dentro da própria grade. Sem espaço (celular), uma faixa com os 7 dias e bolinhas; tocar mostra as tarefas do dia (pl.dia). Continua sendo o plano da semana (planos_semana): marcar feito, arrastar, mudar de dia, tirar e + iguais. O mês inteiro continua só na aba Calendário.
+
+## REGRA DA MARI: frases proibidas novas (21/12/2026)
+- JAMAIS usar "sem drama" nem "sem esforço" em roteiro, gancho, texto na tela, CTA ou legenda ("sem esforço" fica com cara de IA). Está em linguagem.md (repositório e metodo_roteiro), estilo_ugc.metodo, na regex FRASE_PROIBIDA (js/corretor.js, skill-ugc, painel-conteudo, gancho-ia, roteiro-moodboard) e na skill dela no Claude.
+- skill-ugc, painel-conteudo, gancho-ia e roteiro-moodboard publicadas importam o arquivo do repositório preso a um commit (como a portal-cliente): para publicar mudança, subir o arquivo e trocar o número do commit.
