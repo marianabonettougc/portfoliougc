@@ -514,7 +514,7 @@
     // dívida que falta mês a mês (faturas ainda não pagas daqui para frente)
     const meses = Array.from({ length: 12 }, (_, i) => { const x = new Date(y, m + i, 1), ym = ymDe(x.getFullYear(), x.getMonth()); return { n: MES3[x.getMonth()], ym, v: soma(abertas.filter((l) => l.data.slice(0, 7) >= ym)) + (i === 0 ? 0 : 0) }; });
     const ultimo = meses.reduce((u, x, i) => (x.v > 0.004 ? i : u), 0), serie = meses.slice(0, Math.max(6, ultimo + 2));
-    const max = Math.max(1, ...serie.map((x) => x.v)), W = 600, H = 170, px = (i) => 20 + i * (W - 40) / Math.max(1, serie.length - 1), py = (v) => H - 22 - (v / max) * (H - 50);
+    const max = Math.max(1, ...serie.map((x) => x.v)), W = 600, H = 300, px = (i) => 20 + i * (W - 40) / Math.max(1, serie.length - 1), py = (v) => H - 22 - (v / max) * (H - 50);
     const linha = serie.map((x, i) => `${i ? "L" : "M"}${px(i).toFixed(1)},${py(x.v).toFixed(1)}`).join(" ");
     const livre = meses.find((x) => x.v <= 0.004);
     const grafico = divida > 0.004 || serie.some((x) => x.v > 0) ? `<svg class="fn-ct-graf" viewBox="0 0 ${W} ${H}" role="img" aria-label="Dívida restante do cartão por mês"><defs><linearGradient id="fnCtG" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#9d92f8" stop-opacity=".45"/><stop offset="1" stop-color="#9d92f8" stop-opacity="0"/></linearGradient></defs>

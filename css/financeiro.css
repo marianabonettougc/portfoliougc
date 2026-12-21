@@ -720,7 +720,7 @@ a{color:var(--principal)}
 .fn-ct-k small{font-size:12px;color:#a9a4c4}.fn-ct-k b{font-size:19px;color:#fff}.fn-ct-k span{font-size:11.5px;color:#a9a4c4}.fn-ct-k span.mal{color:#ff8f86}.fn-ct-k span.ok{color:#7fd8a6}
 .fn-ct-esq .fn-grade{margin:0}.fn-ct-escura{background:rgba(255,255,255,.04)!important;border-color:rgba(255,255,255,.1)!important;color:#f1effa}
 .fn-ct-escura h3{color:#fff}.fn-ct-escura .sub,.fn-ct-escura .fn-vazio,.fn-ct-escura .fn-tipos span,.fn-ct-escura .fn-tipos em{color:#c9c3ff}
-.fn-ct-graf{width:100%;height:auto;display:block}.fn-ct-graf text{fill:#a9a4c4;font-size:12px}.fn-ct-graf text.v{fill:#fff;font-weight:600}
+.fn-ct-graf{width:100%;height:auto;display:block}.fn-ct-graf text{fill:#a9a4c4;font-size:16px}.fn-ct-graf text.v{fill:#fff;font-weight:600}
 .fn-ct-dir{display:flex;flex-direction:column;gap:14px}.fn-ct-dir .fn-caixa{margin:0}
 .fn-ct-r{font-size:12px;color:var(--suave)}.fn-ct-lim{font-size:26px;font-weight:600;margin:4px 0 8px}.fn-ct-lim small{font-size:13px;font-weight:400;color:var(--suave)}
 .fn-ct-dir .fn-mv-x{width:100%;border-bottom:1px solid var(--linha);padding:8px 0}
