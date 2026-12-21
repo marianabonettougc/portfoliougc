@@ -3539,3 +3539,25 @@ table.ct-tabela{table-layout:fixed}
 .bi-pop button.marcada{background:#f6eddf}
 @media (max-width:900px){.bi .bi-rapida{grid-template-columns:1fr 1fr}.bi .bi-rapida input.entrada{grid-column:1/-1}}
 @media (max-width:600px){.bi-cab .pc2-filtros{grid-template-columns:1fr}.bi-pastas{flex-wrap:nowrap;overflow-x:auto;padding-bottom:4px}.bi-pasta{flex-shrink:0}.bi-prop{grid-template-columns:104px minmax(0,1fr)}.bi-grade{grid-template-columns:1fr}}
+
+/* Conteúdos > Episódios (20/12/2026): séries do perfil, um cartão por episódio na ordem */
+.ep-cab{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:4px 0 16px}
+.ep-cab p{margin:4px 0 0;font-size:13.5px;color:var(--suave)}
+.ep-series{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:16px}
+.ep-lista{list-style:none;margin:0;padding:0;display:grid;gap:12px}
+.ep-card{all:unset;box-sizing:border-box;width:100%;cursor:pointer;display:grid;grid-template-columns:52px minmax(0,1fr);gap:16px;align-items:start;padding:18px;background:var(--cartao);border:1px solid var(--linha);border-radius:18px;transition:border-color .15s,transform .15s}
+.ep-card:hover{border-color:#a87058;transform:translateY(-1px)}
+.ep-card:focus-visible{outline:2px solid #5a3e2e;outline-offset:2px}
+.ep-n{display:grid;place-items:center;width:52px;height:52px;border-radius:14px;background:#FCEEA8;color:#33231a;font-family:"Playfair Display",Georgia,serif;font-size:24px;font-weight:600}
+.ep-c{display:grid;gap:6px;min-width:0}
+.ep-c b{font-size:16px;font-weight:600;line-height:1.35;color:var(--texto)}
+.ep-c i{font-size:14px;line-height:1.5;color:var(--texto)}
+.ep-c small{font-size:12.5px;color:var(--suave)}
+.ep-tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:2px}
+.ep-tags em{display:inline-flex;align-items:center;gap:6px;font-style:normal;font-size:12px;font-weight:600;padding:5px 10px;border-radius:8px;background:#f6eddf;color:#33231a}
+.ep-tags em:not(.ep-falta)::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--cor)}
+.ep-tags .ep-falta{background:#f6dccd;color:#8a3f27}
+.ep-card.feito .ep-n{background:#e2ead9}
+.ep-vazio{padding:28px;border:1px dashed var(--linha-forte);border-radius:18px;text-align:center}
+.ep-vazio p{margin:8px 0 0;color:var(--suave)}
+@media(max-width:600px){.ep-card{grid-template-columns:40px minmax(0,1fr);gap:12px;padding:14px}.ep-n{width:40px;height:40px;font-size:19px;border-radius:12px}}

@@ -463,7 +463,7 @@
         <div class="pc2-cab-acoes"><button class="btn pc2-btn-ano" type="button" data-pcaba="ano" title="Narrativa, ritmo, temas do ano e 2 meses à frente">${icAno}Planejar o ano</button><button class="btn btn-principal" type="button" id="pc-novo">${ic.mais}Novo conteúdo</button></div>
       </header>
       <nav class="sub-abas pc-abas" aria-label="Partes de Conteúdos">
-        <button type="button" class="sub-aba" data-pcaba="geral">Fazer agora<small>o que é pra hoje</small></button><button type="button" class="sub-aba" data-pcaba="quadro">Produção<small>em que etapa está</small></button><button type="button" class="sub-aba" data-pcaba="cal">Calendário<small>que dia vai sair</small></button><button type="button" class="sub-aba" data-pcaba="ideias">Ideias<small>guardado pra depois</small></button>
+        <button type="button" class="sub-aba" data-pcaba="geral">Fazer agora<small>o que é pra hoje</small></button><button type="button" class="sub-aba" data-pcaba="quadro">Produção<small>em que etapa está</small></button><button type="button" class="sub-aba" data-pcaba="cal">Calendário<small>que dia vai sair</small></button><button type="button" class="sub-aba" data-pcaba="eps">Episódios<small>suas séries</small></button><button type="button" class="sub-aba" data-pcaba="ideias">Ideias<small>guardado pra depois</small></button>
       </nav>
       <p class="desc-aba" id="pc-desc"></p>
       <section data-pcpar="geral" id="pc-geral"></section>
@@ -480,6 +480,7 @@
         <div class="pc-cal" id="pc-quadro"></div>
         <div class="pc-cal" id="pc-semanal" hidden></div>
       </section>
+      <section data-pcpar="eps" id="pc-eps"></section>
       <nav class="pc2-seg pc2-subideias" data-pcpar="ideias ganchos" role="group" aria-label="Ideias e ganchos"><button type="button" data-pcsub="ideias">Banco de ideias</button><button type="button" data-pcsub="ganchos">Ganchos magnéticos</button></nav>
       <section data-pcpar="ideias" id="pc-ideias"></section>
       <section data-pcpar="ganchos" id="pc-ganchos"></section>
@@ -513,17 +514,19 @@
       geral: "Esta semana: o plano dos próximos dias. Arraste os conteúdos entre os dias, mude a data ou use o + para criar um novo naquele dia.",
       quadro: "Quadro de produção: em que etapa cada conteúdo está, da ideia até postado. Abra um cartão para escrever o roteiro.",
       cal: "Calendário: o mês inteiro com os seus posts e as datas das publis. Arraste um conteúdo para mudar o dia.",
+      eps: "Episódios: as séries do seu perfil, com os episódios na ordem, o que gravar e o que falta completar.",
       ideias: "Banco de ideias: ideias guardadas para usar depois, incluindo as que chegam todo dia dos seus Salvos do Instagram.",
       ganchos: "Ganchos magnéticos: frases de abertura para testar nos vídeos. Marque se funcionaram ou não para saber quais repetir.",
       ano: "Planejar o ano: a narrativa, o seu ritmo de posts, os temas do ano e a grade gerada pela IA. Aqui também ficam os Salvos no automático.",
     };
-    const tituloPartes = { geral: DESC_PARTE.geral, quadro: DESC_PARTE.quadro, cal: DESC_PARTE.cal, ideias: DESC_PARTE.ideias, ano: DESC_PARTE.ano };
+    const tituloPartes = { geral: DESC_PARTE.geral, quadro: DESC_PARTE.quadro, cal: DESC_PARTE.cal, eps: DESC_PARTE.eps, ideias: DESC_PARTE.ideias, ano: DESC_PARTE.ano };
     $$("[data-pcaba]", sec).forEach((b) => { if (tituloPartes[b.dataset.pcaba]) b.title = tituloPartes[b.dataset.pcaba]; });
     $$("[data-pcsub]", sec).forEach((b) => { if (DESC_PARTE[b.dataset.pcsub]) b.title = DESC_PARTE[b.dataset.pcsub]; });
     const mostrarParte = (k) => {
       if (k === "cfg") k = "ano";
       const aba = ABA_DA_PARTE[k] || k;
       $$("[data-pcaba]", sec).forEach((b) => { b.classList.toggle("ativa", b.dataset.pcaba === aba); b.setAttribute("aria-current", b.dataset.pcaba === aba ? "page" : "false"); });
+      const at = $(".pc-abas .ativa", sec); if (at && at.parentElement.scrollWidth > at.parentElement.clientWidth) at.parentElement.scrollLeft = at.offsetLeft - 60;
       $$("[data-pcpar]", sec).forEach((p) => { p.hidden = !p.dataset.pcpar.split(" ").includes(k); });
       $$("[data-pcsub]", sec).forEach((b) => b.classList.toggle("ativa", b.dataset.pcsub === k));
       const pd = $("#pc-desc", sec); if (pd) { pd.textContent = DESC_PARTE[k] || ""; pd.hidden = true; }
@@ -534,7 +537,7 @@
     // Meus roteiros é a página do aplicativo (#quadro), com este mesmo cabeçalho e abas em cima (js/admin.js)
     $$("[data-pcir]", sec).forEach((b) => b.addEventListener("click", () => { location.hash = "#" + b.dataset.pcir; }));
     let parte = "geral"; try { parte = localStorage.getItem("pc-parte2") || "geral"; } catch (e) { /* sem armazenamento */ }
-    mostrarParte(["geral", "quadro", "cal", "ideias", "ganchos", "ano"].includes(parte) ? parte : "geral");
+    mostrarParte(["geral", "quadro", "cal", "eps", "ideias", "ganchos", "ano"].includes(parte) ? parte : "geral");
     $$("[data-pcaba]", sec).forEach((b) => b.addEventListener("click", () => {
       let k = b.dataset.pcaba;
       if (k === "ideias") { try { if (localStorage.getItem("pc-sub-ideias") === "ganchos") k = "ganchos"; } catch (e) { /* sem armazenamento */ } }
@@ -612,7 +615,7 @@
       const novo = await painelDialogo.texto("Tema desta semana (ex.: Black Friday para marcas). Deixe vazio para tirar.", atual);
       if (novo === null) return; await salvarTema(b.dataset.tema, novo.trim()); pintar();
     }));
-    pintarGeral(sec); pintarKanban(sec); pintarIdeias(sec); pintarGanchos(sec); pintarAno(sec);
+    pintarGeral(sec); pintarKanban(sec); pintarEpisodios(sec); pintarIdeias(sec); pintarGanchos(sec); pintarAno(sec);
     const cal = $("[data-pcpar=cal]", sec);
     ligarCliques(cal);
     $$("[data-ir]", cal).forEach((b) => b.addEventListener("click", (e) => { e.stopPropagation(); location.hash = "#" + b.dataset.ir; }));
@@ -772,6 +775,10 @@
             <label class="campo"><span>Pilar</span><select name="pilar"><option value=""></option>${opt([...new Set([...(st.perfil.pilares || []).map((x) => x.nome), ...(p.pilar ? [p.pilar] : [])])], p.pilar)}</select></label>
             <label class="campo"><span>Marca <small>(somente para publicidade)</small></span><input name="marca" value="${esc(p.marca || "")}" placeholder="Nome da marca"></label>
           </div>
+        <div class="pc-editor-class-grid">
+          <label class="campo"><span>Série <small>(aparece na aba Episódios)</small></span><input name="serie" value="${esc(p.serie || "")}" list="pc-series" placeholder="Nome da série"><datalist id="pc-series">${nomesSeries().map((x) => `<option value="${esc(x)}"></option>`).join("")}</datalist></label>
+          <label class="campo"><span>Episódio nº</span><input type="number" min="1" name="episodio" value="${esc(p.episodio || "")}"></label>
+        </div>
         <div class="pc-grade3">
           <label class="campo"><span>Tipo de roteiro</span><select name="tipo_roteiro"><option value=""></option>${opt(ROTEIROS, p.tipo_roteiro)}</select></label>
           <label class="campo"><span>Tipo de UGC</span><select name="tipo_ugc"><option value=""></option>${opt(tipos, p.tipo_ugc)}</select></label>
@@ -1167,6 +1174,37 @@
     $$("[data-ir-parte]", box).forEach((b) => b.addEventListener("click", () => st.mostrarParte(b.dataset.irParte)));
     ligarCliques(box);
     pintarPlano();
+  }
+
+  // ---------- Episódios (20/12/2026, pedido da Mari): conteúdos com o campo serie, na ordem do campo episodio ----------
+  // É o mesmo registro do Quadro e do Calendário; tocar no episódio abre a leitura "Gravar".
+  const nomesSeries = () => [...new Set(st.todos.map((p) => p.serie).filter(Boolean))];
+  function pintarEpisodios(sec) {
+    const box = $("#pc-eps", sec); if (!box) return;
+    const series = nomesSeries();
+    if (!series.length) {
+      box.innerHTML = `<div class="ep-vazio"><h3 class="pc2-h">Nenhuma <em>série</em> ainda</h3><p>Abra um conteúdo, toque em Editar e preencha Série em "Classificação e objetivo".</p></div>`;
+      return;
+    }
+    if (!series.includes(st.serie)) st.serie = series[0];
+    const eps = st.todos.filter((p) => p.serie === st.serie).sort((a, b) => (a.episodio || 999) - (b.episodio || 999) || a.id - b.id);
+    const pub = contar(eps, ["Publicado"]), gravados = contar(eps, ["Em edição", "Pronto", "Publicado"]);
+    const texto = (p) => { const x = roteiroDe(p); return (x && x.conteudo) || p.desenvolvimento || ""; };
+    const cartao = (p) => {
+      const faltam = new Set(((texto(p).replace(/\[(?:VISUAL|TEXTO)[^\]]*\]/g, "") + " " + (p.legenda || "")).match(/\[[^\[\]]+\]/g)) || []).size;
+      const infos = [p.formato || "Reels", p.funil, p.data_gravacao && "grava " + dataCurta(p.data_gravacao), p.data && "posta " + dataCurta(p.data)].filter(Boolean);
+      return `<li><button type="button" class="ep-card${p.status === "Publicado" ? " feito" : ""}" data-id="${p.id}">
+        <span class="ep-n">${p.episodio || "•"}</span>
+        <span class="ep-c"><b>${esc(p.tema || "Sem título")}</b>${p.hook ? `<i>"${esc(p.hook)}"</i>` : ""}<small>${esc(infos.join(" · "))}</small>
+          <span class="ep-tags"><em style="--cor:${COR_STATUS[p.status] || "#a87058"}">${esc(nomeStatus(p.status))}</em>${faltam ? `<em class="ep-falta">falta completar ${faltam}</em>` : ""}</span></span></button></li>`;
+    };
+    box.innerHTML = `${series.length > 1 ? `<div class="ep-series">${series.map((x) => `<button type="button" class="btn${x === st.serie ? " btn-principal" : ""}" data-serie="${esc(x)}">${esc(x)}</button>`).join("")}</div>` : ""}
+      <div class="ep-cab"><div><h3 class="pc2-h">${esc(st.serie)}</h3><p>${eps.length} episódio${eps.length === 1 ? "" : "s"} · ${gravados} gravado${gravados === 1 ? "" : "s"} · ${pub} publicado${pub === 1 ? "" : "s"}</p></div>
+        <button type="button" class="btn" data-novo-ep>${ic.mais}Novo episódio</button></div>
+      <ol class="ep-lista">${eps.map(cartao).join("")}</ol>`;
+    ligarCliques(box);
+    $$("[data-serie]", box).forEach((b) => b.addEventListener("click", () => { st.serie = b.dataset.serie; pintarEpisodios(sec); }));
+    $("[data-novo-ep]", box).addEventListener("click", () => { const u = eps[eps.length - 1] || {}; abrir(novoConteudo({ serie: st.serie, episodio: Math.max(0, ...eps.map((p) => p.episodio || 0)) + 1, nicho: u.nicho || null, pilar: u.pilar || null, tipo_conteudo: u.tipo_conteudo || null })); });
   }
 
   // ---------- quadro de produção (colunas = status; arrastar muda o status do mesmo registro) ----------
