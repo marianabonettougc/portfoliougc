@@ -2306,7 +2306,7 @@
   .badge.badge-padrao{ box-sizing:border-box; flex:0 0 124px; width:124px; height:28px; padding:0 8px; justify-content:center; font-size:12px; font-weight:500; line-height:1; letter-spacing:0; text-transform:none; white-space:nowrap; }
   @media(max-width:700px){ .badge.badge-padrao{ flex-basis:104px; width:104px; } }
 </style>
-<link rel="stylesheet" href="../../css/jovial.css?v=202612211305">
+<link rel="stylesheet" href="../../css/jovial.css?v=202612211330">
 </head>
 <body>
 <div id="root"></div>
@@ -10380,7 +10380,7 @@ function useNotasTerceiros(){
         const d=c.dados, rep=(d.repasses||[]).reduce((a,x)=>a+Number(x.valor||0),0);
         const nf=d.nfNumero ? "NF "+d.nfNumero : (d.nf||[]).map(x=>x.nome).join(", ");
         // Com os dados do Emissor (nfNumero/nfEmissao/nfValor), vale a data de emissão e o valor da nota.
-        return {id:c.id, marca:d.marca||"", acao:d.acao||"", data:d.nfEmissao||d.pagto||d.data||"", valor:Number(d.nfValor!=null ? d.nfValor : (d.total||0)), repasse:rep, nf, recebido:Number(d.status)===7};
+        return {id:c.id, marca:d.marca||"", acao:d.acao||"", data:d.nfEmissao||d.pagto||d.data||"", valor:Number(d.nfValor!=null ? d.nfValor : (d.total||0)), repasse:rep, nf, nfNumero:d.nfNumero, recebido:Number(d.status)===7};
       }).sort((a,b)=>String(b.data).localeCompare(String(a.data)));
       setR({lista, erro:false});
     });
@@ -10411,9 +10411,120 @@ function NotasTerceirosCard({lista, ano}){
     </div>
   );
 }
+// dez/2026 (pedido da Mari): limite do MEI por TODAS as notas emitidas, separadas em Publi e UGC | Conectee | Outras.
+// A lista conferida no Emissor Nacional fica em configuracoes "notas_emitidas_mei" (nunca neste arquivo). Nota nova de job
+// ou da Conectee com número entra sozinha; as outras ela põe em "Nova nota". Cancelada não soma.
+const GRUPOS_NF = [["ugc","Publi e UGC"],["conectee","Conectee"],["outras","Outras"]];
+const COR_NF = {ugc:"#5a3e2e", conectee:"#d3b48f", outras:"#FCEEA8"};
+const TETO_MEI = {2026:81000, 2027:110000, 2028:140000};
+const tetoDoAno = (a) => TETO_MEI[a] || 140000;
+function useNotasEmitidas(state, terceiros){
+  const [r,setR] = useState({lista:null, conferidoEm:"", erro:false});
+  const ler = async ()=>{
+    const {data, error} = await supabaseClient.from("configuracoes").select("valor").eq("chave","notas_emitidas_mei").maybeSingle();
+    if(error) throw error;
+    return data && data.valor ? JSON.parse(data.valor) : {notas:[]};
+  };
+  const carregar = ()=>ler().then(v=>setR({lista:v.notas||[], conferidoEm:v.conferidoEm||"", erro:false})).catch(()=>setR(a=>({...a, erro:true})));
+  useEffect(()=>{
+    carregar();
+    const volta = ()=>{ if(!document.hidden) carregar(); };
+    document.addEventListener("visibilitychange", volta);
+    return ()=>document.removeEventListener("visibilitychange", volta);
+  },[]);
+  // lê de novo antes de gravar, para não apagar nota que entrou por outro aparelho
+  const salvar = async (nota)=>{
+    try{
+      const v = await ler(), notas = (v.notas||[]).filter(x=>Number(x.n)!==Number(nota.n)).concat(nota).sort((a,b)=>a.n-b.n);
+      const {error} = await supabaseClient.from("configuracoes").upsert({chave:"notas_emitidas_mei", valor:JSON.stringify({...v, notas}), updated_at:new Date().toISOString()}, {onConflict:"chave"});
+      if(error) throw error;
+      setR({lista:notas, conferidoEm:v.conferidoEm||"", erro:false});
+      return true;
+    }catch(e){ await painelDialogo.confirmar("Não consegui salvar a nota agora. Confira a internet e tente de novo.", {ok:"Entendi"}); return false; }
+  };
+  const notas = useMemo(()=>{
+    if(!r.lista) return [];
+    const tem = new Set(r.lista.map(x=>Number(x.n))), novas = {};
+    const juntar = (n, em, valor, tomador, desc, grupo)=>{
+      n = Number(n); if(!n || !em || tem.has(n)) return;
+      if(novas[n]){ novas[n].valor += valor; novas[n].desc += " + "+desc; } else novas[n] = {n, em, valor, tomador, desc, grupo};
+    };
+    (state.jobs||[]).filter(j=>nfEmitida(j) && !jobCaiu(j.status)).forEach(j=>juntar(j.nf.numero, String(j.nf.dataEmissao||"").slice(0,10), Number(j.nf.valor||j.valor||0), (j.nf.tomador||{}).razaoSocial||"", String(j.marca||"").trim(), "ugc"));
+    (terceiros||[]).filter(t=>t.nfNumero).forEach(t=>juntar(t.nfNumero, String(t.data||"").slice(0,10), t.valor, "", t.marca+(t.acao?" · "+t.acao:""), "conectee"));
+    return r.lista.concat(Object.values(novas)).sort((a,b)=>b.n-a.n);
+  },[r.lista, state.jobs, terceiros]);
+  return {...r, notas, salvar};
+}
+function LimiteMEITab({nf, ano}){
+  const [filtro,setFiltro] = useState("todas");
+  const [nova,setNova] = useState(null);
+  if(nf.erro && !nf.lista) return <div className="fc"><div className="card"><p className="fc-vazio">Não consegui ler as notas agora. Volte nesta aba daqui a pouco.</p></div></div>;
+  if(!nf.lista) return <div className="fc"><div className="card"><p className="fc-vazio">Carregando as notas...</p></div></div>;
+  const doAno = nf.notas.filter(x=>String(x.em).slice(0,4)===String(ano)), validas = doAno.filter(x=>!x.cancelada), canceladas = doAno.filter(x=>x.cancelada);
+  const total = fcSoma(validas), teto = tetoDoAno(ano), tol = teto*1.2, resta = teto-total, escala = Math.max(teto, total);
+  const g = GRUPOS_NF.map(([k,t])=>{ const l = validas.filter(x=>x.grupo===k); return {k, t, n:l.length, v:fcSoma(l)}; });
+  const pct = (v)=>(v/teto*100).toLocaleString("pt-BR",{maximumFractionDigits:1})+"%";
+  const lista = filtro==="canceladas" ? canceladas : filtro==="todas" ? validas : validas.filter(x=>x.grupo===filtro);
+  const mudar = (x,v)=>nf.salvar(v==="cancelada" ? {...x, cancelada:true} : {...x, grupo:v, cancelada:undefined});
+  const set = (k,v)=>setNova(a=>({...a,[k]:v}));
+  const gravar = async ()=>{
+    const n = Number(nova.n), valor = Number(String(nova.valor).includes(",") ? String(nova.valor).replace(/\./g,"").replace(",",".") : nova.valor);
+    if(!n || !nova.em || !(valor>0)) return setNova({...nova, erro:"Preencha número, data e valor."});
+    if(nf.notas.some(x=>Number(x.n)===n)) return setNova({...nova, erro:"A nota "+n+" já está na lista."});
+    if(await nf.salvar({n, em:nova.em, tomador:nova.tomador.trim(), valor, desc:nova.desc.trim(), grupo:nova.grupo})) setNova(null);
+  };
+  return (
+    <div className="fc">
+      <div className="card" style={{marginBottom:16}}>
+        <div className="fc-cab"><h3>Limite MEI <em>{ano}</em></h3><button className="btn btn-ghost btn-sm" onClick={()=>setNova({n:"", em:todayISO(), tomador:"", valor:"", desc:"", grupo:"ugc", erro:""})}><Icon name="add" size={15}/>Nova nota</button></div>
+        <div className="nm-topo">
+          <div><span>Total em notas</span><b>{fmtMoney(total)}</b><small>{pct(total)} do limite de {fmtMoney(teto)}</small></div>
+          <div><span>{resta>=0 ? "Ainda pode emitir" : "Passou do limite em"}</span><b className={resta<0?"verm":""}>{fmtMoney(Math.abs(resta))}</b><small>{validas.length} {validas.length===1?"nota válida":"notas válidas"}</small></div>
+        </div>
+        <div className="nm-barra" role="img" aria-label="Quanto cada grupo usa do limite">
+          <div>{g.filter(x=>x.v>0).map(x=><i key={x.k} title={x.t+": "+fmtMoney(x.v)} style={{width:x.v/escala*100+"%", background:COR_NF[x.k]}}/>)}</div>
+          {total>teto && <u style={{left:teto/escala*100+"%"}}><span>limite</span></u>}
+        </div>
+        {total>tol ? <p className="nm-aviso"><Icon name="warning" size={17}/><span>O total passou de {fmtMoney(tol)}, que é 20% acima do limite. {ano===2026 ? `Para pedir o MEI de volta em janeiro de 2027, o faturamento de 2026 precisa ficar até R$ 110.000,00. ${total<=110000 ? "Em notas, faltam "+fmtMoney(110000-total)+" para esse valor." : "As notas já passaram desse valor."} ` : ""}Fale com um contador antes de emitir mais notas.</span></p>
+          : total>teto*.9 ? <p className="nm-aviso"><Icon name="warning" size={17}/><span>{total>teto ? "Você passou do limite do ano." : "Você está perto do limite do ano."} Fale com um contador antes de emitir mais notas.</span></p> : null}
+        <p className="fc-sub" style={{margin:"12px 0 0"}}>Soma das notas pelo valor cheio e pela data de emissão, com o que foi repassado. O que você recebeu sem nota também conta no faturamento do MEI e não está nesta soma.</p>
+      </div>
+      <div className="fc-tres" style={{marginBottom:16}}>
+        {g.map(x=><button key={x.k} type="button" className={"fc-n nm-g"+(filtro===x.k?" on":"")} aria-pressed={filtro===x.k} onClick={()=>setFiltro(filtro===x.k?"todas":x.k)}>
+          <span><i style={{background:COR_NF[x.k]}}/>{x.t}</span><b>{fmtMoney(x.v)}</b><small>{x.n} {x.n===1?"nota":"notas"} · {pct(x.v)} do limite</small></button>)}
+      </div>
+      <div className="card">
+        <div className="tabs" style={{marginBottom:8, flexWrap:"wrap"}}>
+          {[["todas","Todas",validas.length], ...g.map(x=>[x.k,x.t,x.n]), ["canceladas","Canceladas",canceladas.length]].map(([k,t,n])=><div key={k} className={"tab "+(filtro===k?"active":"")} onClick={()=>setFiltro(k)}>{t} ({n})</div>)}
+        </div>
+        {filtro==="canceladas" && <p className="fc-sub" style={{margin:"0 0 6px"}}>Nota cancelada não conta no limite.</p>}
+        {!lista.length && <p className="fc-vazio">Nenhuma nota aqui.</p>}
+        {lista.map(x=><div key={x.n} className="nm-lin">
+          <div><b>{x.desc||x.tomador||"Nota "+x.n}</b><small>NF {x.n} · {fmtDataBR(x.em)}{x.tomador && x.tomador!==x.desc ? " · "+x.tomador : ""}</small></div>
+          <select aria-label={"Grupo da nota "+x.n} value={x.cancelada?"cancelada":x.grupo} onChange={e=>mudar(x,e.target.value)}>{GRUPOS_NF.map(([k,t])=><option key={k} value={k}>{t}</option>)}<option value="cancelada">Cancelada</option></select>
+          <strong className={x.cancelada?"canc":""}>{fmtMoney(x.valor)}</strong>
+        </div>)}
+        {nf.conferidoEm && <p className="fc-sub" style={{margin:"14px 0 0"}}>Lista conferida no Emissor Nacional em {new Date(nf.conferidoEm).toLocaleDateString("pt-BR")}. Nota de job ou da Conectee com número entra sozinha; para as outras, use Nova nota.</p>}
+      </div>
+      {nova && <Modal title="Nova nota" onClose={()=>setNova(null)}>
+        <div className="nm-form">
+          <Field label="Número da nota"><input inputMode="numeric" value={nova.n} onChange={e=>set("n",e.target.value)}/></Field>
+          <Field label="Data de emissão"><input type="date" value={nova.em} onChange={e=>set("em",e.target.value)}/></Field>
+          <Field label="Valor (R$)"><input inputMode="decimal" value={nova.valor} onChange={e=>set("valor",e.target.value)}/></Field>
+          <Field label="Grupo"><select value={nova.grupo} onChange={e=>set("grupo",e.target.value)}>{GRUPOS_NF.map(([k,t])=><option key={k} value={k}>{t}</option>)}</select></Field>
+          <Field label="Emitida para"><input value={nova.tomador} onChange={e=>set("tomador",e.target.value)}/></Field>
+          <Field label="Ação ou descrição"><input value={nova.desc} onChange={e=>set("desc",e.target.value)}/></Field>
+        </div>
+        {nova.erro && <p style={{color:"var(--wine)", fontSize:13.5}}>{nova.erro}</p>}
+        <div style={{display:"flex", justifyContent:"flex-end", gap:8, marginTop:14}}><button className="btn btn-ghost" onClick={()=>setNova(null)}>Cancelar</button><button className="btn btn-primary" onClick={gravar}>Salvar nota</button></div>
+      </Modal>}
+    </div>
+  );
+}
 function Financeiro({state, updateState, go, pessoal, semTopo}){
   const notasCpf = useNotasDoCpf();
   const notasTerc = useNotasTerceiros();
+  const notasEmit = useNotasEmitidas(state, notasTerc.lista);
   const [modal,setModal] = useState(false);
   const [editing,setEditing] = useState(null);
   const now = new Date();
@@ -10507,7 +10618,7 @@ function Financeiro({state, updateState, go, pessoal, semTopo}){
 
       <div className={pessoal ? "" : "fc-barra"}>
         <div className="tabs" style={pessoal ? {marginBottom:18, flexWrap:"wrap"} : undefined}>
-          {(pessoal ? ["Transações","Histórico Financeiro","Previsão","Evolução"] : ["Resumo","Lançamentos","Custos fixos","Análises","Notas e MEI"]).map(t=>
+          {(pessoal ? ["Transações","Histórico Financeiro","Previsão","Evolução"] : ["Resumo","Lançamentos","Custos fixos","Análises","Limite MEI","Notas e MEI"]).map(t=>
             <div key={t} className={"tab "+(pageTab===t?"active":"")} onClick={()=>setPageTab(t)}>{t}</div>
           )}
         </div>
@@ -10829,17 +10940,20 @@ function Financeiro({state, updateState, go, pessoal, semTopo}){
         );
       })()}
 
+      {pageTab==="Limite MEI" && <LimiteMEITab nf={notasEmit} ano={now.getFullYear()}/>}
       {pageTab==="Notas e MEI" && (()=>{
         const anoAtual = now.getFullYear();
         const notasCpfAno = notasCpf.lista.filter(l=>String(l.data).slice(0,4)===String(anoAtual) && !l.conecteeId);
         const tercAno = notasTerc.lista.filter(n=>String(n.data).slice(0,4)===String(anoAtual));
         const cpfRecebido = fcSoma(notasCpfAno.filter(l=>l.pago)) + fcSoma(tercAno.filter(n=>n.recebido)), cpfAReceber = fcSoma(notasCpfAno.filter(l=>!l.pago)) + fcSoma(tercAno.filter(n=>!n.recebido));
-        const faturamentoAno = cpfRecebido + state.transacoes.filter(t=>{
+        // com a lista de notas emitidas, o limite é a soma delas (aba Limite MEI); sem ela, a conta antiga pelo recebido
+        const emitAno = notasEmit.notas.filter(x=>!x.cancelada && String(x.em).slice(0,4)===String(anoAtual)), porNota = emitAno.length>0;
+        const faturamentoAno = porNota ? fcSoma(emitAno) : cpfRecebido + state.transacoes.filter(t=>{
           const d = new Date(t.data+"T00:00:00");
           return t.tipo==="receita" && t.status==="Confirmado" && d.getFullYear()===anoAtual;
         }).reduce((a,b)=>a+Number(b.valor||0),0);
-        const tetoMEI = 81000;
-        const pct = Math.min(100, (faturamentoAno/tetoMEI)*100);
+        const tetoMEI = tetoDoAno(anoAtual);
+        const pct = (faturamentoAno/tetoMEI)*100;
         // já recebido + o que ainda está previsto para entrar até dezembro
         const projecaoAnual = faturamentoAno + cpfAReceber + fcSoma(state.transacoes.filter(t=>t.tipo==="receita" && t.status!=="Confirmado" && String(t.data).slice(0,4)===String(anoAtual)));
         const das = fcProximoDas(state);
@@ -10867,7 +10981,7 @@ function Financeiro({state, updateState, go, pessoal, semTopo}){
               <div className="card">
                 <h3 style={{marginTop:0, display:"flex", alignItems:"center", gap:8}}><Icon name="account_balance"/>Limite MEI {anoAtual}</h3>
                 <div style={{display:"flex", justifyContent:"space-between", fontSize:14, marginBottom:8}}>
-                  <span>Faturamento: <strong>{fmtMoney(faturamentoAno)}</strong></span>
+                  <span>{porNota ? "Notas emitidas" : "Faturamento"}: <strong>{fmtMoney(faturamentoAno)}</strong></span>
                   <span>Limite: <strong>{fmtMoney(tetoMEI)}</strong></span>
                 </div>
                 <div style={{height:10, background:"var(--sand)", borderRadius:999, marginBottom:8}}>
@@ -10875,16 +10989,17 @@ function Financeiro({state, updateState, go, pessoal, semTopo}){
                 </div>
                 <div style={{display:"flex", justifyContent:"space-between", fontSize:13, color:"var(--graphite-soft)", marginBottom:10}}>
                   <span>{pct.toFixed(1)}% utilizado</span>
-                  <span>Falta: {fmtMoney(Math.max(0,tetoMEI-faturamentoAno))}</span>
+                  <span>{faturamentoAno>tetoMEI ? "Passou" : "Falta"}: {fmtMoney(Math.abs(tetoMEI-faturamentoAno))}</span>
                 </div>
-                <div style={{fontSize:13, color:"var(--graphite-soft)"}}>Previsão até dezembro (recebido + a receber): <strong style={{color:"var(--graphite)"}}>{fmtMoney(projecaoAnual)}</strong></div>
-                {cpfRecebido>0 && <div style={{fontSize:13, color:"var(--graphite-soft)", marginTop:6}}>Inclui {fmtMoney(cpfRecebido)} de notas emitidas para terceiros e do Finanças CPF, pelo valor cheio (com o que foi repassado).</div>}
+                {porNota && <button className="btn btn-ghost btn-sm" onClick={()=>setPageTab("Limite MEI")}>Ver por grupo: Publi e UGC, Conectee e outras</button>}
+                {!porNota && <div style={{fontSize:13, color:"var(--graphite-soft)"}}>Previsão até dezembro (recebido + a receber): <strong style={{color:"var(--graphite)"}}>{fmtMoney(projecaoAnual)}</strong></div>}
+                {!porNota && cpfRecebido>0 && <div style={{fontSize:13, color:"var(--graphite-soft)", marginTop:6}}>Inclui {fmtMoney(cpfRecebido)} de notas emitidas para terceiros e do Finanças CPF, pelo valor cheio (com o que foi repassado).</div>}
                 {notasTerc.erro && <div style={{fontSize:13, color:"var(--wine)", marginTop:6}}>Não consegui ler as notas da Conectee agora, então elas podem estar fora desta conta.</div>}
                 {notasCpf.erro && <div style={{fontSize:13, color:"var(--wine)", marginTop:6}}>Não consegui ler as notas do Finanças CPF agora, então elas podem estar fora desta conta.</div>}
                 {pct>=90 && (
                   <div style={{display:"flex", gap:8, alignItems:"flex-start", background:"var(--sand)", borderRadius:10, padding:"10px 12px", fontSize:13, marginTop:12}}>
                     <Icon name="warning" size={16} style={{color:"var(--wine)"}}/>
-                    <span>Você está perto do teto anual do MEI. Considere planejar o excedente ou buscar orientação contábil.</span>
+                    <span>{pct>100 ? "Você passou do teto anual do MEI." : "Você está perto do teto anual do MEI."} Fale com um contador antes de emitir mais notas.</span>
                   </div>
                 )}
               </div>
