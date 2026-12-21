@@ -74,7 +74,7 @@
   const hoje = new Date();
   // todos: todos os conteúdos (um registro por conteúdo, o mesmo em todas as visões); posts: só os do mês do calendário
   const st = { pronto: false, arquivados: [], roteiros: [], rotVistos: [], mes: `${hoje.getFullYear()}-${pad(hoje.getMonth() + 1)}`, semana: 0, todos: [], lab: [], faltaTabela: false, gerando: false, transcrevendo: false, perfil: PERFIL_PADRAO,
-    cal: (() => { try { return localStorage.getItem("pc-calvista") || "5sem"; } catch (e) { return "5sem"; } })(), semIni: null, ini5: null, filtro: { q: "", nicho: "", formato: "", funil: "", tipo: "" }, ideiaFiltro: "" };
+    cal: "5sem", vista: (() => { try { return localStorage.getItem("pc-vista") || "semana"; } catch (e) { return "semana"; } })(), semIni: null, ini5: null, filtro: { q: "", nicho: "", formato: "", funil: "", tipo: "" }, ideiaFiltro: "" };
   const mesDe = (p) => (p.data ? String(p.data).slice(0, 7) : p.mes);
   Object.defineProperty(st, "posts", { get: () => st.todos.filter((p) => mesDe(p) === st.mes) });
 
@@ -465,15 +465,15 @@
         <div class="pc2-cab-acoes"><button class="btn pc2-btn-ano" type="button" data-pcaba="ano" title="Narrativa, ritmo, temas do ano e 2 meses à frente">${icAno}Planejar o ano</button><button class="btn btn-principal" type="button" id="pc-novo">${ic.mais}Novo conteúdo</button></div>
       </header>
       <nav class="sub-abas pc-abas" aria-label="Partes de Conteúdos">
-        <button type="button" class="sub-aba" data-pcaba="geral">Fazer agora<small>sua semana</small></button><button type="button" class="sub-aba" data-pcaba="quadro">Produção<small>em que etapa está</small></button><button type="button" class="sub-aba" data-pcaba="cal">Calendário<small>que dia vai sair</small></button><button type="button" class="sub-aba" data-pcaba="eps">Episódios<small>suas séries</small></button><button type="button" class="sub-aba" data-pcaba="ideias">Ideias<small>guardado pra depois</small></button>
+        <button type="button" class="sub-aba" data-pcaba="geral">Fazer agora<small>seu calendário</small></button><button type="button" class="sub-aba" data-pcaba="quadro">Produção<small>em que etapa está</small></button><button type="button" class="sub-aba" data-pcaba="eps">Episódios<small>suas séries</small></button><button type="button" class="sub-aba" data-pcaba="ideias">Ideias<small>guardado pra depois</small></button>
       </nav>
       <p class="desc-aba" id="pc-desc"></p>
+      <nav class="pc2-seg pc2-vista" data-pcpar="geral" role="group" aria-label="Visualização do calendário"><button type="button" data-vista="semana">Semana</button><button type="button" data-vista="30">30 dias</button></nav>
       <section data-pcpar="geral" id="pc-geral"></section>
       <section data-pcpar="quadro" id="pc-kanban"></section>
       <section data-pcpar="cal" class="pc2-cal">
         <div class="pc-cal-cab">
-          <div class="pc2-cal-tit"><select class="entrada" id="pc-mes" aria-label="Mês"></select><span class="pc-ajuda" id="pc-sobre-mes" hidden></span>
-            <div class="pc2-seg" role="group" aria-label="Visualização"><button type="button" data-calvista="5sem">5 semanas</button><button type="button" data-calvista="mes">Mensal</button><button type="button" data-calvista="semana">Semanal</button></div></div>
+          <div class="pc2-cal-tit"><select class="entrada" id="pc-mes" aria-label="Mês" hidden></select><span class="pc-ajuda" id="pc-sobre-mes" hidden></span></div>
           <div class="pc-cal-nav"><button class="icone-btn" type="button" id="pc-ant" aria-label="Anterior">${ic.esq}</button><button class="icone-btn" type="button" id="pc-prox" aria-label="Próximo">${ic.dir}</button><button class="btn pc-btn-hoje" type="button" id="pc-hoje">Hoje</button><span id="pc-semana-rot"></span></div>
         </div>
         <p class="pc-ajuda pc2-dica">Arraste um conteúdo para outro dia para mudar a data. O + cria um conteúdo naquele dia. Toque num conteúdo para ver tudo.</p>
@@ -513,26 +513,29 @@
     const ABA_DA_PARTE = { ganchos: "ideias", cfg: "ano" };
     // Para que serve cada parte (nov/2026, pedido da Mari)
     const DESC_PARTE = {
-      geral: "Esta semana em calendário: o que gravar e postar em cada dia. Arraste os conteúdos entre os dias, mude a data ou use o + para criar um novo naquele dia.",
+      geral: "Seu calendário, por semana ou em 30 dias: o que gravar e postar em cada dia. Arraste os conteúdos entre os dias, mude a data ou use o + para criar um novo naquele dia.",
       quadro: "Quadro de produção: em que etapa cada conteúdo está, da ideia até postado. Abra um cartão para escrever o roteiro.",
-      cal: "Calendário: o mês inteiro com os seus posts e as datas das publis. Arraste um conteúdo para mudar o dia.",
       eps: "Episódios: as séries do seu perfil, com os episódios na ordem, o que gravar e o que falta completar.",
       ideias: "Banco de ideias: ideias guardadas para usar depois, incluindo as que chegam todo dia dos seus Salvos do Instagram.",
       ganchos: "Ganchos magnéticos: frases de abertura para testar nos vídeos. Marque se funcionaram ou não para saber quais repetir.",
       ano: "Planejar o ano: a narrativa, o seu ritmo de posts, os temas do ano e a grade gerada pela IA. Aqui também ficam os Salvos no automático.",
     };
-    const tituloPartes = { geral: DESC_PARTE.geral, quadro: DESC_PARTE.quadro, cal: DESC_PARTE.cal, eps: DESC_PARTE.eps, ideias: DESC_PARTE.ideias, ano: DESC_PARTE.ano };
+    const tituloPartes = { geral: DESC_PARTE.geral, quadro: DESC_PARTE.quadro, eps: DESC_PARTE.eps, ideias: DESC_PARTE.ideias, ano: DESC_PARTE.ano };
     $$("[data-pcaba]", sec).forEach((b) => { if (tituloPartes[b.dataset.pcaba]) b.title = tituloPartes[b.dataset.pcaba]; });
     $$("[data-pcsub]", sec).forEach((b) => { if (DESC_PARTE[b.dataset.pcsub]) b.title = DESC_PARTE[b.dataset.pcsub]; });
     const mostrarParte = (k) => {
       if (k === "cfg") k = "ano";
+      // 21/12/2026 (pedido da Mari): um calendário só, em Fazer agora, com Semana e 30 dias
+      if (k === "cal") { k = "geral"; st.vista = "30"; }
       const aba = ABA_DA_PARTE[k] || k;
       $$("[data-pcaba]", sec).forEach((b) => { b.classList.toggle("ativa", b.dataset.pcaba === aba); b.setAttribute("aria-current", b.dataset.pcaba === aba ? "page" : "false"); });
       const at = $(".pc-abas .ativa", sec); if (at && at.parentElement.scrollWidth > at.parentElement.clientWidth) at.parentElement.scrollLeft = at.offsetLeft - 60;
       $$("[data-pcpar]", sec).forEach((p) => { p.hidden = !p.dataset.pcpar.split(" ").includes(k); });
+      $("#pc-geral", sec).hidden = k !== "geral" || st.vista === "30"; $("[data-pcpar=cal]", sec).hidden = k !== "geral" || st.vista !== "30";
+      $$("[data-vista]", sec).forEach((b) => { b.classList.toggle("ativa", b.dataset.vista === st.vista); b.setAttribute("aria-pressed", b.dataset.vista === st.vista); });
       $$("[data-pcsub]", sec).forEach((b) => b.classList.toggle("ativa", b.dataset.pcsub === k));
       const pd = $("#pc-desc", sec); if (pd) { pd.textContent = DESC_PARTE[k] || ""; pd.hidden = true; }
-      try { localStorage.setItem("pc-parte2", k); } catch (e) { /* sem armazenamento */ }
+      try { localStorage.setItem("pc-parte2", k); localStorage.setItem("pc-vista", st.vista); } catch (e) { /* sem armazenamento */ }
     };
     st.mostrarParte = mostrarParte;
     window.painelConteudos = { parte: (k) => mostrarParte(k) };
@@ -546,8 +549,8 @@
       mostrarParte(k);
     }));
     $$("[data-pcsub]", sec).forEach((b) => b.addEventListener("click", () => { try { localStorage.setItem("pc-sub-ideias", b.dataset.pcsub); } catch (e) { /* sem armazenamento */ } mostrarParte(b.dataset.pcsub); }));
+    $$("[data-vista]", sec).forEach((b) => b.addEventListener("click", () => { st.vista = b.dataset.vista; mostrarParte("geral"); }));
     $("#pc-novo", sec).addEventListener("click", () => abrir(novoConteudo({})));
-    $$("[data-calvista]", sec).forEach((b) => b.addEventListener("click", () => { st.cal = b.dataset.calvista; try { localStorage.setItem("pc-calvista", st.cal); } catch (e) { /* sem armazenamento */ } if (st.cal === "semana" && !st.semIni) st.semIni = segundaDe(iso(hoje)); pintar(); }));
     const sel = $("#pc-mes", sec);
     sel.addEventListener("change", () => { st.mes = sel.value; st.semana = 0; ajustarSemana(); pintar(); });
     const trocarMes = (k) => {
@@ -944,9 +947,7 @@
         <p class="pqv-resumo">${feitas} de ${todas.length} feitas nesta semana<span class="pq-barra"><span style="width:${pct}%"></span></span></p></div>
       ${p.aviso ? `<p class="faixa faixa-erro">${esc(p.aviso)}</p>` : ""}
       <div class="pqs"><div class="pqs-faixa">${dias.map((d) => { const its = tarefas(d); return `<button type="button" class="${d.data === pl.dia ? "sel" : ""}${d.data === hj ? " hoje" : ""}" data-ver-dia="${d.data}" aria-pressed="${d.data === pl.dia}" aria-label="${esc(d.nome)} ${num(d)}, ${plural(its.length, "tarefa", "tarefas")}"><small>${curto(d)}</small><b>${num(d)}</b><i>${its.slice(0, 3).map((it) => `<span class="${it.feito ? "ok" : ""}"></span>`).join("")}</i></button>`; }).join("")}</div>
-        <div class="pqs-grade">${dias.map(coluna).join("")}</div></div>
-      <button type="button" class="qpv-mais pqv-cal" data-vercal>Ver o mês inteiro no Calendário</button>`;
-    $("[data-vercal]", box).addEventListener("click", () => st.mostrarParte("cal"));
+        <div class="pqs-grade">${dias.map(coluna).join("")}</div></div>`;
     $$("[data-plano-ir]", box).forEach((b) => b.addEventListener("click", () => { pl.idx += Number(b.dataset.planoIr); pl.atual = pl.lista[pl.idx]; pintarPlano(); }));
     $$("[data-ver-dia]", box).forEach((b) => b.addEventListener("click", () => {
       pl.dia = b.dataset.verDia;

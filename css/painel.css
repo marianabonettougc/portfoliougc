@@ -3586,3 +3586,7 @@ table.ct-tabela{table-layout:fixed}
 .pqs-pe .pq-feito span{padding:9px 16px;font-size:13px}
 .pqs-pe .pq-btn,.pqs-cab .pq-add{width:40px;height:40px}
 }
+
+/* Fazer agora: Semana | 30 dias (21/12/2026) */
+.pc2-vista{margin:0 0 14px;width:max-content}
+.pc2-vista[hidden]{display:none}

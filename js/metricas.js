@@ -504,7 +504,7 @@
     </div>
     ${atrasados.length ? `<p class="faixa faixa-erro">${atrasados.length} conteúdo${atrasados.length === 1 ? "" : "s"} com data de publicação que já passou e ainda não ${atrasados.length === 1 ? "foi publicado" : "foram publicados"}. Nada foi mudado: confira no Quadro de produção.</p>` : ""}
     <div class="rs-cartao"><div class="rs-cab"><h3>O que vem <em>por aí</em></h3>
-      <div class="rs-botoes"><button type="button" class="btn" data-pc="quadro">Quadro de produção ${ICO.seta}</button><button type="button" class="btn" data-pc="cal">Calendário editorial ${ICO.seta}</button></div></div>
+      <div class="rs-botoes"><button type="button" class="btn" data-pc="quadro">Quadro de produção ${ICO.seta}</button><button type="button" class="btn" data-pc="cal">Calendário de 30 dias ${ICO.seta}</button></div></div>
       <div class="rs-agenda">${bloco("Esta semana", prox.filter((c) => c.data <= dom))}${bloco("Semana que vem", prox.filter((c) => c.data > dom))}</div>
     </div>`;
   }
