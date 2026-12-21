@@ -1359,7 +1359,13 @@
     });
   }
   async function transformarIdeia(it) {
-    const ja = it.post_id && st.todos.find((p) => p.id === it.post_id);
+    const ja = it.post_id && acharConteudo(it.post_id);
+    // conteúdo guardado (arquivado) numa pasta de ideias, ex. Black Friday: volta para a Produção com o mesmo roteiro, sem duplicar
+    if (ja && ja.status === ARQ) {
+      try { await salvar({ id: ja.id, status: ja.desenvolvimento || ja.roteiro_id ? "Roteirizado" : "Ideia" }); pintar(); toast("Voltou para a Produção com o roteiro. Confira a data."); abrir(ja); }
+      catch (er) { toast("Não consegui levar para a Produção: " + er.message, true); }
+      return;
+    }
     if (ja) { toast("Essa ideia já virou conteúdo. Abrindo."); abrir(ja); return; }
     if (transformando.has(it.id)) return;
     const v = await janelaIdeia("Transformar em conteúdo", `<p class="pc-ajuda">"${esc(it.titulo || it.texto || "")}" entra no Quadro de produção. A ideia continua guardada e ligada a ele.</p>
@@ -1418,6 +1424,7 @@
   function dominio(u) { try { return new URL(u).hostname.replace(/^www\./, "").replace(/\.com(\.br)?$/, ""); } catch { return "abrir"; } }
   function cartaoIdeia(it) {
     const virou = it.post_id && st.todos.some((p) => p.id === it.post_id);
+    const guardado = !virou && it.post_id && (st.arquivados || []).some((p) => p.id === it.post_id);
     const nicho = it.categoria, cor = nicho ? corTexto(nicho) : "x";
     const nota = it.notas || it.resumo;
     return `<article class="bi-card n-${cor}">
@@ -1429,7 +1436,7 @@
       </div>
       ${it.gancho ? `<blockquote class="bi-gancho">${icI.aspas}<span>${esc(String(it.gancho).slice(0, 180))}</span></blockquote>` : ""}
       ${nota ? `<p class="bi-nota">${esc(String(nota).slice(0, 220))}</p>` : ""}
-      <footer class="bi-acoes">${virou ? `<button type="button" class="btn btn-mini" data-ver="${it.id}">Ver conteúdo</button>` : `<button type="button" class="btn btn-mini btn-principal" data-transformar="${it.id}" ${transformando.has(it.id) ? "disabled" : ""}>${transformando.has(it.id) ? "Criando…" : "Transformar em conteúdo"}</button>`}
+      <footer class="bi-acoes">${virou ? `<button type="button" class="btn btn-mini" data-ver="${it.id}">Ver conteúdo</button>` : guardado ? `<button type="button" class="btn btn-mini btn-principal" data-ver="${it.id}">Ver roteiro</button><button type="button" class="btn btn-mini" data-transformar="${it.id}">Levar pra Produção</button>` : `<button type="button" class="btn btn-mini btn-principal" data-transformar="${it.id}" ${transformando.has(it.id) ? "disabled" : ""}>${transformando.has(it.id) ? "Criando…" : "Transformar em conteúdo"}</button>`}
         <button type="button" class="btn btn-mini" data-editar-ideia="${it.id}">Editar</button><button type="button" class="btn btn-mini btn-perigo" data-apagar-ideia="${it.id}" aria-label="Excluir ideia">${ic.lixo}</button></footer>
     </article>`;
   }
@@ -1479,7 +1486,7 @@
     $("#pc-ideia-nicho", box).addEventListener("change", (e) => { st.ideiaFiltro = e.target.value; pintarIdeias(sec); });
     $$("[data-transformar]", box).forEach((b) => b.addEventListener("click", () => { const it = acha(b.dataset.transformar); if (it) transformarIdeia(it); }));
     $$("[data-bi-tag]", box).forEach((b) => b.addEventListener("click", (e) => { e.stopPropagation(); const it = acha(b.dataset.id); if (it) escolherTag(b, it, b.dataset.biTag, () => pintarIdeias(sec)); }));
-    $$("[data-ver]", box).forEach((b) => b.addEventListener("click", () => { const it = acha(b.dataset.ver); const p = it && st.todos.find((x) => x.id === it.post_id); if (p) abrir(p); }));
+    $$("[data-ver]", box).forEach((b) => b.addEventListener("click", () => { const it = acha(b.dataset.ver); const p = it && it.post_id && acharConteudo(it.post_id); if (p) abrir(p); }));
     $$("[data-editar-ideia]", box).forEach((b) => b.addEventListener("click", async () => {
       const it = acha(b.dataset.editarIdeia); if (!it) return;
       const v = await janelaIdeia("Editar ideia", camposIdeia(it), "Salvar"); if (!v) return;

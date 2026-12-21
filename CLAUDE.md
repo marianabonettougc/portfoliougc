@@ -768,3 +768,6 @@ Pedido da Mari: três áreas no menu Conteúdo (Conteúdos, Meus roteiros, Refer
 - JAMAIS usar "sem drama" nem "sem esforço" em roteiro, gancho, texto na tela, CTA ou legenda ("sem esforço" fica com cara de IA). Está em linguagem.md (repositório e metodo_roteiro), estilo_ugc.metodo, na regex FRASE_PROIBIDA (js/corretor.js, skill-ugc, painel-conteudo, gancho-ia, roteiro-moodboard) e na skill dela no Claude.
 - skill-ugc, painel-conteudo, gancho-ia e roteiro-moodboard publicadas importam o arquivo do repositório preso a um commit (como a portal-cliente): para publicar mudança, subir o arquivo e trocar o número do commit.
 - Garantia final nas quatro funções: semVetadas() tira as duas expressões da resposta se a IA insistir depois do conserto (fala obrigatória da marca fica literal).
+
+## Pasta Black Friday em Ideias (21/12/2026, pedido da Mari: "conteúdos de black friday sobe tudo na aba de black")
+- Os 8 conteúdos de Black Friday (painel_conteudo 9, 10, 16, 18, 20, 24, 41, 42) viraram ideias com situacao "blackfriday" ligadas por post_id; o conteúdo original ficou Arquivado (sai da Produção e do Calendário, com roteiro e datas guardados). Ideia ligada a conteúdo arquivado mostra "Ver roteiro" e "Levar pra Produção" (volta para Roteirizado, sem duplicar).
