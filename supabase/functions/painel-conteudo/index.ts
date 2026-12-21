@@ -54,6 +54,21 @@ const lerJson = (t: string) => { try { return JSON.parse(t); } catch { const m =
 const semAcento = (s: string) => String(s || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
 // mesmas travas da gerar-roteiro (construções banidas pela skill e ganchos batidos)
 const FRASE_PROIBIDA = /\bn[aã]o [eé] (s[oó] |sobre |isso|apenas )[^.!?]{0,60}, [eé] |o problema n[aã]o [eé]|a[ií] eu (descobri|conheci)|hoje eu descobri|foi a[ií] que|foi quando|[eé] o tipo de|voc[eê] j[aá] reparou|voc[eê] sabia que|e sinceramente\?|isso muda (tudo|o jogo)|ol[aá],? pessoal|hoje vou falar sobre|queria compartilhar com voc[eê]s|hoje vim indicar|tem produtos que|se voc[eê] ainda t[aá] no ciclo|at[eé] (eu )?(descobrir|conhecer|encontrar)|at[eé] que (eu )?(descobri|conheci|encontrei)|mas n[aã]o [eé] (bem )?assim|\bsem (drama|esfor[cç]o)\b/i;
+// "sem drama" e "sem esforço": JAMAIS (regra da Mari). Se a IA insistir, a expressão sai do texto aqui.
+// Fala obrigatória da marca fica literal. O sinal \u0001 marca o lugar para arrumar só a pontuação em volta.
+const semFraseVetada = (t: string) => !/\bsem (drama|esfor[cç]o)\b/i.test(t) ? t : t
+  .replace(/,?[ \t]*(?:\be[ \t]+)?\bsem (?:drama|esfor[cç]o)\b(?:[ \t]+(?:nenhum|algum))?/gi, "\u0001")
+  .replace(/\u0001+/g, "\u0001")
+  .replace(/(^|[.!?\n:•"“(-])[ \t]*\u0001[ \t]*[,;:]*[ \t]*(\p{L})/gu, (_m, a, b) => a + (/[.!?:•-]/.test(a) ? " " : "") + b.toUpperCase())
+  .replace(/(^|[.!?\n])[ \t]*\u0001[ \t]*[,;:.!?]*[ \t]*/g, "$1 ")
+  .replace(/[ \t]*[,;:]?[ \t]*\u0001(?=[ \t]*(?:[,;:.!?]|$))/gm, "")
+  .replace(/\u0001/g, "").replace(/\n /g, "\n").trim();
+function semVetadas(x: any, literais: string[] = []): any {
+  if (typeof x === "string") return literais.some((l) => l && x.toLowerCase().includes(l.toLowerCase())) ? x : semFraseVetada(x);
+  if (Array.isArray(x)) return x.map((i) => semVetadas(i, literais));
+  if (x && typeof x === "object") return Object.fromEntries(Object.entries(x).map(([k, v]) => [k, semVetadas(v, literais)]));
+  return x;
+}
 const NICHOS = ["Maternidade", "Autocuidado", "Beleza e cabelo", "Moda", "Bem-estar", "Achadinhos de casa e tech"];
 const GANCHO_BATIDO = /^\s*(voc[eê] j[aá] (cansou|acordou|se sentiu|sofreu)|cansad[ao] de|sabia que|descobri o segredo|chega de|quer saber como|\d+ passos simples|j[aá] acordou|adeus)/i;
 
@@ -194,7 +209,7 @@ Responda SOMENTE o JSON {"ideias":[...]} com as ideias corrigidas, na mesma orde
   }
   // o lugar na grade manda: pilar, funil e formato do slot
   saida.forEach((x: any, i: number) => { const s = slots[i]; if (s) { x.pilar = s.pilar; x.funil = s.funil; x.formato = s.formato; if (x.formato !== "Stories" && x.tipo_roteiro === "Stories de bastidor") x.tipo_roteiro = "Spec ad"; } });
-  return saida;
+  return semVetadas(saida);
 }
 
 // ---------- salvar uma referência (iPhone) ----------

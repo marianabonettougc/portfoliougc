@@ -29,6 +29,21 @@ const HEX = /^#[0-9a-f]{6}$/i;
 
 // mesmas travas da Skill UGC (supabase/functions/skill-ugc)
 const FRASE_PROIBIDA = /\bn[aã]o [eé] (s[oó] |sobre |isso|apenas )[^.!?]{0,60}, [eé] |o problema n[aã]o [eé]|a[ií] eu (descobri|conheci)|hoje eu descobri|foi a[ií] que|foi quando|[eé] o tipo de|voc[eê] j[aá] reparou|voc[eê] sabia que|e sinceramente\?|isso muda (tudo|o jogo)|ol[aá],? pessoal|hoje vou falar sobre|queria compartilhar com voc[eê]s|hoje vim indicar|tem produtos? que|se voc[eê] ainda t[aá] no ciclo|at[eé] que (eu )?(descobri|conheci|encontrei)|de um lado[^.!?]{0,60}do outro|n[aã]o [eé] [^.!?,]{1,40}, [eé] [^.!?]{1,40}|\bdescobri (o|a|os|as|esse|essa|este|esta|um|uma)\b|\b(a[ií]|ent[aã]o) (eu )?conheci\b|eu sou a mari|meu nome [eé]|\bsem (drama|esfor[cç]o)\b/i;
+// "sem drama" e "sem esforço": JAMAIS (regra da Mari). Se a IA insistir, a expressão sai do texto aqui.
+// Fala obrigatória da marca fica literal. O sinal \u0001 marca o lugar para arrumar só a pontuação em volta.
+const semFraseVetada = (t: string) => !/\bsem (drama|esfor[cç]o)\b/i.test(t) ? t : t
+  .replace(/,?[ \t]*(?:\be[ \t]+)?\bsem (?:drama|esfor[cç]o)\b(?:[ \t]+(?:nenhum|algum))?/gi, "\u0001")
+  .replace(/\u0001+/g, "\u0001")
+  .replace(/(^|[.!?\n:•"“(-])[ \t]*\u0001[ \t]*[,;:]*[ \t]*(\p{L})/gu, (_m, a, b) => a + (/[.!?:•-]/.test(a) ? " " : "") + b.toUpperCase())
+  .replace(/(^|[.!?\n])[ \t]*\u0001[ \t]*[,;:.!?]*[ \t]*/g, "$1 ")
+  .replace(/[ \t]*[,;:]?[ \t]*\u0001(?=[ \t]*(?:[,;:.!?]|$))/gm, "")
+  .replace(/\u0001/g, "").replace(/\n /g, "\n").trim();
+function semVetadas(x: any, literais: string[] = []): any {
+  if (typeof x === "string") return literais.some((l) => l && x.toLowerCase().includes(l.toLowerCase())) ? x : semFraseVetada(x);
+  if (Array.isArray(x)) return x.map((i) => semVetadas(i, literais));
+  if (x && typeof x === "object") return Object.fromEntries(Object.entries(x).map(([k, v]) => [k, semVetadas(v, literais)]));
+  return x;
+}
 const GANCHO_BATIDO = /^\s*(voc[eê] j[aá] (cansou|acordou|se sentiu|sofreu)|cansad[ao] de|sabia que|descobri o segredo|chega de|quer saber como|\d+ passos simples|j[aá] acordou|adeus)/i;
 
 const BLOCOS = ["Gancho", "Apresentação da solução", "Apresentação do produto", "Ativos e benefícios", "Praticidade / diferencial", "Demonstração do resultado", "Encerramento / CTA"];
@@ -238,7 +253,7 @@ async function gerar(chave: string, c: any) {
     } catch { /* segue com o aviso */ }
     for (const e of erros) avisos.push("Revise: " + e);
   }
-  return resposta({ resultado: r, avisos, viuImagens: Boolean(visto), modelo: texto });
+  return resposta({ resultado: semVetadas(r), avisos, viuImagens: Boolean(visto), modelo: texto });
 }
 
 Deno.serve(async (req) => {

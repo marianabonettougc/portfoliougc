@@ -767,3 +767,4 @@ Pedido da Mari: três áreas no menu Conteúdo (Conteúdos, Meus roteiros, Refer
 ## REGRA DA MARI: frases proibidas novas (21/12/2026)
 - JAMAIS usar "sem drama" nem "sem esforço" em roteiro, gancho, texto na tela, CTA ou legenda ("sem esforço" fica com cara de IA). Está em linguagem.md (repositório e metodo_roteiro), estilo_ugc.metodo, na regex FRASE_PROIBIDA (js/corretor.js, skill-ugc, painel-conteudo, gancho-ia, roteiro-moodboard) e na skill dela no Claude.
 - skill-ugc, painel-conteudo, gancho-ia e roteiro-moodboard publicadas importam o arquivo do repositório preso a um commit (como a portal-cliente): para publicar mudança, subir o arquivo e trocar o número do commit.
+- Garantia final nas quatro funções: semVetadas() tira as duas expressões da resposta se a IA insistir depois do conserto (fala obrigatória da marca fica literal).
