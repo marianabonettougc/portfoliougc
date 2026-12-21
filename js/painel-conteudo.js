@@ -134,6 +134,8 @@
         if (!alvo && tit) alvo = todos.find((p) => !p.roteiro_id && semAcento(p.tema).trim() === tit);
         if (alvo) { await salvar({ id: alvo.id, roteiro_id: rid }); ligados.add(rid); vistos.add(rid); continue; }
         if (vistos.has(rid)) continue;
+        // 21/12/2026 (pedido da Mari): roteiro de publi ou de cliente fica só em UGC's & Publis e Aprovações, não vira cartão aqui
+        if (String(r.cliente || "").trim() || r.jobId && r.jobId !== "-" || /publi/i.test(r.finalidade || "")) continue;
         const cli = String(r.cliente || "").trim(), t0 = String(r.titulo || "").trim();
         const generico = !t0 || /^(marca\s*\/\s*cliente:?|roteiro( do google docs)?|\d+ roteiros( do google docs)?)$/i.test(t0);
         const qtd = (t0.match(/^(\d+) roteiros/i) || [])[1];
