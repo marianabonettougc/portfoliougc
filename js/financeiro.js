@@ -1041,6 +1041,11 @@
   const grupoDe = (l) => GRUPOS.find(([, f]) => f(l))[0];
   const linhaMov = (l) => { const ent = l.tipo === "entrada", sit = l.pago ? "ok" : vencidoL(l) ? "mal" : "amb";
     return `<div class="fn-mv"><button type="button" class="fn-mv-x" data-editar-l="${esc(l.id)}"><span class="fn-mv-ic ${ent ? "entra" : "sai"}">${ent ? ICONE.entra : ICONE.sai}</span><span class="fn-mv-t"><b>${esc(l.descricao || "Sem nome")}</b><small>${esc(l.categoria || "Outros")}${l.origem === "pj" ? " · CNPJ" : ""}</small></span><span class="fn-mv-v ${ent ? "entra" : ""}">${ent ? "+ " : ""}${R$(l.valor)}</span></button><button type="button" class="fn-mv-st ${sit}" data-pagar="${esc(l.id)}">${l.pago ? (ent ? "Recebido" : "Pago") : sit === "mal" ? "Atrasado" : ent ? "A receber" : "A pagar"}</button></div>`; };
+  // Eduardo (21/12/2026): o Início dele mostra os gastos por categoria (Mercado, Farmácia, Delivery...), com a fatura aberta nas compras
+  function gastosPorCategoria(sai) {
+    const cats = porTipo(sai, false), t = cats.reduce((a, [, v]) => a + v, 0), cor = (i) => CORES_CAT[i % CORES_CAT.length];
+    return `<div class="fn-cd-rosca" style="flex-wrap:wrap;justify-content:center">${rosca(cats.map(([k, v]) => ({ k, v })), t, K(t), cats.map((_, i) => cor(i)))}<ul style="min-width:210px">${cats.map(([k, v], i) => `<li><i style="background:${cor(i)}"></i><span>${esc(k)}</span><em>${Math.round(v / Math.max(t, 0.01) * 100)}%</em><b>${R$(v)}</b></li>`).join("")}</ul></div>`;
+  }
   function telaInicio() {
     const d = D(), atual = resumoMes(st.ref.y, st.ref.m), hoje = hojeIso(), sobra = atual.saldo;
     const vencidas = d.lancamentos.filter((l) => l.tipo === "saida" && !l.pago && !ehRepasse(l) && vencidoL(l)).sort((a, b) => a.data.localeCompare(b.data));
@@ -1055,7 +1060,7 @@
       ${vencidas.length ? `<button type="button" class="fn-caixa fn-ini-venc" data-venc-todos><span><b>Contas vencidas</b><small>${esc(nomes.slice(0, 4).join(", "))}${nomes.length > 4 ? " e mais " + (nomes.length - 4) : ""}</small></span><b>${R$(soma(vencidas))}</b></button>` : ""}
       <div class="fn-grade">
         <div class="fn-caixa"><h3>Próximos 10 dias</h3>${prox.length ? `<div class="fn-mv-lista">${prox.map(linhaMov).join("")}</div>` : `<p class="fn-vazio">Nada para pagar ou receber nos próximos dias.</p>`}</div>
-        <div class="fn-caixa"><h3>Para onde vai o dinheiro</h3><p class="sub">Saídas de ${MESES[st.ref.m].toLowerCase()}</p>${grupos.length ? grupos.map(([n, v]) => `<div class="fn-ini-g"><span>${n}</span><b>${R$(v)}</b></div><div class="fn-barra"><i style="width:${(v / tot * 100).toFixed(1)}%"></i></div>`).join("") : `<p class="fn-vazio">Nenhuma saída neste mês.</p>`}
+        <div class="fn-caixa"><h3>Para onde vai o dinheiro</h3><p class="sub">Saídas de ${MESES[st.ref.m].toLowerCase()}</p>${st.atual === "eduardo" && grupos.length ? gastosPorCategoria(sai) : grupos.length ? grupos.map(([n, v]) => `<div class="fn-ini-g"><span>${n}</span><b>${R$(v)}</b></div><div class="fn-barra"><i style="width:${(v / tot * 100).toFixed(1)}%"></i></div>`).join("") : `<p class="fn-vazio">Nenhuma saída neste mês.</p>`}
           <button type="button" class="fn-link" data-aba="mes" style="margin-top:10px">Ver o mês inteiro →</button></div>
       </div>
       <div class="fn-grade">
