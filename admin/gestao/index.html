@@ -2306,7 +2306,7 @@
   .badge.badge-padrao{ box-sizing:border-box; flex:0 0 124px; width:124px; height:28px; padding:0 8px; justify-content:center; font-size:12px; font-weight:500; line-height:1; letter-spacing:0; text-transform:none; white-space:nowrap; }
   @media(max-width:700px){ .badge.badge-padrao{ flex-basis:104px; width:104px; } }
 </style>
-<link rel="stylesheet" href="../../css/jovial.css?v=202612211455">
+<link rel="stylesheet" href="../../css/jovial.css?v=202612211500">
 </head>
 <body>
 <div id="root"></div>
@@ -10429,13 +10429,18 @@ function BotaoNM({aberto, onClick, nome}){
 }
 // tudo o que ela recebeu como afiliada (marketplaces e cursos na Kiwify), com ou sem nota: vem do Finanças CPF.
 // Comissão de outra influencer (assessoria da MD) não entra.
+// comissão das meninas (Mariana, Quezia, Graciele) que a MD repassa por TAC: não é a comissão de afiliada da Mari
+const MINHA_AFILIADA = /kiwify|hotmart|tiktok shop|\(minha\)|afiliad/i;
+const ehTacMD = (x)=> !MINHA_AFILIADA.test((x.descricao||"")+" "+(x.obs||"")) && (/marketplace/i.test((x.categoria||"")+" "+(x.etiqueta||"")) || /\btac\b/i.test(x.descricao||""));
+const meninaDaTac = (x)=>{ const t = (x.influencer||"")+" "+(x.descricao||""); return /qu[eé]zia/i.test(t) ? "Quezia" : /graci/i.test(t) ? "Graciele" : /mariana|mazzelli|\bmari\b/i.test(t) ? "Mariana Mazzelli" : "Sem o nome da influencer"; };
 function useRecebidoAfiliada(ano){
-  const [l,setL] = useState([]);
+  const [l,setL] = useState({minha:[], tac:[]});
   useEffect(()=>{
     let vivo = true;
     supabaseClient.from("financeiro_contas").select("dados").eq("id","mari").maybeSingle().then(({data,error})=>{
       if(error || !vivo) return;
-      setL((((data||{}).dados||{}).lancamentos||[]).filter(x=>x.tipo==="entrada" && x.origem!=="pj" && x.pago && String(x.data).slice(0,4)===String(ano) && /kiwify|hotmart|tiktok shop|\(minha\)|afiliad/i.test((x.descricao||"")+" "+(x.obs||""))).sort((a,b)=>String(b.data).localeCompare(String(a.data))));
+      const t = (((data||{}).dados||{}).lancamentos||[]).filter(x=>x.tipo==="entrada" && x.origem!=="pj" && x.pago && String(x.data).slice(0,4)===String(ano)).sort((a,b)=>String(b.data).localeCompare(String(a.data)));
+      setL({minha:t.filter(x=>MINHA_AFILIADA.test((x.descricao||"")+" "+(x.obs||""))), tac:t.filter(ehTacMD)});
     }, ()=>{});
     return ()=>{ vivo = false; };
   },[ano]);
@@ -10516,7 +10521,8 @@ function LimiteMEITab({nf, ano}){
   const [filtro,setFiltro] = useState("todas");
   const [nova,setNova] = useState(null);
   const [aberto,setAberto] = useAbertoNM("lista");
-  const afil = useRecebidoAfiliada(ano);
+  const {minha:afil, tac} = useRecebidoAfiliada(ano);
+  const tacPor = Object.entries(tac.reduce((o,x)=>{ const k = meninaDaTac(x); (o[k] = o[k]||[]).push(x); return o; },{})).sort((a,b)=>fcSoma(b[1])-fcSoma(a[1]));
   const filtrar = (k)=>{ setFiltro(k); if(k!=="todas") setAberto(true); };
   if(nf.erro && !nf.lista) return <div className="fc"><div className="card"><p className="fc-vazio">Não consegui ler as notas agora. Volte nesta aba daqui a pouco.</p></div></div>;
   if(!nf.lista) return <div className="fc"><div className="card"><p className="fc-vazio">Carregando as notas...</p></div></div>;
@@ -10551,7 +10557,7 @@ function LimiteMEITab({nf, ano}){
       </div>
       <div className="nm-grupos">
         {g.map(x=><button key={x.k} type="button" className={"fc-n nm-g"+(filtro===x.k?" on":"")} aria-pressed={filtro===x.k} onClick={()=>filtrar(filtro===x.k?"todas":x.k)}>
-          <span><i style={{background:COR_NF[x.k]}}/>{x.t}</span><b>{fmtMoney(x.v)}</b><small>{x.n} {x.n===1?"nota":"notas"} · {pct(x.v)} do limite</small><small>{x.k==="afiliacao" && afil.length ? "Recebido ao todo: "+fmtMoney(fcSoma(afil)) : DICA_NF[x.k]}</small></button>)}
+          <span><i style={{background:COR_NF[x.k]}}/>{x.t}</span><b>{fmtMoney(x.v)}</b><small>{x.n} {x.n===1?"nota":"notas"} · {pct(x.v)} do limite</small><small>{x.k==="afiliacao" && afil.length ? "Você como afiliada: "+fmtMoney(fcSoma(afil))+(tac.length ? " · TACs da MD: "+fmtMoney(fcSoma(tac)) : "") : DICA_NF[x.k]}</small></button>)}
       </div>
       <EntradasCNPJ ano={ano} notas={total} teto={teto}/>
       <div className="card">
@@ -10571,6 +10577,12 @@ function LimiteMEITab({nf, ano}){
         {filtro==="afiliacao" && afil.length>0 && <div className="nm-afil">
           <div className="nm-ent"><div><b>Tudo o que você recebeu como afiliada em {ano}</b><small>Com e sem nota, pelo Finanças CPF. Só as notas acima entram no total do limite.</small></div><strong>{fmtMoney(fcSoma(afil))}</strong></div>
           {afil.map(x=><div key={x.id} className="nm-ent sub"><div><b>{x.descricao}</b><small>{fmtDataBR(x.data)}</small></div><strong>{fmtMoney(x.valor)}</strong></div>)}
+        </div>}
+        {filtro==="afiliacao" && tac.length>0 && <div className="nm-afil">
+          <div className="nm-ent"><div><b>TACs da MD em {ano}</b><small>Sua parte nas vendas das meninas na Shopee, Mercado Livre e Amazon. Toque no nome para ver uma por uma.</small></div><strong>{fmtMoney(fcSoma(tac))}</strong></div>
+          {tacPor.map(([k,l])=><details key={k} className="nm-tac"><summary className="nm-ent sub"><div><b>{k}</b><small>{l.length} {l.length===1?"comissão":"comissões"}</small></div><strong>{fmtMoney(fcSoma(l))}</strong></summary>
+            {l.map(x=><div key={x.id} className="nm-ent sub dentro"><div><b>{x.descricao}</b><small>{fmtDataBR(x.data)}</small></div><strong>{fmtMoney(x.valor)}</strong></div>)}
+          </details>)}
         </div>}
         </>}
       </div>
