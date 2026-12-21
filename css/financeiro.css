@@ -701,3 +701,28 @@ a{color:var(--principal)}
 .fn-mes-dia p{font-size:12.5px;color:var(--suave);margin:12px 4px 6px;text-transform:capitalize}.fn-mes-dia .fn-caixa{padding-top:4px;padding-bottom:4px}
 .fn-mes-rep{margin-top:16px}.fn-mes-rep summary{cursor:pointer;display:flex;flex-direction:column;gap:2px}.fn-mes-rep summary span{font-size:12.5px;color:var(--suave)}
 @media (max-width:600px){.fn-ini-hero b{font-size:28px}.fn-mes-res b{font-size:15px}.fn-mv-st{min-width:0}}
+/* Cartões em abas (dez/2026, referência RoamPay) */
+.fn-ct-abas{display:flex;gap:8px;overflow-x:auto;padding:2px 2px 10px;margin-bottom:6px;scrollbar-width:none}
+.fn-ct-abas button{flex-shrink:0;display:flex;flex-direction:column;align-items:flex-start;gap:1px;border:1px solid var(--linha);background:var(--cartao);border-radius:14px;padding:8px 14px;font:inherit;font-size:13.5px;font-weight:600;color:var(--texto);cursor:pointer}
+.fn-ct-abas button small{font-size:11px;font-weight:500;color:var(--suave)}.fn-ct-abas button.quit{opacity:.6}
+.fn-ct-abas button.on{background:#1c1a29;color:#fff;border-color:#1c1a29}.fn-ct-abas button.on small{color:#c9c3ff}
+.fn-ct-abas .fn-ct-novo{justify-content:center;align-items:center;width:44px}.fn-ct-novo svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2}
+.fn-ct{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:14px;margin-bottom:14px}
+.fn-ct-esq{background:#1c1a29;border-radius:24px;padding:18px;color:#f1effa;display:flex;flex-direction:column;gap:14px}
+.fn-ct-hero{display:flex;justify-content:space-between;gap:16px;align-items:center;flex-wrap:wrap}
+.fn-ct-tit{font-family:Poppins,sans-serif;font-size:24px;font-weight:600;margin:0}.fn-ct-st{font-size:12.5px;color:#a9a4c4;margin:2px 0 0}
+.fn-ct-big{font-family:Poppins,sans-serif;font-size:36px;font-weight:600;margin:14px 0 0;color:#fff}
+.fn-ct-hero .fn-acoes{margin-top:14px}.fn-ct-hero .fn-btn:not(.principal){background:rgba(255,255,255,.08);color:#fff;border-color:rgba(255,255,255,.18)}
+.fn-ct-plast{width:250px;aspect-ratio:1.58;border-radius:18px;padding:16px;display:flex;flex-direction:column;justify-content:space-between;background:linear-gradient(135deg,#2b2840,#191726 55%,#5b45c9);box-shadow:0 0 0 1px rgba(157,146,248,.35),0 18px 40px rgba(123,108,246,.35);transform:rotate(-6deg);font-weight:600}
+.fn-ct-plast .n{font-size:17px;letter-spacing:2px}.fn-ct-plast small{color:#c9c3ff;font-weight:500}
+.fn-ct-kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border:1px solid rgba(255,255,255,.1);border-radius:16px}
+.fn-ct-k{padding:12px 14px;display:flex;flex-direction:column;gap:3px;border-left:1px solid rgba(255,255,255,.1)}.fn-ct-k:first-child{border-left:0}
+.fn-ct-k small{font-size:12px;color:#a9a4c4}.fn-ct-k b{font-size:19px;color:#fff}.fn-ct-k span{font-size:11.5px;color:#a9a4c4}.fn-ct-k span.mal{color:#ff8f86}.fn-ct-k span.ok{color:#7fd8a6}
+.fn-ct-esq .fn-grade{margin:0}.fn-ct-escura{background:rgba(255,255,255,.04)!important;border-color:rgba(255,255,255,.1)!important;color:#f1effa}
+.fn-ct-escura h3{color:#fff}.fn-ct-escura .sub,.fn-ct-escura .fn-vazio,.fn-ct-escura .fn-tipos span,.fn-ct-escura .fn-tipos em{color:#c9c3ff}
+.fn-ct-graf{width:100%;height:auto;display:block}.fn-ct-graf text{fill:#a9a4c4;font-size:12px}.fn-ct-graf text.v{fill:#fff;font-weight:600}
+.fn-ct-dir{display:flex;flex-direction:column;gap:14px}.fn-ct-dir .fn-caixa{margin:0}
+.fn-ct-r{font-size:12px;color:var(--suave)}.fn-ct-lim{font-size:26px;font-weight:600;margin:4px 0 8px}.fn-ct-lim small{font-size:13px;font-weight:400;color:var(--suave)}
+.fn-ct-dir .fn-mv-x{width:100%;border-bottom:1px solid var(--linha);padding:8px 0}
+@media (max-width:1000px){.fn-ct{grid-template-columns:1fr}.fn-ct-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.fn-ct-k:nth-child(3){border-left:0}.fn-ct-k:nth-child(n+3){border-top:1px solid rgba(255,255,255,.1)}}
+@media (max-width:600px){.fn-ct-plast{width:100%;transform:none}.fn-ct-big{font-size:30px}}

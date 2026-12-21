@@ -499,31 +499,53 @@
       <div class="fn-lista">${p.ordem.map((x, i) => `<div class="fn-item"><span class="fn-av" style="width:28px;height:28px;font-size:12px;background:${i ? "#cdb39b" : "#6b4a35"}">${i + 1}</span><div class="x"><b>${esc(x.nome)}</b><small>${x.tipo} · mínimo ${R$(x.minimo)}/mês${x.juros ? ` · ${String(x.juros).replace(".", ",")}% a.m.` : ""}</small></div><span class="fn-valor">${R$(x.saldo)}</span><span class="fn-chip neutro">${x.quitada ? mesDaqui(x.quitada) : "–"}</span></div>`).join("")}</div>
       <p style="font-size:11.5px;color:var(--suave);margin:8px 0 0">Estimativa: usa a dívida e o mínimo cadastrados e não soma juros novos (as parcelas já têm juros). Compra nova no cartão empurra a data para frente.</p></div>`;
   }
+  // ---------- Cartões em abas, um painel por cartão (21/12/2026, referência RoamPay da Mari) ----------
   function telaCartoes() {
-    const d = D(), cs = d.cartoes, lm = doMes(st.ref.y, st.ref.m);
-    const limite = cs.reduce((a, c) => a + (Number(c.limite) || 0), 0), disp = cs.reduce((a, c) => a + dispCartao(c), 0), div = cs.reduce((a, c) => a + dividaCartao(c), 0);
-    const faturas = lm.filter((l) => l.categoria === "Cartão");
-    return `<div class="fn-kpis">
-        ${kpi("Limite total", R$(limite), "cartoes", `${cs.length} cartão${cs.length === 1 ? "" : "es"}`)}
-        ${kpi("Limite disponível", R$(disp), "carteira", limite ? `${Math.round((1 - disp / limite) * 100)}% usado` : "")}
-        ${kpi("Faturas do mês", R$(soma(faturas)), "sai", `${R$(soma(faturas.filter((l) => !l.pago)))} a pagar`, "destaque")}
-        ${kpi("Dívida nos cartões", R$(div), "queda", "")}
-        ${kpi("Quitados", `${cs.filter((c) => c.status === "Quitado").length} de ${cs.length}`, "check", "", "bom")}
+    const d = D(), cs = [...d.cartoes].sort((a, b) => (a.status === "Quitado") - (b.status === "Quitado") || dividaCartao(b) - dividaCartao(a));
+    if (!cs.length) return `<p class="fn-vazio">Nenhum cartão ainda.</p><button class="fn-btn principal" type="button" data-novo-cartao>${ICONE.mais}Novo cartão</button>`;
+    const c = cs.find((x) => x.id === st.cartaoSel) || cs[0]; st.cartaoSel = c.id;
+    const y = st.ref.y, m = st.ref.m, hoje = hojeIso();
+    const lancs = d.lancamentos.filter((l) => eDoCartao(l, c));
+    const fat = lancs.find((l) => l.data.slice(0, 7) === ymDe(y, m));
+    const divida = dividaCartao(c), lim = Number(c.limite) || 0, disp = dispCartao(c), uso = lim ? Math.min(1, Math.max(0, 1 - disp / lim)) : 0;
+    const vencidas = lancs.filter((l) => !l.pago && l.data < hoje), abertas = lancs.filter((l) => !l.pago);
+    const ant = lancs.find((l) => { const x = new Date(y, m - 1, 1); return l.data.slice(0, 7) === ymDe(x.getFullYear(), x.getMonth()); });
+    const dF = fat && ant && Number(ant.valor) ? Math.round((fat.valor / ant.valor - 1) * 100) : null;
+    // dívida que falta mês a mês (faturas ainda não pagas daqui para frente)
+    const meses = Array.from({ length: 12 }, (_, i) => { const x = new Date(y, m + i, 1), ym = ymDe(x.getFullYear(), x.getMonth()); return { n: MES3[x.getMonth()], ym, v: soma(abertas.filter((l) => l.data.slice(0, 7) >= ym)) + (i === 0 ? 0 : 0) }; });
+    const ultimo = meses.reduce((u, x, i) => (x.v > 0.004 ? i : u), 0), serie = meses.slice(0, Math.max(6, ultimo + 2));
+    const max = Math.max(1, ...serie.map((x) => x.v)), W = 600, H = 170, px = (i) => 20 + i * (W - 40) / Math.max(1, serie.length - 1), py = (v) => H - 22 - (v / max) * (H - 50);
+    const linha = serie.map((x, i) => `${i ? "L" : "M"}${px(i).toFixed(1)},${py(x.v).toFixed(1)}`).join(" ");
+    const livre = meses.find((x) => x.v <= 0.004);
+    const grafico = divida > 0.004 || serie.some((x) => x.v > 0) ? `<svg class="fn-ct-graf" viewBox="0 0 ${W} ${H}" role="img" aria-label="Dívida restante do cartão por mês"><defs><linearGradient id="fnCtG" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#9d92f8" stop-opacity=".45"/><stop offset="1" stop-color="#9d92f8" stop-opacity="0"/></linearGradient></defs>
+        <path d="${linha} L${px(serie.length - 1)},${H - 22} L${px(0)},${H - 22} Z" fill="url(#fnCtG)"/><path d="${linha}" fill="none" stroke="#9d92f8" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+        ${serie.map((x, i) => `<circle cx="${px(i)}" cy="${py(x.v)}" r="4" fill="${i ? "#9d92f8" : "#f2c14e"}"><title>${x.n}: ${R$(x.v)}</title></circle><text x="${px(i)}" y="${H - 5}" text-anchor="middle">${x.n}</text>`).join("")}
+        <text x="${px(0) + 8}" y="${py(serie[0].v) - 10}" class="v">${K(serie[0].v)}</text></svg>` : `<p class="fn-vazio">Sem dívida neste cartão 🎉</p>`;
+    const comp = comprasDaFatura(c, y, m), porCat = {};
+    comp.forEach((k) => { const t = k.categoria || catAuto(k.descricao) || "Outros"; porCat[t] = (porCat[t] || 0) + Number(k.parte.valor || 0); });
+    const semDet = fat ? Math.max(0, Number(fat.valor) - soma(comp.map((k) => ({ valor: k.parte.valor })))) : 0; if (semDet > 0.004) porCat["Sem detalhe"] = semDet;
+    const cats = Object.entries(porCat).sort((a, b) => b[1] - a[1]).map(([k, v]) => ({ k, v })), totCat = cats.reduce((a, x) => a + x.v, 0);
+    const recentes = (d.compras || []).filter((k) => k.cartao === c.id).sort((a, b) => String(b.data).localeCompare(String(a.data))).slice(0, 6);
+    const kp = (r, v, sub, cls = "") => `<div class="fn-ct-k"><small>${r}</small><b>${v}</b>${sub ? `<span class="${cls}">${sub}</span>` : ""}</div>`;
+    return `<div class="fn-ct-abas" role="tablist">${cs.map((x) => `<button type="button" role="tab" data-cartao-aba="${esc(x.id)}" class="${x.id === c.id ? "on" : ""}${x.status === "Quitado" ? " quit" : ""}">${esc(x.nome)}${dividaCartao(x) > 0.004 ? `<small>${K(dividaCartao(x))}</small>` : `<small>✓</small>`}</button>`).join("")}<button type="button" class="fn-ct-novo" data-novo-cartao aria-label="Novo cartão">${ICONE.mais}</button></div>
+      <div class="fn-ct">
+        <div class="fn-ct-esq">
+          <div class="fn-ct-hero"><div><p class="fn-ct-tit">${esc(c.nome)}</p><p class="fn-ct-st">${esc(c.status || "Ativo")}${c.vencimento ? ` · vence dia ${esc(c.vencimento)}` : ""}${c.fechamento ? ` · fecha dia ${esc(c.fechamento)}` : ""}</p>
+              <p class="fn-ct-big">${R$(divida)}</p><p class="fn-ct-st">falta pagar para quitar${livre && divida > 0.004 ? ` · livre em ${livre.n}/${livre.ym.slice(2, 4)}` : ""}</p>
+              <div class="fn-acoes"><button class="fn-btn pequeno principal" type="button" data-nova-compra="${esc(c.id)}">${ICONE.mais}Compra</button>${fat ? `<button class="fn-btn pequeno" type="button" data-pagar="${esc(fat.id)}">${ICONE.check}${fat.pago ? "Fatura paga" : "Paguei a fatura"}</button>` : ""}<button class="fn-btn pequeno" type="button" data-editar-c="${esc(c.id)}">${ICONE.lapis}Editar</button></div></div>
+            <div class="fn-ct-plast"><span>${esc(c.nome)}</span><span class="n">•••• ${esc(c.final || "")}</span><small>${fat ? `Fatura de ${MES3[m].toLowerCase()} · ${R$(fat.valor)}` : "Sem fatura este mês"}</small></div></div>
+          <div class="fn-ct-kpis">${kp(`Fatura de ${MES3[m].toLowerCase()}`, fat ? R$(fat.valor) : "–", fat ? (fat.pago ? "paga" : vencido(fat) ? "vencida" : "a pagar") + (dF !== null ? ` · ${dF > 0 ? "▲" : "▼"} ${Math.abs(dF)}% vs mês anterior` : "") : "", fat && !fat.pago && vencido(fat) ? "mal" : "")}${kp("Juros", c.juros ? String(c.juros).replace(".", ",") + "% a.m." : "–", c.juros ? `≈ ${R$(divida * c.juros / 100)}/mês se atrasar` : "cadastre em Editar")}${kp("Em atraso", R$(soma(vencidas)), vencidas.length ? `${vencidas.length} fatura${vencidas.length > 1 ? "s" : ""}` : "nada vencido", vencidas.length ? "mal" : "ok")}${kp("Parcelas futuras", R$(c.parcelasFuturas), c.parcelasRestantes ? `${c.parcelasRestantes} meses` : "")}</div>
+          <div class="fn-grade"><div class="fn-caixa fn-ct-escura"><h3>Dívida restante</h3><p class="sub">Quanto falta pagar mês a mês</p>${grafico}</div>
+            <div class="fn-caixa fn-ct-escura"><h3>Gastos da fatura</h3><p class="sub">${MESES[m]} por etiqueta</p>${cats.length ? `<div class="fn-rosca">${rosca(cats, totCat, K(totCat), CORES_CAT)}<ul class="fn-tipos">${cats.slice(0, 6).map((x, i) => `<li><i style="background:${CORES_CAT[i % CORES_CAT.length]}"></i><span>${esc(x.k)}</span><em>${R$(x.v)}</em></li>`).join("")}</ul></div>` : `<p class="fn-vazio">Nenhuma compra lançada nesta fatura.</p>`}</div></div>
+        </div>
+        <div class="fn-ct-dir">
+          <div class="fn-caixa"><small class="fn-ct-r">Limite disponível</small><p class="fn-ct-lim">${lim ? R$(disp) : "–"}<small>${lim ? ` de ${R$(lim)}` : " limite não cadastrado"}</small></p>${lim ? `<div class="fn-barra"><i style="width:${(uso * 100).toFixed(1)}%;background:${uso > 0.8 ? "#b8473a" : "#7b6cf6"}"></i></div><small class="fn-ct-r">${Math.round(uso * 100)}% usado${uso > 0.3 ? " · ideal abaixo de 30%" : ""}</small>` : ""}</div>
+          <div class="fn-caixa"><h3>Últimas compras</h3>${recentes.length ? `<div class="fn-mv-lista">${recentes.map((k) => `<button type="button" class="fn-mv fn-mv-x" data-editar-compra="${esc(k.id)}"><span class="fn-mv-ic">${ICONE.cartoes}</span><span class="fn-mv-t"><b>${esc(k.descricao || "Compra")}</b><small>${esc(k.categoria || catAuto(k.descricao) || "Outros")} · ${dataBR(k.data).slice(0, 5)}${Number(k.parcelas) > 1 ? ` · ${k.parcelas}x` : ""}</small></span><span class="fn-mv-v">${R$(k.valor)}</span></button>`).join("")}</div>` : `<p class="fn-vazio">Nenhuma compra lançada.</p>`}</div>
+          <div class="fn-caixa"><h3>Faturas em aberto</h3>${abertas.length ? `<div class="fn-mv-lista">${abertas.sort((a, b) => a.data.localeCompare(b.data)).slice(0, 6).map(linhaMov).join("")}</div>` : `<p class="fn-vazio">Tudo pago.</p>`}</div>
+        </div>
       </div>
       ${blocoSairCartoes()}
-      ${blocoConsultora(conselhosCartoes(), "Consultora: cartões")}
-      <div class="fn-cab" style="margin-bottom:12px"><p class="fn-dica">Abra um cartão para ver a fatura por etiqueta. As compras do dia a dia ficam dentro da fatura e nunca somam duas vezes: a fatura vale o maior entre o valor dela e as compras lançadas. No fim do mês, digite o que veio no banco.</p><div class="fn-acoes"><button class="fn-btn" type="button" data-min-todos="c">Minimizar / abrir todos</button><button class="fn-btn" type="button" data-novo-cartao>${ICONE.mais}Novo cartão</button><button class="fn-btn principal" type="button" data-nova-compra>${ICONE.mais}Compra no cartão</button></div></div>
-      <div class="fn-cartoes">${[...cs].sort((a, b) => dividaCartao(b) - dividaCartao(a)).map((c) => {
-        const uso = Number(c.limite) > 0 ? Math.max(0, Math.min(1, 1 - dispCartao(c) / Number(c.limite))) : null;
-        const fat = lm.find((l) => eDoCartao(l, c));
-        if (!minimo("c" + c.id, true)) return cartaoAberto(c, fat, uso);
-        return `<div class="fn-plast${minimo("c" + c.id, true) ? " min" : ""}${c.status === "Quitado" ? " quitado" : /atras/i.test(c.status || "") ? " atraso" : ""}"><div class="frente"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><b>${esc(c.nome)}</b><span class="fn-chip neutro" style="background:rgba(255,255,255,.22);color:#fff">${esc(c.status || "Ativo")}</span></div><span class="num">•••• •••• •••• ${esc(c.final || "")}</span><div style="display:flex;justify-content:space-between"><small>${c.vencimento ? "vence dia " + esc(c.vencimento) : "sem vencimento"}${c.juros ? " · " + String(c.juros).replace(".", ",") + "% a.m." : ""}</small><small>disponível ${R$(dispCartao(c))}</small></div></div>
-          ${uso !== null ? `<div><div style="display:flex;justify-content:space-between;font-size:11.5px;color:var(--suave);margin-bottom:4px"><span>Limite usado</span><span>${Math.round(uso * 100)}% de ${R$(c.limite)}</span></div><div class="fn-barra"><i style="width:${(uso * 100).toFixed(1)}%;background:${uso > 0.8 ? "#b8473a" : uso > 0.3 ? "#a87058" : "#4f7a54"}"></i></div></div>` : ""}
-          <div class="fn-par"><span>Fatura de ${MES3[st.ref.m].toLowerCase()}<b>${fat ? R$(fat.valor) : "–"}</b></span><span>Situação<b>${fat ? (fat.pago ? "Paga" : vencido(fat) ? "Vencida" : "A pagar") : "–"}</b></span><span>Próxima fatura<b>${R$(c.proximaFatura)}</b></span><span>Falta pagar<b>${R$(dividaCartao(c))}</b></span></div>
-          ${c.status !== "Quitado" || comprasDaFatura(c, st.ref.y, st.ref.m).length ? blocoCompras(c) : ""}
-          <div class="fn-resumo"><span>Fatura de ${MES3[st.ref.m].toLowerCase()}<b>${fat ? R$(fat.valor) : "–"}</b></span><span>Falta pagar<b>${R$(dividaCartao(c))}</b></span></div>
-          <div class="fn-acoes">${botaoMin("c" + c.id, true)}${fat ? `<button class="fn-btn pequeno" type="button" data-pagar="${esc(fat.id)}">${ICONE.check}${fat.pago ? "Desmarcar" : "Paguei a fatura"}</button>` : `<button class="fn-btn pequeno" type="button" data-fatura="${esc(c.id)}">${ICONE.mais}Lançar fatura</button>`}<button class="fn-icone" type="button" data-editar-c="${esc(c.id)}" aria-label="Editar">${ICONE.lapis}</button></div></div>`;
-      }).join("") || `<p class="fn-vazio">Nenhum cartão ainda.</p>`}</div>`;
+      ${blocoConsultora(conselhosCartoes(), "Consultora: cartões")}`;
   }
   function telaEmprestimos() {
     const d = D(), es = d.emprestimos, abertos = es.filter((e) => dividaEmp(e) > 0);
@@ -1459,6 +1481,7 @@
       { ic: ICONE.olho, t: ocultar ? "Mostrar valores" : "Esconder valores", acao: () => { ocultar = !ocultar; try { localStorage.setItem("fn-ocultar", ocultar ? "1" : "0"); } catch (e) { /* sem armazenamento */ } pintar(); } },
       { ic: ICONE.sair, t: "Sair", acao: async () => { await banco.auth.signOut(); telaEntrar(); } },
     ])));
+    $$("[data-cartao-aba]", raiz).forEach((b) => b.addEventListener("click", () => { st.cartaoSel = b.dataset.cartaoAba; pintar(); }));
     $$("[data-mes-filtro]", raiz).forEach((b) => b.addEventListener("click", () => { st.mesFiltro = b.dataset.mesFiltro; pintar(); }));
     $$("[data-sair]", raiz).forEach((b) => b.addEventListener("click", async () => { await banco.auth.signOut(); telaEntrar(); }));
     $$("[data-olho]", raiz).forEach((b) => b.addEventListener("click", () => { ocultar = !ocultar; try { localStorage.setItem("fn-ocultar", ocultar ? "1" : "0"); } catch (e) { /* sem armazenamento */ } pintar(); }));
