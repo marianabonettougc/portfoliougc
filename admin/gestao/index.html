@@ -2306,7 +2306,7 @@
   .badge.badge-padrao{ box-sizing:border-box; flex:0 0 124px; width:124px; height:28px; padding:0 8px; justify-content:center; font-size:12px; font-weight:500; line-height:1; letter-spacing:0; text-transform:none; white-space:nowrap; }
   @media(max-width:700px){ .badge.badge-padrao{ flex-basis:104px; width:104px; } }
 </style>
-<link rel="stylesheet" href="../../css/jovial.css?v=202612211810">
+<link rel="stylesheet" href="../../css/jovial.css?v=202612222045">
 </head>
 <body>
 <div id="root"></div>
@@ -10498,7 +10498,7 @@ function EntradasCNPJ({ano, notas, teto, state}){
       .catch(()=>{ if(vivo) setR({d:null, erro:true}); });
     return ()=>{ vivo = false; };
   },[ano]);
-  if(r.erro) return <div className="card" style={{marginBottom:16}}><p className="fc-vazio">Não consegui ler as entradas da conta agora. Volte nesta aba daqui a pouco.</p></div>;
+  if(r.erro) return <div className="nm-conta"><p className="fc-vazio">Não consegui ler as entradas da conta agora. Volte nesta aba daqui a pouco.</p></div>;
   if(!r.d) return null;
   const d = r.d;
   // depois da data do extrato, o que os jobs receberem entra sozinho, no lado certo
@@ -10509,18 +10509,19 @@ function EntradasCNPJ({ano, notas, teto, state}){
   const grupo = (desc, obs, itens, extra)=>({desc, obs, itens, valor:fcSoma(itens), ...extra});
   const com = [{desc:"NF de "+ano, obs:"", itens:d.itensNota||[], valor:d.comNota}, {desc:"NF de "+(ano-1), obs:"Recebido em "+ano+", contado no ano da nota", itens:d.itensNotaAnterior||[], valor:d.notaAnterior}, grupo("Novos, pelos jobs do painel","Recebidos depois de "+fmtDataBR(d.ate), nCom)].filter(x=>x.valor>0);
   const sem = (d.semNota||[]).concat([grupo("Novos sem NF, pelos jobs do painel","Recebidos depois de "+fmtDataBR(d.ate), nSem), grupo("Falta emitir a NF","O job pede nota e ela ainda não foi emitida", nPede)]).filter(x=>x.valor>0);
-  const vCom = fcSoma(com), vSem = fcSoma(sem), total = vCom+vSem, est = notas+fcSoma(sem.filter(x=>!x.fora)), outra = d.outraConta||[];
+  const vCom = fcSoma(com), vSem = fcSoma(sem), total = vCom+vSem, est = notas+fcSoma(sem.filter(x=>!x.fora)), devol = fcSoma(sem.filter(x=>x.fora)), outra = d.outraConta||[];
   const pc = (v)=>(total ? v/total*100 : 0).toLocaleString("pt-BR",{maximumFractionDigits:0})+"% do que entrou";
   const bloco = (x)=><details key={x.desc} className="nm-tac"><summary className="nm-ent"><div><b>{x.desc}</b><small>{(x.itens||[]).length} {(x.itens||[]).length===1?"pagamento":"pagamentos"}{x.obs ? " · "+x.obs : ""}{x.fora ? ". Fora da estimativa do limite" : ""}</small></div><strong>{fmtMoney(x.valor)}</strong></summary>
     {(x.itens||[]).map((i,n)=><div key={n} className="nm-ent sub"><div><b>{i.desc}</b><small>{fmtDataBR(i.data)}{i.de && i.de!==i.desc ? " · "+i.de : ""}{i.nf ? " · NF "+i.nf : ""}</small></div><strong>{fmtMoney(i.valor)}</strong></div>)}
   </details>;
   const abrir = (k)=>{ if(aberto && lado===k) return setAberto(false); setLado(k); if(!aberto) setAberto(true); };
   return (
-    <div className="card" style={{marginBottom:16}}>
-      <div className="fc-cab nm-cab"><h3>Entradas na conta do <em>CNPJ</em></h3><b>{fmtMoney(total)}</b><BotaoNM aberto={aberto} onClick={()=>setAberto(!aberto)} nome="Entradas na conta do CNPJ"/></div>
+    <div className="nm-conta">
+      <div className="fc-cab nm-cab"><h3>Entrou no {d.conta} em <em>{ano}</em></h3><BotaoNM aberto={aberto} onClick={()=>setAberto(!aberto)} nome="Entradas na conta do CNPJ"/></div>
       <div className="nm-lados">
         {[["com","Entrou com NF",vCom],["sem","Entrou sem NF",vSem]].map(([k,t,v])=><button key={k} type="button" className={"fc-n nm-g"+(aberto && lado===k?" on":"")} aria-pressed={aberto && lado===k} onClick={()=>abrir(k)}><span>{t}</span><b>{fmtMoney(v)}</b><small>{pc(v)}</small></button>)}
       </div>
+      <div className="nm-total"><div><b>Total que entrou</b><small>Com NF + sem NF{devol>0 ? ". Inclui "+fmtMoney(devol)+" de devoluções" : ""}</small></div><strong>{fmtMoney(total)}</strong></div>
       {aberto && <>
       <div style={{marginTop:14}}>{(lado==="com" ? com : sem).map(bloco)}</div>
       {lado==="sem" && outra.length>0 && <div className="nm-afil">{bloco(grupo("Caiu em outra conta, sem NF no painel","Não está na soma acima nem na estimativa", outra))}</div>}
@@ -10566,13 +10567,13 @@ function LimiteMEITab({nf, ano, state}){
         </div>
         {total>tol ? <p className="nm-aviso"><Icon name="warning" size={17}/><span>O total passou de {fmtMoney(tol)}, que é 20% acima do limite. {ano===2026 ? `Para pedir o MEI de volta em janeiro de 2027, o faturamento de 2026 precisa ficar até R$ 110.000,00. ${total<=110000 ? "Em notas, faltam "+fmtMoney(110000-total)+" para esse valor." : "As notas já passaram desse valor."} ` : ""}Fale com um contador antes de emitir mais notas.</span></p>
           : total>teto*.9 ? <p className="nm-aviso"><Icon name="warning" size={17}/><span>{total>teto ? "Você passou do limite do ano." : "Você está perto do limite do ano."} Fale com um contador antes de emitir mais notas.</span></p> : null}
-        <p className="fc-sub" style={{margin:"12px 0 0"}}>Soma das notas pelo valor cheio e pela data de emissão, com o que foi repassado. O que você recebeu sem nota também conta no faturamento do MEI e não está nesta soma: veja abaixo, em Entradas na conta do CNPJ.</p>
+        <p className="fc-sub" style={{margin:"12px 0 0"}}>A barra soma só as notas, pelo valor cheio e pela data de emissão. Abaixo está o que entrou na conta, com e sem nota, pela data do pagamento.</p>
+        <EntradasCNPJ ano={ano} notas={total} teto={teto} state={state}/>
       </div>
       <div className="nm-grupos">
         {g.map(x=><button key={x.k} type="button" className={"fc-n nm-g"+(filtro===x.k?" on":"")} aria-pressed={filtro===x.k} onClick={()=>filtrar(filtro===x.k?"todas":x.k)}>
           <span><i style={{background:COR_NF[x.k]}}/>{x.t}</span><b>{fmtMoney(x.k==="assessoria" ? fcSoma(tac) : x.k==="afiliacao" && afil.length ? Math.max(fcSoma(afil), x.v) : x.v)}</b><small>{x.k==="assessoria" ? tac.length+(tac.length===1?" comissão":" comissões")+(x.n ? " · "+fmtMoney(x.v)+" em notas" : " · sem nota") : x.k==="afiliacao" && afil.length ? "Recebido no ano · "+fmtMoney(x.v)+" em "+x.n+(x.n===1?" nota":" notas")+" ("+pct(x.v)+" do limite)" : x.n+(x.n===1?" nota":" notas")+" · "+pct(x.v)+" do limite"}</small><small>{x.k==="afiliacao" && afil.length ? (fcSoma(afil)>x.v ? fmtMoney(fcSoma(afil)-x.v)+" sem nota (TikTok Shop, Kiwify e diferença da Shopee)" : "Só suas") : DICA_NF[x.k]}</small></button>)}
       </div>
-      <EntradasCNPJ ano={ano} notas={total} teto={teto} state={state}/>
       <div className="card">
         <div className="fc-cab nm-cab"><h3>Todas as <em>notas</em></h3>{!aberto && <b>{validas.length} {validas.length===1?"nota":"notas"} · {fmtMoney(total)}</b>}<BotaoNM aberto={aberto} onClick={()=>setAberto(!aberto)} nome="Todas as notas"/></div>
         {aberto && <>
