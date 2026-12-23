@@ -2306,7 +2306,7 @@
   .badge.badge-padrao{ box-sizing:border-box; flex:0 0 124px; width:124px; height:28px; padding:0 8px; justify-content:center; font-size:12px; font-weight:500; line-height:1; letter-spacing:0; text-transform:none; white-space:nowrap; }
   @media(max-width:700px){ .badge.badge-padrao{ flex-basis:104px; width:104px; } }
 </style>
-<link rel="stylesheet" href="../../css/jovial.css?v=202612222045">
+<link rel="stylesheet" href="../../css/jovial.css?v=202612230130">
 </head>
 <body>
 <div id="root"></div>
@@ -10287,14 +10287,53 @@ function ResumoCNPJ({state, updateState, irPara, onEditar}){
     </div>
   );
 }
+// 23/12/2026 (a Mari viu julho zerado): o "Mês a mês" mostra TUDO o que entrou, não só os jobs. Até a data do extrato vale
+// configuracoes "entradas_cnpj_mei" (sem devoluções, com o que caiu em outra conta); depois dela, os jobs pagos. O grupo
+// vem da nota (notas_emitidas_mei). Repasses: saídas "Repasse" do Finanças. Ano sem extrato mostra só os jobs.
+const COR_ENT_ANO = {ugc:"#5a3e2e", conectee:"#c19a6b", porfora:"#a06f4d", md:"#e3cfae", afiliacao:"#c98f78"};
+const GRUPOS_ENT = [["ugc","Seus jobs"],["conectee","Conectee"],["porfora","Publi por fora"],["md","MD: salário e TACs"],["afiliacao","Afiliação"]];
+function useEntradasAno(ano, state){
+  const [r,setR] = useState({pronto:false});
+  useEffect(()=>{
+    let vivo = true;
+    Promise.all([
+      supabaseClient.from("configuracoes").select("chave,valor").in("chave",["entradas_cnpj_mei","notas_emitidas_mei"]),
+      supabaseClient.from("financeiro_contas").select("dados").eq("id","mari").maybeSingle()
+    ]).then(([c,f])=>{
+      if(c.error || f.error) throw (c.error||f.error);
+      const de = (k)=>{ const x = (c.data||[]).find(l=>l.chave===k); return x && x.valor ? JSON.parse(x.valor) : {}; };
+      const rep = (((f.data||{}).dados||{}).lancamentos||[]).filter(x=>x.tipo==="saida" && x.categoria==="Repasse" && x.pago);
+      if(vivo) setR({pronto:true, ent:de("entradas_cnpj_mei"), notas:de("notas_emitidas_mei").notas||[], rep});
+    }).catch(()=>{ if(vivo) setR({pronto:true, erro:true}); });
+    return ()=>{ vivo = false; };
+  },[]);
+  return useMemo(()=>{
+    const jobs = (state.transacoes||[]).filter(t=>fcReceita(t) && fcPago(t) && String(t.data).slice(0,4)===String(ano)).map(t=>({data:String(t.data).slice(0,10), valor:Number(t.valor||0), g:"ugc"}));
+    const d = r.ent && r.ent[ano];
+    const noPainel = (x)=>(state.transacoes||[]).some(t=>t.tipo==="despesa" && String(t.data).slice(0,10)===String(x.data).slice(0,10) && Number(t.valor)===Number(x.valor));
+    const rep = (r.rep||[]).filter(x=>String(x.data).slice(0,4)===String(ano) && !noPainel(x)).map(x=>({data:String(x.data).slice(0,10), valor:Number(x.valor||0)}));
+    if(!d) return {pronto:r.pronto, erro:r.erro, completo:false, itens:jobs, rep};
+    const grupoNF = {}; (r.notas||[]).forEach(n=>{ grupoNF[Number(n.n)] = n.grupo==="assessoria" ? "md" : n.grupo; });
+    const it = (x,g)=>({data:x.data, valor:Number(x.valor||0), g});
+    const gSem = (s,x)=>/conectee/i.test(s) ? "conectee" : /^MD|TAC/i.test(s) || /sal[aá]rio/i.test(x.desc||"") ? "md" : /shopee/i.test(x.desc||"") ? "afiliacao" : "ugc";
+    const itens = (d.itensNota||[]).map(x=>it(x, grupoNF[parseInt(x.nf,10)]||"ugc"))
+      .concat((d.itensNotaAnterior||[]).map(x=>it(x,"ugc")), (d.outraConta||[]).map(x=>it(x,"ugc")),
+        ...(d.semNota||[]).filter(s=>!s.fora).map(s=>(s.itens||[]).map(x=>it(x, gSem(s.desc,x)))),
+        jobs.filter(x=>x.data>d.ate));
+    return {pronto:true, completo:true, ate:d.ate, itens, rep};
+  },[r, ano, state.transacoes]);
+}
 function AnalisesCNPJ({state, abrirMes}){
   const n = new Date(), [ano,setAno] = useState(n.getFullYear()), [per,setPer] = useState("ano");
   const jobs = state.jobs||[], rec = state.transacoes.filter(fcReceita);
+  const e = useEntradasAno(ano, state);
   const anos = [...new Set([n.getFullYear(), ...state.transacoes.map(t=>Number(String(t.data).slice(0,4))).filter(Boolean)])].sort();
   const meses = monthNames.map((nome,m)=>{
     const k = `${ano}-${String(m+1).padStart(2,"0")}`, l = rec.filter(t=>String(t.data).slice(0,7)===k), desp = fcDespesas(state, d=>d.slice(0,7)===k);
-    const r = fcSoma(l.filter(fcPago));
-    return {k, m, nome, rec:r, pend:fcSoma(l.filter(t=>!fcPago(t))), desp, fech:jobs.filter(j=>String(dataFechamentoJob(j)||"").slice(0,7)===k).length};
+    const ent = e.itens.filter(x=>x.data.slice(0,7)===k), r = fcSoma(ent), g = {};
+    ent.forEach(x=>{ g[x.g] = (g[x.g]||0)+x.valor; });
+    const rep = fcSoma(e.rep.filter(x=>x.data.slice(0,7)===k)) + fcSoma(state.transacoes.filter(t=>t.tipo==="despesa" && t.categoria==="Repasse" && String(t.data).slice(0,7)===k));
+    return {k, m, nome, g, rep, outras:desp-fcSoma(state.transacoes.filter(t=>t.tipo==="despesa" && t.categoria==="Repasse" && String(t.data).slice(0,7)===k)), rec:r, pend:fcSoma(l.filter(t=>!fcPago(t))), desp, fech:jobs.filter(j=>String(dataFechamentoJob(j)||"").slice(0,7)===k).length};
   });
   const teto = Math.max(1,...meses.map(x=>x.rec+x.pend)), passo = [100,250,500,1000,2000,2500,5000,10000,20000,50000].find(p=>teto/p<=4) || Math.ceil(teto/4);
   const topo = Math.ceil(teto/passo)*passo, marcas = Array.from({length:topo/passo+1},(_,i)=>topo-i*passo);
@@ -10304,8 +10343,8 @@ function AnalisesCNPJ({state, abrirMes}){
   const porMarca = {}, porTipo = {};
   recPer.forEach(t=>{
     const j = porId.get(t.jobId), v = Number(t.valor||0);
+    const nomeM = j ? j.marca : t.descricao, k = fcChave(nomeM); porMarca[k] = porMarca[k] || [fcMarca(nomeM),0]; porMarca[k][1] += v;
     if(!j) return;
-    const k = fcChave(j.marca); porMarca[k] = porMarca[k] || [fcMarca(j.marca),0]; porMarca[k][1] += v;
     const c = contarEscopo(j), tot = FORMATOS_ESCOPO.reduce((a,x)=>a+c[x.k],0);
     if(!tot){ const nome = j.tipo || "Sem entrega cadastrada"; porTipo[nome] = (porTipo[nome]||0)+v; }
     else FORMATOS_ESCOPO.forEach(x=>{ if(c[x.k]) porTipo[x.nome] = (porTipo[x.nome]||0)+v*c[x.k]/tot; });
@@ -10321,23 +10360,26 @@ function AnalisesCNPJ({state, abrirMes}){
         <select value={ano} onChange={e=>setAno(Number(e.target.value))}>{anos.map(a=><option key={a} value={a}>{a}</option>)}</select>
       </div>
       <div className="fc-faixa">
-        {[["Recebido em "+ano,fmtMoney(soma("rec"))],["A receber em "+ano,fmtMoney(soma("pend"))],["Despesas",fmtMoney(soma("desp"))],["Lucro",fmtMoney(soma("rec")-soma("desp"))],["Média por pagamento",fmtMoney(rec.some(t=>fcPago(t)&&String(t.data).slice(0,4)===String(ano)) ? soma("rec")/rec.filter(t=>fcPago(t)&&String(t.data).slice(0,4)===String(ano)).length : 0)]].map(([a,b])=><div key={a}><span>{a}</span><b>{b}</b></div>)}
+        {[["Entrou em "+ano,soma("rec")],["Repasses",soma("rep")],["Despesas",soma("outras")],["Ficou pra você",soma("rec")-soma("rep")-soma("outras")],["A receber em "+ano,soma("pend")]].map(([a,b])=><div key={a}><span>{a}</span><b>{fmtMoney(b)}</b></div>)}
       </div>
       <div className="card">
         <h3>Mês a <em>mês</em></h3>
-        <p className="fc-sub">{melhor.rec>0 ? `${melhor.nome} foi o mês que mais recebeu (${fmtMoney(melhor.rec)}).` : "Sem pagamentos neste ano."}{melhorF.fech>0 ? ` ${melhorF.nome} foi o que mais fechou ações (${melhorF.fech}).` : ""} Toque num mês para abrir.</p>
+        <p className="fc-sub">{melhor.rec>0 ? `${melhor.nome} foi o mês que mais recebeu (${fmtMoney(melhor.rec)}).` : "Sem pagamentos neste ano."}{melhorF.fech>0 ? ` ${melhorF.nome} foi o que mais fechou ações (${melhorF.fech}).` : ""} Toque num mês para ver os jobs dele.</p>
+        {!e.pronto && <p className="fc-sub">Carregando as entradas da conta...</p>}
+        {e.erro && <p className="fc-sub">Não consegui ler a conta agora. Por enquanto, aparecem só os seus jobs.</p>}
+        {e.completo && <p className="fc-sub">Tudo o que entrou, com e sem nota, pelo extrato do Inter PJ até {fmtDataBR(e.ate)}, mais os jobs que caíram em outra conta. Devoluções ficam de fora. Depois dessa data, entram os jobs pagos.</p>}
         <div className="fc-graf">
           <div className="fc-eixo">{marcas.map(v=><span key={v}>{window.OCULTAR_VALORES ? "•••" : v>=1000 ? (v/1000).toLocaleString("pt-BR")+" mil" : v}</span>)}</div>
-          <div className="fc-cols">{meses.map(x=><button key={x.k} onClick={()=>abrirMes(ano,x.m)} title={`${x.nome}: recebido ${fmtMoney(x.rec)}, a receber ${fmtMoney(x.pend)}`}>
-            <span className="fc-pilha"><i className="pend" style={{height:(x.pend/topo*100)+"%"}}/><i className="rec" style={{height:(x.rec/topo*100)+"%"}}/></span><small>{x.nome.slice(0,3)}</small></button>)}</div>
+          <div className="fc-cols">{meses.map(x=><button key={x.k} onClick={()=>abrirMes(ano,x.m)} title={`${x.nome}: entrou ${fmtMoney(x.rec)}, a receber ${fmtMoney(x.pend)}`}>
+            <span className="fc-pilha"><i className="pend" style={{height:(x.pend/topo*100)+"%"}}/>{GRUPOS_ENT.filter(([g])=>x.g[g]>0).reverse().map(([g])=><i key={g} style={{height:(x.g[g]/topo*100)+"%", background:COR_ENT_ANO[g]}}/>)}</span><small>{x.nome.slice(0,3)}</small></button>)}</div>
         </div>
-        <div className="fc-leg"><span><i className="rec"/>Recebido</span><span><i className="pend"/>A receber</span></div>
-        <details className="fc-det"><summary>Ver em tabela</summary><div className="fc-tab-w"><table><thead><tr><th>Mês</th><th>Recebido</th><th>A receber</th><th>Despesas</th><th>Lucro</th><th>Ações fechadas</th></tr></thead><tbody>
-          {meses.filter(x=>x.rec||x.pend||x.desp||x.fech).map(x=><tr key={x.k}><td>{x.nome}</td><td>{fmtMoney(x.rec)}</td><td>{fmtMoney(x.pend)}</td><td>{fmtMoney(x.desp)}</td><td>{fmtMoney(x.rec-x.desp)}</td><td>{x.fech}</td></tr>)}</tbody></table></div></details>
+        <div className="fc-leg fc-leg2">{GRUPOS_ENT.filter(([g])=>meses.some(x=>x.g[g]>0)).map(([g,t])=><span key={g}><i style={{background:COR_ENT_ANO[g]}}/>{t} · {fmtMoney(meses.reduce((a,x)=>a+(x.g[g]||0),0))}</span>)}{soma("pend")>0 && <span><i className="pend"/>A receber · {fmtMoney(soma("pend"))}</span>}</div>
+        <details className="fc-det"><summary>Ver em tabela</summary><div className="fc-tab-w"><table><thead><tr><th>Mês</th><th>Entrou</th><th>Repasses</th><th>Despesas</th><th>Ficou</th><th>A receber</th><th>Ações fechadas</th></tr></thead><tbody>
+          {meses.filter(x=>x.rec||x.pend||x.rep||x.desp||x.fech).map(x=><tr key={x.k}><td>{x.nome}</td><td>{fmtMoney(x.rec)}</td><td>{fmtMoney(x.rep)}</td><td>{fmtMoney(x.outras)}</td><td>{fmtMoney(x.rec-x.rep-x.outras)}</td><td>{fmtMoney(x.pend)}</td><td>{x.fech}</td></tr>)}</tbody></table></div></details>
       </div>
       <div className="fc-cab"><h3 className="fc-tit">De onde vem o <em>dinheiro</em></h3><div className="tabs">{[["ano",String(ano)],["tudo","Tudo"]].map(([k,t])=><div key={k} className={"tab "+(per===k?"active":"")} onClick={()=>setPer(k)}>{t}</div>)}</div></div>
       <div className="fc-duas">
-        <div className="card"><h3>Marcas</h3><p className="fc-sub">Campanhas da mesma marca somadas, {rot}.</p>{lista(topMarcas)}</div>
+        <div className="card"><h3>Marcas</h3><p className="fc-sub">Só os lançamentos do painel, sem Conectee nem MD. Campanhas da mesma marca somadas, {rot}.</p>{lista(topMarcas)}</div>
         <div className="card"><h3>Formatos</h3><p className="fc-sub">Valor de cada ação dividido pelas entregas dela.</p>{lista(topTipos)}</div>
       </div>
       <ErrorBoundary><RankingOrigemFinanceiro transacoes={rec.filter(t=>noPer(t.data))} jobs={jobs} periodoLabel={(per==="tudo"?"Todos os anos":String(ano))+", recebido e a receber"}/></ErrorBoundary>
