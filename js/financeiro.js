@@ -266,7 +266,8 @@
     // nov/2026: quatro estratégias (Cartões): recomendado (juros + tamanho + parcela juntos), menor dívida, maiores juros, liberar orçamento (maior parcela)
     const mx = (k) => Math.max(1e-9, ...lista.map((d) => Number(d[k]) || 0));
     const nota = (d) => 0.5 * ((Number(d.juros) || 0) / mx("juros")) + 0.3 * (1 - d.resta / mx("resta")) + 0.2 * (d.minimo / mx("minimo"));
-    const ordem = [...lista].sort((a, b) => metodo === "avalanche" ? (b.juros - a.juros) || (a.resta - b.resta) : metodo === "parcela" ? (b.minimo - a.minimo) || (a.resta - b.resta) : metodo === "recomendado" ? nota(b) - nota(a) : a.resta - b.resta);
+    const pausa = (x) => Number(idPausado(x.id.slice(1))); // para renegociar: sempre no fim da ordem
+    const ordem = [...lista].sort((a, b) => (pausa(a) - pausa(b)) || (metodo === "avalanche" ? (b.juros - a.juros) || (a.resta - b.resta) : metodo === "parcela" ? (b.minimo - a.minimo) || (a.resta - b.resta) : metodo === "recomendado" ? nota(b) - nota(a) : a.resta - b.resta));
     const linha = []; let mes = 0;
     while (lista.some((d) => d.resta > 0.5) && mes < 120) {
       mes++; let livre = Number(extra) || 0;
@@ -480,9 +481,11 @@
   // ---------- plano de ação, pausa antes de parcelar e recado do dia (21/12/2026, painel do Eduardo) ----------
   // Só aparece em quem tem dados.planoAcao {foco:[ids], renegociar:[ids], passos:[{tipo, t, x, ids, inicio, meta}]}. Nomes e valores ficam só no banco.
   const planoA = () => D().planoAcao || null;
-  const idPausado = (id) => Boolean(planoA() && (planoA().renegociar || []).includes(id));
+  // dívidas que ficaram por último para renegociar: dados.planoAcao.renegociar ou dados.renegociar (sem precisar da aba Plano de ação)
+  const paraRenegociar = () => (planoA() && planoA().renegociar) || D().renegociar || [];
+  const idPausado = (id) => paraRenegociar().includes(id);
   const lancDe = (l, id) => { const c = D().cartoes.find((k) => k.id === id); return c ? eDoCartao(l, c) : String(l.id).startsWith("cpfe-" + id + "-"); };
-  const lancPausado = (l) => Boolean(planoA()) && (planoA().renegociar || []).some((id) => lancDe(l, id));
+  const lancPausado = (l) => paraRenegociar().some((id) => lancDe(l, id));
   const saldoDe = (id) => { const c = D().cartoes.find((k) => k.id === id); if (c) return dividaCartao(c); const e = D().emprestimos.find((k) => k.id === id); return e ? dividaEmp(e) : 0; };
   const nomeDe = (id) => (D().cartoes.find((k) => k.id === id) || D().emprestimos.find((k) => k.id === id) || {}).nome || "";
   const RECADOS = [
@@ -818,13 +821,15 @@
     const lim = new Date(); lim.setDate(lim.getDate() + 10);
     const ate = `${lim.getFullYear()}-${String(lim.getMonth() + 1).padStart(2, "0")}-${String(lim.getDate()).padStart(2, "0")}`;
     const perto = soma(D().lancamentos.filter((l) => l.tipo === "saida" && !l.pago && !vencido(l) && !lancPausado(l) && l.data <= ate));
-    const nota = `${perto > 0.004 ? `Antes de atacar, separe ${R$(perto)} das contas que vencem nos próximos 10 dias. ` : ""}Confirme o valor no app do banco antes de pagar: o preço à vista muda todo dia.${planoA() && (planoA().renegociar || []).length ? " O que ficou para renegociar não entra aqui." : ""}`;
+    const nota = `${perto > 0.004 ? `Antes de atacar, separe ${R$(perto)} das contas que vencem nos próximos 10 dias. ` : ""}Confirme o valor no app do banco antes de pagar: o preço à vista muda todo dia.`;
+    const reneg = paraRenegociar().map((id) => ({ nome: nomeDe(id), v: saldoDe(id) })).filter((x) => x.nome && x.v > 0.004);
+    const porUltimo = reneg.length ? `<p class="fn-at-alvo">Por último, para renegociar por completo: ${reneg.map((x) => `<b>${esc(x.nome)}</b> (${R$(x.v)})`).join(", ").replace(/, (?=<b>[^,]*,\d\d\)$)/, " e ")}.</p>` : "";
     const a = calcularAtaque(v, modo), px = a.prox;
     const alvo = px ? (px.t === "vencido" ? `<b>${esc(px.nome)}</b>, que tem ${R$(px.v)} vencidos` : `<b>${esc(px.nome)}</b>: ${v > 0 ? `faltam ${R$(px.v)}` : `sai por ${R$(px.total)}`} para quitar${px.livre ? ` e liberar ${R$(px.livre)} por mês` : ""}`) : "";
-    if (!(v > 0)) return `<p class="fn-at-alvo">${alvo ? `Primeiro alvo hoje: ${alvo}.` : "Digite um valor para ver onde ele rende mais."}</p>`;
+    if (!(v > 0)) return `<p class="fn-at-alvo">${alvo ? `Primeiro alvo hoje: ${alvo}.` : "Digite um valor para ver onde ele rende mais."}</p>${porUltimo}`;
     return `${a.passos.length ? `<ol class="fn-at-passos">${a.passos.map((p, i) => `<li><span>${i + 1}</span><div><b>${esc(p.t)}</b><small>${esc(p.x)}</small></div><strong>${R$(p.v)}</strong></li>`).join("")}</ol>` : `<p class="fn-at-alvo">Esse valor ainda não ${modo === "mes" ? "encerra nenhum parcelamento" : "chega em uma parcela com desconto"}.</p>`}
       ${a.economia > 0.5 || a.livre > 0.5 ? `<div class="fn-at-res">${a.economia > 0.5 ? `<span>Economia <b>${R$(a.economia)}</b></span>` : ""}${a.livre > 0.5 ? `<span>Alívio por mês <b>${R$(a.livre)}</b></span>` : ""}</div>` : ""}
-      ${a.sobra > 0.5 ? `<p class="fn-at-alvo">Sobram <b>${R$(a.sobra)}</b>: ${!alvo && modo === "juros" ? "toque em Aliviar o mês para ver o que mais dá para encerrar" : "guarde para o próximo alvo ou para a próxima fatura"}.</p>` : ""}${alvo ? `<p class="fn-at-alvo">Próximo alvo: ${alvo}.</p>` : ""}${px && px.todoMes && a.passos.length === 1 ? `<p class="fn-at-alvo">Com ${R$(v)} a mais <b>todo mês</b>, esse alvo acaba em ${px.todoMes.m} ${px.todoMes.m === 1 ? "mês" : "meses"}, em vez de ${px.todoMes.antes}.</p>` : ""}
+      ${a.sobra > 0.5 ? `<p class="fn-at-alvo">Sobram <b>${R$(a.sobra)}</b>: ${!alvo && modo === "juros" ? "toque em Aliviar o mês para ver o que mais dá para encerrar" : "guarde para o próximo alvo ou para a próxima fatura"}.</p>` : ""}${alvo ? `<p class="fn-at-alvo">Próximo alvo: ${alvo}.</p>` : ""}${px && px.todoMes && a.passos.length === 1 ? `<p class="fn-at-alvo">Com ${R$(v)} a mais <b>todo mês</b>, esse alvo acaba em ${px.todoMes.m} ${px.todoMes.m === 1 ? "mês" : "meses"}, em vez de ${px.todoMes.antes}.</p>` : ""}${porUltimo}
       <p class="fn-at-nota">${nota}</p>`;
   }
   const blocoAtaque = () => `<div class="fn-caixa fn-at"><h3>Consigo pagar a mais: onde jogar?</h3><p class="sub">Digite quanto você tem, mesmo que seja pouco, e veja em qual cartão, compra ou empréstimo colocar. É só uma simulação, nada é lançado.</p>
