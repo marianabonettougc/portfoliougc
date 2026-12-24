@@ -2306,7 +2306,7 @@
   .badge.badge-padrao{ box-sizing:border-box; flex:0 0 124px; width:124px; height:28px; padding:0 8px; justify-content:center; font-size:12px; font-weight:500; line-height:1; letter-spacing:0; text-transform:none; white-space:nowrap; }
   @media(max-width:700px){ .badge.badge-padrao{ flex-basis:104px; width:104px; } }
 </style>
-<link rel="stylesheet" href="../../css/jovial.css?v=202612230130">
+<link rel="stylesheet" href="../../css/jovial.css?v=202612240900">
 </head>
 <body>
 <div id="root"></div>
@@ -7742,11 +7742,16 @@ function Jobs({state, updateState}){
   }
 
   const colunasStatus = [...statusDoJobLista(state), ...[...new Set(state.jobs.map(j=>j.status).filter(Boolean))].filter(x=>!statusDoJobLista(state).includes(x))];
+  // 24/12/2026 (pedido da Mari): a busca procura em todas as abas (Ativos, Aguardando pagamento e Arquivados), sem ligar para acento, em qualquer ordem
+  const irParaAba = (t) => { setQuery(""); setTab(t); }; // tocar numa aba sai da busca
+  const termosBusca = apvNormTitulo(query).split(" ").filter(Boolean);
+  const buscando = termosBusca.length>0;
+  const achou = (j) => { const t = apvNormTitulo([j.marca, j.produto, j.tipo, j.observacoes, j.nicho].join(" ")); return termosBusca.every(x=>t.includes(x)); };
   let list = state.jobs;
-  if(tab==="Ativos") list = list.filter(j=>!jobCaiu(j.status) && !ehFinalizado(j.status));
-  if(tab==="Aguardando pagamento") list = list.filter(j=>isAguardandoPag(j));
-  if(tab==="Arquivados") list = list.filter(j=>isHistorico(j) || jobCaiu(j.status));
-  if(query) list = list.filter(j => (j.marca+(j.tipo||"")+(j.observacoes||"")+(j.nicho||"")).toLowerCase().includes(query.toLowerCase()));
+  if(buscando) list = list.filter(achou);
+  else if(tab==="Ativos") list = list.filter(j=>!jobCaiu(j.status) && !ehFinalizado(j.status));
+  else if(tab==="Aguardando pagamento") list = list.filter(j=>isAguardandoPag(j));
+  else if(tab==="Arquivados") list = list.filter(j=>isHistorico(j) || jobCaiu(j.status));
   if(filterStatus!=="Todos") list = list.filter(j=>j.status===filterStatus);
   const tipoDe = (j) => j.tipoJob==="Permuta" ? "Permuta" : (j.categoria || "Outro");
   const contTipo = (t) => list.filter(j=>tipoDe(j)===t).length;
@@ -7809,10 +7814,10 @@ function Jobs({state, updateState}){
       </div>
 
       <div className="jb-kpis">
-        <button type="button" className="jb-kpi" onClick={()=>setTab("Ativos")}><b>{emProducao.filter(j=>!ehPosAprovacao(j.status)).length}</b><span>Em produção</span></button>
-        <button type="button" className={"jb-kpi"+(atrasadosN?" alerta":"")} onClick={()=>setTab("Ativos")}><b>{atrasadosN}</b><span>Atrasados</span></button>
-        <button type="button" className="jb-kpi" onClick={()=>setTab("Ativos")}><b>{entregas7j}</b><span>Entregas em 7 dias</span></button>
-        <button type="button" className="jb-kpi" onClick={()=>setTab("Aguardando pagamento")}><b>{aguardPag.length}</b><span>Aguardando pagamento</span></button>
+        <button type="button" className="jb-kpi" onClick={()=>irParaAba("Ativos")}><b>{emProducao.filter(j=>!ehPosAprovacao(j.status)).length}</b><span>Em produção</span></button>
+        <button type="button" className={"jb-kpi"+(atrasadosN?" alerta":"")} onClick={()=>irParaAba("Ativos")}><b>{atrasadosN}</b><span>Atrasados</span></button>
+        <button type="button" className="jb-kpi" onClick={()=>irParaAba("Ativos")}><b>{entregas7j}</b><span>Entregas em 7 dias</span></button>
+        <button type="button" className="jb-kpi" onClick={()=>irParaAba("Aguardando pagamento")}><b>{aguardPag.length}</b><span>Aguardando pagamento</span></button>
       </div>
 
       {/* Ação explícita para adicionar campanha no celular: o cabeçalho compacto pode ocultar o botão desktop. */}
@@ -7822,10 +7827,10 @@ function Jobs({state, updateState}){
 
       <div style={{display:"flex", justifyContent:"space-between", alignItems:"center", marginBottom:16, flexWrap:"wrap", gap:10}}>
         <div className="jobs-abas">
-          <button type="button" className={"jobs-aba"+(tab==="Ativos"?" ativa":"")} onClick={()=>setTab("Ativos")}><Icon name="inbox" size={17}/>Ativos ({ativosCount})</button>
-          <button type="button" className={"jobs-aba"+(tab==="Aguardando pagamento"?" ativa":"")} onClick={()=>setTab("Aguardando pagamento")}><Icon name="payments" size={17}/>Aguardando pagamento ({aguardandoCount})</button>
-          <button type="button" className={"jobs-aba"+(tab==="Organize"?" ativa":"")} onClick={()=>setTab("Organize")}><Icon name="view_kanban" size={17}/>Organize</button>
-          <button type="button" className={"jobs-aba"+(tab==="Arquivados"?" ativa":"")} onClick={()=>setTab("Arquivados")}><Icon name="archive" size={17}/>Arquivados ({arquivadosCount})</button>
+          <button type="button" className={"jobs-aba"+(tab==="Ativos"?" ativa":"")} onClick={()=>irParaAba("Ativos")}><Icon name="inbox" size={17}/>Ativos ({ativosCount})</button>
+          <button type="button" className={"jobs-aba"+(tab==="Aguardando pagamento"?" ativa":"")} onClick={()=>irParaAba("Aguardando pagamento")}><Icon name="payments" size={17}/>Aguardando pagamento ({aguardandoCount})</button>
+          <button type="button" className={"jobs-aba"+(tab==="Organize"?" ativa":"")} onClick={()=>irParaAba("Organize")}><Icon name="view_kanban" size={17}/>Organize</button>
+          <button type="button" className={"jobs-aba"+(tab==="Arquivados"?" ativa":"")} onClick={()=>irParaAba("Arquivados")}><Icon name="archive" size={17}/>Arquivados ({arquivadosCount})</button>
         </div>
         {(tab==="Ativos" || tab==="Aguardando pagamento") && (
           <div className="tabs">
@@ -7845,6 +7850,7 @@ function Jobs({state, updateState}){
               return <button key={t} type="button" className={"jt-pil"+(filtroTipo===t?" on":"")} onClick={()=>setFiltroTipo(t)}>{t==="Todos"?"Todos os tipos":t}<b>{n}</b></button>; })}
             <button className={"jt-pil"+(showFilter||filterStatus!=="Todos"?" on2":"")} onClick={()=>setShowFilter(v=>!v)}><Icon name="tune" size={15}/>Status{filterStatus!=="Todos" && <b>1</b>}</button>
           </div>
+          {buscando && <div style={{marginTop:10, fontSize:13, color:"#6e5646"}}>Buscando em todas as abas</div>}
           {showFilter && (
             <div style={{marginTop:10, display:"flex", gap:10, alignItems:"center"}}>
               <select value={filterStatus} onChange={e=>setFilterStatus(e.target.value)} style={{maxWidth:220}}>
@@ -7859,6 +7865,8 @@ function Jobs({state, updateState}){
 
       {tab==="Organize" ? (<>
         <div className="search jb-busca" style={{marginBottom:12}}><Icon name="search"/><input placeholder="Buscar marca, conteúdo ou nicho" value={query} onChange={e=>setQuery(e.target.value)}/></div>
+        {buscando && (()=>{ const fora = state.jobs.filter(j=>achou(j) && (ehFinalizado(j.status) || jobCaiu(j.status))).length;
+          return fora ? <button type="button" className="btn btn-ghost btn-sm" style={{marginBottom:12}} onClick={()=>setTab("Ativos")}>{fora===1?"Mais 1 job finalizado ou arquivado":"Mais "+fora+" jobs finalizados ou arquivados"} · ver na lista</button> : null; })()}
         <div className="org-rolar">
           <button type="button" className="org-rolar-seta" title="Voltar colunas" onClick={()=>andarQuadro(-290)} onDragOver={(e)=>rolarNoArraste(e,-24)}><Icon name="chevron_left" size={18}/></button>
           <div className="org-rolar-barra"><DbBarraRolagem alvo={quadroRef} deps={tab+"-"+state.jobs.length+"-"+query}/></div>
@@ -7866,7 +7874,7 @@ function Jobs({state, updateState}){
         </div>
         <div className="org-quadro" ref={quadroRef} onPointerDown={arrastarFundo} onDragOver={(e)=>rolarNoArraste(e)}>
           {colunasStatus.filter(col=>!ehFinalizado(col) && !jobCaiu(col)).map(col=>{
-            const colJobs = state.jobs.filter(j=>j.status===col && !ehFinalizado(j.status) && !jobCaiu(j.status) && (!query || (j.marca+(j.tipo||"")+(j.nicho||"")).toLowerCase().includes(query.toLowerCase())));
+            const colJobs = state.jobs.filter(j=>j.status===col && !ehFinalizado(j.status) && !jobCaiu(j.status) && (!buscando || achou(j)));
             const cor = KANBAN_COLORS[col] || "var(--wine)";
             return (
               <div key={col} style={{borderTopColor:cor, "--cor":cor}} className={"org-col"+(dragOverCol===col?" alvo":"")} onDragOver={(e)=>{e.preventDefault(); setDragOverCol(col);}} onDragLeave={()=>setDragOverCol(c=>c===col?null:c)} onDrop={(e)=>onDrop(e,col)}>
@@ -7880,7 +7888,13 @@ function Jobs({state, updateState}){
           })}
         </div>
       </>) : list.length===0 ? (
-        tab==="Aguardando pagamento" ? (
+        buscando || filterStatus!=="Todos" || filtroTipo!=="Todos" ? (
+          <div className="empty">
+            <Icon name="search"/>
+            <div className="empty-title">{buscando ? `Nenhum job com "${query.trim()}".` : "Nenhum job com esse filtro."}</div>
+            <button type="button" className="btn btn-ghost btn-sm" style={{marginTop:10}} onClick={()=>{ setQuery(""); setFilterStatus("Todos"); setFiltroTipo("Todos"); }}>Limpar busca e filtros</button>
+          </div>
+        ) : tab==="Aguardando pagamento" ? (
           <div className="empty">
             <Icon name="payments"/>
             <div className="empty-title">Nenhum job aguardando pagamento.</div>
