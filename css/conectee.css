@@ -151,3 +151,8 @@
 .cnt .lista .ac>.pl-ic{width:26px;height:26px}
 .cnt .lista .ac-l,.cnt .lista .ac-a{grid-column:auto;border:0;padding:0}
 @media(max-width:700px){.cnt .lista .ac{grid-template-columns:26px minmax(0,1fr) auto}.cnt .lista .ac-l{grid-column:1/-1}.cnt .lista .ac-a{grid-column:3;grid-row:1}}
+
+/* Início: previsão de entrada do mês */
+.cnt #cnt-kpi{grid-template-columns:1.5fr repeat(4,minmax(0,1fr))}
+@media(max-width:1200px){.cnt #cnt-kpi{grid-template-columns:repeat(4,minmax(0,1fr))}.cnt #cnt-kpi .c-card:first-child{grid-column:1/-1}}
+@media(max-width:1000px){.cnt #cnt-kpi{grid-template-columns:1fr 1fr}}

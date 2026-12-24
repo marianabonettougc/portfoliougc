@@ -43,7 +43,10 @@ const li=(c,a,b,d)=>`<button class="li" data-c="${E(c.id)}"><span>${E(a)}<small>
 function render(){
  const ab=C.filter(c=>st(c)<FIM),fim=C.filter(c=>st(c)===FIM),S=(a,f)=>a.reduce((x,c)=>x+f(c),0),h=hoje();
  const dev=c=>(c.repasses||[]).filter(r=>!r.pago).reduce((a,r)=>a+num(r.valor),0);
- $('kpi').innerHTML=K([['Campanhas em andamento',ab.length,1],['A receber das marcas',M(S(ab,tot))],['Repasses a pagar',M(S(C,dev))],['Influencers no cadastro',I.length]]);
+ /* Previsão do mês: campanhas com data de pagamento neste mês (recebidas + a receber) */
+ const mp=C.filter(c=>(c.pagto||'').startsWith(h.slice(0,7))),mt=S(mp,tot),mr=S(mp.filter(c=>st(c)===FIM),tot),mn=new Date().toLocaleDateString('pt-BR',{month:'long'});
+ const prev=M(mt)+`</strong><small>${mp.length?`${mt-mr>0.004?`Já entrou ${M(mr)}, falta ${M(mt-mr)}`:'Tudo já entrou'}. Sua parte: ${M(S(mp,c=>pM(c)||0))}`:`Nenhum pagamento marcado para ${mn}`}</small><strong hidden>`;
+ $('kpi').innerHTML=K([['Previsão de entrada em '+mn,prev],['Campanhas em andamento',ab.length,1],['A receber das marcas',M(S(ab,tot))],['Repasses a pagar',M(S(C,dev))],['Influencers no cadastro',I.length]]);
  const P=[];
  for(const c of C){const s=st(c),n=c.marca||'';
   for(const p of pubs(c))if(p.d<h&&s<5)P.push(li(c,n,'Publicação passou da data'+(p.q?': '+p.q:''),dt(p.d)));

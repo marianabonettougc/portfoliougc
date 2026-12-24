@@ -2306,7 +2306,7 @@
   .badge.badge-padrao{ box-sizing:border-box; flex:0 0 124px; width:124px; height:28px; padding:0 8px; justify-content:center; font-size:12px; font-weight:500; line-height:1; letter-spacing:0; text-transform:none; white-space:nowrap; }
   @media(max-width:700px){ .badge.badge-padrao{ flex-basis:104px; width:104px; } }
 </style>
-<link rel="stylesheet" href="../../css/jovial.css?v=202612240900">
+<link rel="stylesheet" href="../../css/jovial.css?v=202612241210">
 </head>
 <body>
 <div id="root"></div>
@@ -10264,6 +10264,7 @@ function ResumoCNPJ({state, updateState, irPara, onEditar}){
           <div className="fr-barras">{meses.map(m=><div key={m.k}><em>{m.v ? curto(m.v) : "–"}</em><i style={{height:Math.max(4,m.v/teto*64)+"px"}}/><u>{m.nome}</u></div>)}</div>
         </button>
         <div className="fr-quatro">
+          <button className="fr-num fr-prev" onClick={()=>irPara("Lançamentos","mes")}><span>Previsão de entrada em {mesMin}</span><b>{fmtMoney(recebido+meses[0].v)}</b><small>{meses[0].v>0 ? `Já entrou ${fmtMoney(recebido)}, falta ${fmtMoney(meses[0].v)}` : "Tudo que era de "+mesMin+" já entrou"}</small></button>
           <button className="fr-num" onClick={()=>irPara("Lançamentos","mes")}><span>Recebido em {mesMin}</span><b>{fmtMoney(recebido)}</b><small>{pagosMes.length} {pagosMes.length===1?"pagamento":"pagamentos"}</small></button>
           <button className={"fr-num"+(atrasadas.length?" alerta":"")} onClick={()=>irPara("Lançamentos","mes")}><span>Atrasado</span><b>{fmtMoney(fcSoma(atrasadas))}</b><small>{atrasadas.length ? `${atrasadas.length} para cobrar` : "Tudo em dia"}</small></button>
           <button className="fr-num" onClick={()=>irPara("Custos fixos")}><span>Custos do mês</span><b>{fmtMoney(custos.total)}</b><small>{custos.apps>0 ? "Aplicativos, DAS e despesas" : "Só o DAS. Falta pôr os apps"}</small></button>

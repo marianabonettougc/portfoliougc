@@ -613,13 +613,16 @@
     const proximos = d.lancamentos.filter((l) => l.tipo === "saida" && !l.pago).filter((l) => { const dias = (new Date(l.data + "T00:00:00") - new Date(hojeIso() + "T00:00:00")) / 864e5; return dias <= 30; }).sort((a, b) => a.data.localeCompare(b.data)).slice(0, 40);
     const dE = delta(ent, entA), dS = delta(sai, saiA, true);
     const ganho = ganhoAno(st.ref.y); // entradas do ano (18/12/2026, pedido da Mari)
-    return `<div class="fn-kpis seis">
-        ${kpi("Entrou no mês", R$(ent), "entra", `${R$(atual.aReceber)} a receber`, "", dE, "entrou")}
+    // "Entrou" = só o que já caiu; "Previsão" = o mês inteiro, recebido + a receber (24/12/2026, pedido da Mari)
+    const mesNome = new Date(st.ref.y, st.ref.m, 1).toLocaleDateString("pt-BR", { month: "long" });
+    return `<div class="fn-kpis seis sete">
+        ${kpi("Entrou no mês", R$(atual.recebido), "entra", "já caiu na conta", "", null, "entrou")}
         ${kpi("Saiu no mês", R$(sai), "sai", `${R$(atual.aPagar)} a pagar`, "", dS, "saiu")}
-        ${kpi(sobra >= 0 ? "Sobrou no mês" : "Faltou no mês", R$(sobra), "carteira", "entradas menos saídas", sobra >= 0 ? "destaque" : "ruim", null, "sobra")}
+        ${kpi(sobra >= 0 ? "Sobrou no mês" : "Faltou no mês", R$(sobra), "carteira", "previsão menos saídas", sobra >= 0 ? "destaque" : "ruim", null, "sobra")}
         ${kpi("Dívida total", R$(divTotal), "queda", `${dividas.length} dívida${dividas.length === 1 ? "" : "s"} aberta${dividas.length === 1 ? "" : "s"}`, "", null, "divida")}
         ${kpi("Livre das dívidas", !dividas.length ? "Sem dívidas 🎉" : p.meses === null ? "+10 anos" : mesDaqui(p.meses), "bandeira", p.meses ? `${p.meses} meses no plano` : "", "bom", null, "livre")}
         ${kpi(`Ganhei em ${st.ref.y}`, R$(ganho.recebido), "entra", ganho.aReceber > 0.004 ? `+ ${R$(ganho.aReceber)} a receber` : "ver mês a mês", "", null, "ano")}
+        ${kpi(`Previsão de entrada em ${mesNome}`, R$(ent), "entra", atual.aReceber > 0.004 ? `falta entrar ${R$(atual.aReceber)}` : ent > 0.004 ? "tudo já entrou" : "nada lançado ainda", "previsao", dE, "entrou")}
       </div>
       ${avisoRepasse(atual)}
       <div class="fn-grade">
@@ -753,12 +756,82 @@
       let sobra = resta - soma(ab);
       for (let i = 0; i < faltam - ab.length; i++) { const x = new Date(ini.getFullYear(), ini.getMonth() + i, 1), v = Math.min(parcela, sobra); sobra -= v; if (v > 0.004) somaMes(meses, ymDe(x.getFullYear(), x.getMonth()), v); }
       const tags = [idPausado(e.id) ? "para renegociar" : "", /desconto direto na folha/i.test(e.obs || "") ? "desconta do salário" : ""].filter(Boolean);
-      out.push({ org: "emp", orgNome: "Empréstimo", nome: String(e.nome || "Empréstimo"), pagas: de ? de - faltam : 0, de, faltam, semPrazo: !de && !ab.length, porMes: parcela, resta, fim: Object.keys(meses).sort().pop() || "", meses, tags });
+      const quit = [e, irmao && irmao.e].map((x) => Number(x && x.quitacao) || 0).find((v) => v > 0 && v < resta - 0.5) || 0; // valor à vista anotado no cadastro
+      out.push({ org: "emp", emp: e.id, quit, juros: Number(e.juros) || 0, pausado: idPausado(e.id), vencidas: soma(ab.filter((l) => vencido(l) && !lancPausado(l))), orgNome: "Empréstimo", nome: String(e.nome || "Empréstimo"), pagas: de ? de - faltam : 0, de, faltam, semPrazo: !de && !ab.length, porMes: parcela, resta, fim: Object.keys(meses).sort().pop() || "", meses, tags });
     });
     out.forEach((x) => { x.atraso = Object.keys(x.meses).filter((ym) => ym < ym0).reduce((a, ym) => a + x.meses[ym], 0); });
     return { itens: out, semDetalhe };
   }
   const mesAno = (ym) => (ym ? `${MES3[Number(ym.slice(5)) - 1].toLowerCase()}/${ym.slice(2, 4)}` : "");
+  // Campo de ataque (24/12/2026, pedido da Mari): entrou um dinheiro, onde usar? Só calcula, não grava nada.
+  // Ordem: 1) o que está vencido (juros maiores primeiro); 2) pelo jeito escolhido: "juros" = quitar empréstimo com desconto à vista
+  // (a combinação que mais economiza) e, com o que sobra, adiantar parcelas do fim; "mes" = encerrar o que mais alivia o mês por real pago.
+  // Dívida que ficou para renegociar não entra.
+  function calcularAtaque(valor, modo) {
+    const d = D(), itens = listaParcelas().itens.filter((x) => !(x.pausado || x.tags.includes("para renegociar")));
+    let resta = valor; const passos = [], faltou = [];
+    const venc = d.cartoes.filter((c) => !idPausado(c.id)).map((c) => { const ls = d.lancamentos.filter((l) => eDoCartao(l, c) && vencido(l) && !lancPausado(l)); return { nome: c.nome, org: "c" + c.id, v: soma(ls), juros: Number(c.juros) || 0, n: ls.length, o: "fatura" }; })
+      .concat(itens.filter((x) => x.emp).map((x) => ({ nome: x.nome, emp: x.emp, v: x.vencidas, juros: x.juros, n: 1, o: "parcela" }))).filter((x) => x.v > 0.004).sort((a, b) => b.juros - a.juros || a.v - b.v);
+    const pagoVenc = {};
+    venc.forEach((x) => {
+      const p = Math.min(resta, x.v); if (p <= 0.004) { faltou.push({ nome: x.nome, v: x.v, t: "vencido" }); return; }
+      resta -= p; pagoVenc[x.emp || x.org] = p;
+      const tudo = p >= x.v - 0.004;
+      passos.push({ t: `${tudo ? "Pagar o que venceu" : "Abater o que venceu"}: ${x.nome}`, v: p, x: `${tudo ? (x.n > 1 ? `${x.n} faturas atrasadas` : `1 ${x.o} atrasada`) : `Ainda ficam ${R$(x.v - p)} vencidos`}${x.juros ? ` · juros de ${String(x.juros).replace(".", ",")}% ao mês` : ""}. Peça o valor atualizado, com desconto à vista.` });
+      if (!tudo) faltou.push({ nome: x.nome, v: x.v - p, t: "vencido" });
+    });
+    const temVencido = faltou.length > 0, nomeAlvo = (x) => (x.orgNome === "Empréstimo" ? x.nome : /^Faturas previstas/.test(x.nome) ? `${x.orgNome}, faturas previstas` : `${x.orgNome}: ${x.nome}`);
+    let economia = 0, livre = 0;
+    const custoDe = (x) => Math.max(0, x.quit - (pagoVenc[x.emp] || 0)), abertoDe = (x) => x.resta - (pagoVenc[x.emp] || pagoVenc[x.org] || 0);
+    const encerra = (x, v, eco) => { resta -= v; economia += eco; if (x.faltam > 1) livre += x.porMes;
+      passos.push({ ok: true, t: `Quitar ${x.orgNome === "Empréstimo" ? "" : x.orgNome + ": "}${/^Faturas previstas/.test(x.nome) ? "todas as faturas previstas" : x.nome}`, v, x: [eco > 0.5 ? `economiza ${R$(eco)}` : "", x.faltam > 1 ? `libera ${R$(x.porMes)} por mês${x.fim ? ` (iria até ${mesAno(x.fim)})` : ""}` : "acaba a última parcela"].filter(Boolean).join(" e ") + (eco > 0.5 ? "" : ". Sem desconto anotado: peça um para antecipar") + "." }); };
+    if (!temVencido && modo === "mes") {
+      // o que acaba sozinho em até 2 meses fica de fora: não compensa atacar
+      const fila = itens.map((x) => ({ x, custo: x.quit ? custoDe(x) : abertoDe(x) })).filter((y) => y.custo > 0.5 && y.x.faltam > 2).sort((a, b) => b.x.porMes / b.custo - a.x.porMes / a.custo);
+      fila.forEach(({ x, custo }) => { if (custo <= resta + 0.004) encerra(x, custo, x.quit ? abertoDe(x) - custo : 0); else faltou.push({ x, custo, nome: nomeAlvo(x), v: custo - resta, total: custo, livre: x.porMes, t: "quitar" }); });
+    } else if (!temVencido) {
+      const com = itens.filter((x) => x.quit && custoDe(x) > 0.5).slice(0, 8);
+      let melhor = [], ganho = 0;
+      for (let b = 1; b < 1 << com.length; b++) {
+        const g = com.filter((_, i) => b & (1 << i)), c = g.reduce((a, x) => a + custoDe(x), 0), e = g.reduce((a, x) => a + abertoDe(x) - custoDe(x), 0);
+        if (c <= resta + 0.004 && e > ganho) { ganho = e; melhor = g; }
+      }
+      melhor.sort((a, b) => custoDe(a) - custoDe(b)).forEach((x) => encerra(x, custoDe(x), abertoDe(x) - custoDe(x)));
+      com.filter((x) => !melhor.includes(x)).forEach((x) => faltou.push({ x, custo: custoDe(x), nome: nomeAlvo(x), v: custoDe(x) - resta, total: custoDe(x), livre: x.porMes, t: "quitar" }));
+    }
+    faltou.sort((a, b) => (a.t === "vencido" ? 0 : 1) - (b.t === "vencido" ? 0 : 1) || (a.t === "quitar" ? a.v - b.v : 0));
+    // o que sobrou (ou um valor pequeno, ex.: R$ 50,00) sempre tem destino: adianta parcelas do próximo alvo ou fica guardado para ele
+    const px = faltou[0] || null;
+    if (px && px.x && resta > 0.5) {
+      const x = px.x, razao = px.custo / abertoDe(x), cada = x.porMes * razao, n = Math.min(x.faltam - 1, Math.floor((resta + 0.004) / cada));
+      if (n >= 1) {
+        const v = n * cada, eco = n * x.porMes - v; resta -= v; economia += eco; px.total -= v; px.v = Math.max(0, px.total - resta); px.faltam = x.faltam - n;
+        passos.push({ t: `Adiantar ${n === 1 ? "1 parcela" : `${n} parcelas`} do fim: ${px.nome}`, v, x: eco > 0.5 ? `Economiza perto de ${R$(eco)} (estimativa pelo valor à vista anotado). Peça para abater as últimas parcelas.` : `Ficam ${px.faltam} para acabar. Peça para antecipar as últimas parcelas e pergunte o desconto.` });
+      } else { passos.push({ t: `Guardar para: ${px.nome}`, v: resta, x: `Faltam ${R$(cada - resta)} para adiantar uma parcela inteira. Se o app aceitar abater qualquer valor, já pode jogar aqui.` }); px.v = Math.max(0, px.total - resta); resta = 0; }
+      // o mesmo valor todo mês: em quantos meses acaba, junto com a parcela normal
+      const m = Math.ceil(px.total / (valor + cada)); px.todoMes = m < (px.faltam || x.faltam) ? { m, antes: px.faltam || x.faltam } : null;
+    }
+    return { passos, economia, livre, sobra: Math.max(0, resta), prox: px };
+  }
+  function htmlAtaque() {
+    const v = num(st.ataque), modo = st.ataqueModo || "juros";
+    const lim = new Date(); lim.setDate(lim.getDate() + 10);
+    const ate = `${lim.getFullYear()}-${String(lim.getMonth() + 1).padStart(2, "0")}-${String(lim.getDate()).padStart(2, "0")}`;
+    const perto = soma(D().lancamentos.filter((l) => l.tipo === "saida" && !l.pago && !vencido(l) && !lancPausado(l) && l.data <= ate));
+    const nota = `${perto > 0.004 ? `Antes de atacar, separe ${R$(perto)} das contas que vencem nos próximos 10 dias. ` : ""}Confirme o valor no app do banco antes de pagar: o preço à vista muda todo dia.${planoA() && (planoA().renegociar || []).length ? " O que ficou para renegociar não entra aqui." : ""}`;
+    const a = calcularAtaque(v, modo), px = a.prox;
+    const alvo = px ? (px.t === "vencido" ? `<b>${esc(px.nome)}</b>, que tem ${R$(px.v)} vencidos` : `<b>${esc(px.nome)}</b>: ${v > 0 ? `faltam ${R$(px.v)}` : `sai por ${R$(px.total)}`} para quitar${px.livre ? ` e liberar ${R$(px.livre)} por mês` : ""}`) : "";
+    if (!(v > 0)) return `<p class="fn-at-alvo">${alvo ? `Primeiro alvo hoje: ${alvo}.` : "Digite um valor para ver onde ele rende mais."}</p>`;
+    return `${a.passos.length ? `<ol class="fn-at-passos">${a.passos.map((p, i) => `<li><span>${i + 1}</span><div><b>${esc(p.t)}</b><small>${esc(p.x)}</small></div><strong>${R$(p.v)}</strong></li>`).join("")}</ol>` : `<p class="fn-at-alvo">Esse valor ainda não ${modo === "mes" ? "encerra nenhum parcelamento" : "chega em uma parcela com desconto"}.</p>`}
+      ${a.economia > 0.5 || a.livre > 0.5 ? `<div class="fn-at-res">${a.economia > 0.5 ? `<span>Economia <b>${R$(a.economia)}</b></span>` : ""}${a.livre > 0.5 ? `<span>Alívio por mês <b>${R$(a.livre)}</b></span>` : ""}</div>` : ""}
+      ${a.sobra > 0.5 ? `<p class="fn-at-alvo">Sobram <b>${R$(a.sobra)}</b>: ${!alvo && modo === "juros" ? "toque em Aliviar o mês para ver o que mais dá para encerrar" : "guarde para o próximo alvo ou para a próxima fatura"}.</p>` : ""}${alvo ? `<p class="fn-at-alvo">Próximo alvo: ${alvo}.</p>` : ""}${px && px.todoMes && a.passos.length === 1 ? `<p class="fn-at-alvo">Com ${R$(v)} a mais <b>todo mês</b>, esse alvo acaba em ${px.todoMes.m} ${px.todoMes.m === 1 ? "mês" : "meses"}, em vez de ${px.todoMes.antes}.</p>` : ""}
+      <p class="fn-at-nota">${nota}</p>`;
+  }
+  const blocoAtaque = () => `<div class="fn-caixa fn-at"><h3>Consigo pagar a mais: onde jogar?</h3><p class="sub">Digite quanto você tem, mesmo que seja pouco, e veja em qual cartão, compra ou empréstimo colocar. É só uma simulação, nada é lançado.</p>
+      <div class="fn-at-campos"><label class="fn-at-valor"><span>R$</span><input id="fn-at-v" inputmode="decimal" autocomplete="off" placeholder="0,00" aria-label="Quanto consigo pagar a mais" value="${esc(st.ataque || "")}"></label>
+        <div class="fn-at-rapidos">${[50, 100, 200, 500, 1000].map((x) => `<button type="button" data-at-v="${x}">${x.toLocaleString("pt-BR")}</button>`).join("")}</div>
+        <div class="fn-pc-ordem">${[["juros", "Economizar juros"], ["mes", "Aliviar o mês"]].map(([k, t]) => `<button type="button" data-at-modo="${k}" class="${(st.ataqueModo || "juros") === k ? "on" : ""}" aria-pressed="${(st.ataqueModo || "juros") === k}">${t}</button>`).join("")}</div></div>
+      <div id="fn-at-r" aria-live="polite">${htmlAtaque()}</div></div>`;
   function telaParcelas() {
     const { itens, semDetalhe } = listaParcelas();
     if (!itens.length) return `<div class="fn-caixa"><p class="fn-vazio">Nada parcelado por aqui. 🎉</p></div>`;
@@ -773,6 +846,7 @@
     const cor = (x) => orgs.find((o) => o.id === x.org).cor;
     return `<div class="fn-ct-abas fn-pc-abas" role="tablist"><button type="button" role="tab" data-parc-org="" class="${sel ? "" : "on"}">Tudo<small>${K(itens.reduce((a, x) => a + x.resta, 0))}</small></button>${orgs.map((o) => `<button type="button" role="tab" data-parc-org="${esc(o.id)}" class="${sel === o.id ? "on" : ""}">${esc(o.nome)}<small>${K(o.v)}</small></button>`).join("")}</div>
       <div class="fn-ct-kpis fn-pc-kpis">${kp("Falta pagar", R$(total), atraso > 0.004 ? `${R$(atraso)} de meses que já passaram` : `${ls.length} ${ls.length === 1 ? "parcelamento" : "parcelamentos"}`, atraso > 0.004 ? "mal" : "")}${kp(`Parcelas de ${mesAno(meses[0].ym)}`, R$(meses[0].v), "já comprometido")}${kp("O mais parcelado", topo.faltam ? `faltam ${topo.faltam}x` : "–", esc(topo.nome))}${kp("Tudo acaba em", mesAno(fim) || "–", "sem parcelar nada novo")}</div>
+      ${sel ? "" : blocoAtaque()}
       <div class="fn-caixa fn-pc-graf"><h3>Quanto já está comprometido por mês</h3><p class="sub">Só as parcelas que já existem, nos próximos 12 meses</p>
         <div class="fn-pc-barras">${meses.map((x) => `<div title="${mesAno(x.ym)}: ${R$(x.v)}"><b>${x.v > 0.004 ? K(x.v) : ""}</b><i style="height:calc((100% - 48px) * ${(x.v / max).toFixed(3)})"></i><small>${mesAno(x.ym).slice(0, 3)}</small></div>`).join("")}</div></div>
       <div class="fn-caixa"><div class="fn-pc-cab"><h3>${sel ? esc(orgs.find((o) => o.id === sel).nome) : "Cada parcelamento"}</h3><div class="fn-pc-ordem">${[["faltam", "Falta mais"], ["mes", "Pesa mais no mês"], ["fim", "Acaba antes"]].map(([k, t]) => `<button type="button" data-parc-ordem="${k}" class="${ordem === k ? "on" : ""}" aria-pressed="${ordem === k}">${t}</button>`).join("")}</div></div>
@@ -906,7 +980,7 @@
     entradas: ["Só mostra as entradas do mês. Para lançar ou mudar, use a Visão anual.", "Entradas do CNPJ (publi e UGC) chegam sozinhas do painel e aparecem com a marca CNPJ.", "Salário, MARKETPLACE e PUBLI COMERCIAL você lança na Visão anual."],
     saidas: ["Só mostra as saídas do mês. Para lançar ou mudar, use a Visão anual.", "\"Por tipo\" abre as faturas de cartão pelas etiquetas das compras: é aqui que você vê onde cortar."],
     cartoes: ["Cada cartão começa minimizado: toque na setinha para abrir a fatura, as etiquetas, os gastos por dia e as compras.", "Compras do cartão você lança na Visão anual (Nova saída com o cartão em \"Como paguei\", ou pelo botão do cartão na linha da fatura).", "A fatura vale o maior entre o valor dela e as compras lançadas; \"Veio no banco\" manda em tudo.", "Sair das dívidas: escolha a estratégia e arraste o valor extra para ver quando você fica livre."],
-    parcelas: ["Junta as compras parceladas de cada cartão e os empréstimos num lugar só.", "Parcela conta como paga quando a fatura daquele mês está paga (ou a parcela do empréstimo está paga na Visão anual).", "Toque no nome do cartão para ver só o dele e use a ordem para ver o que falta mais, o que pesa mais no mês ou o que acaba primeiro.", "Cartão sem as compras lançadas aparece só pelas faturas já previstas."],
+    parcelas: ["Junta as compras parceladas de cada cartão e os empréstimos num lugar só.", "Parcela conta como paga quando a fatura daquele mês está paga (ou a parcela do empréstimo está paga na Visão anual).", "Toque no nome do cartão para ver só o dele e use a ordem para ver o que falta mais, o que pesa mais no mês ou o que acaba primeiro.", "Cartão sem as compras lançadas aparece só pelas faturas já previstas.", "Tem um dinheiro a mais? Digite o valor em \"Onde jogar?\": primeiro vem o que está vencido, depois o que economiza mais juros ou o que mais alivia o mês."],
     emprestimos: ["A projeção usa as parcelas que estão na Visão anual: o saldo cai a cada mês até zerar.", "Cadastre ou edite o empréstimo (nome, parcela, juros) aqui; as parcelas do mês você marca como pagas na Visão anual.", "A dica inteligente mostra qual empréstimo termina primeiro e quanto sobra por mês quando ele acabar."],
     reserva: ["Guarde ou retire dinheiro da reserva aqui; a meta é de alguns meses dos seus gastos.", "As contas e investimentos ficam cadastrados aqui mesmo."],
   };
@@ -1687,6 +1761,12 @@
     ])));
     $$("[data-cartao-aba]", raiz).forEach((b) => b.addEventListener("click", () => { st.cartaoSel = b.dataset.cartaoAba; pintar(); }));
     $$("[data-parc-org]", raiz).forEach((b) => b.addEventListener("click", () => { st.parcSel = b.dataset.parcOrg; pintar(); }));
+    const atV = $("#fn-at-v", raiz), atPinta = () => { $("#fn-at-r", raiz).innerHTML = htmlAtaque(); };
+    if (atV) {
+      atV.addEventListener("input", () => { st.ataque = atV.value; atPinta(); });
+      $$("[data-at-v]", raiz).forEach((b) => b.addEventListener("click", () => { st.ataque = atV.value = Number(b.dataset.atV).toLocaleString("pt-BR"); atPinta(); }));
+      $$("[data-at-modo]", raiz).forEach((b) => b.addEventListener("click", () => { st.ataqueModo = b.dataset.atModo; $$("[data-at-modo]", raiz).forEach((x) => { x.classList.toggle("on", x === b); x.setAttribute("aria-pressed", x === b); }); atPinta(); }));
+    }
     $$("[data-parc-ordem]", raiz).forEach((b) => b.addEventListener("click", () => { st.parcOrdem = b.dataset.parcOrdem; pintar(); }));
     $$("[data-perfil]", raiz).forEach((b) => b.addEventListener("click", () => trocarPerfil(b.dataset.perfil)));
     $$("[data-sair]", raiz).forEach((b) => b.addEventListener("click", async () => { await banco.auth.signOut(); telaEntrar(); }));
