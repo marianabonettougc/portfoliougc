@@ -804,3 +804,7 @@ Pedido da Mari: três áreas no menu Conteúdo (Conteúdos, Meus roteiros, Refer
 - Dívida para renegociar fica por último (24/12/2026, pedido da Mari): paraRenegociar() lê dados.planoAcao.renegociar ou dados.renegociar (lista de ids, só no banco). Vale para o ataque, a consultora e a ordem de quitação de Cartões e Dashboard. Não pôr de volta na frente sem ela pedir.
 
 - Prévia "Ver como a marca vê" (24/12/2026): cliente/app.js lê só o login do banco atual (constante LOGIN, sb-<ref>-auth-token). Antes pegava o primeiro sb-*-auth-token do aparelho, e no celular vinha o do banco antigo excluído ("Só a Mari vê a prévia"). Nunca voltar a procurar por qualquer sb-*.
+
+## WeUp (24/12/2026, pedido da Mari: app instalável, só ela e o Eduardo)
+- /weup/ = PWA privado. Este repositório é público: nunca escrever aqui o conteúdo do app. O app (css + js) vai criptografado em weup/app.enc; a chave está só no banco (weup_chave, liberada pela função weup_perfil). Para editar: `WEUP_CHAVE=... node ferramentas/weup-cripto.mjs abrir <arquivo fora do repositório>` (JSON {css, js}), mudar e `fechar`.
+- weup/entrada.js: login (mesma conta do Finanças), dados em weup_docs (busca o que mudou a cada 20 s), fotos no bucket privado weup. Fila weup:pend guarda o que foi salvo sem internet. weup/sw.js: abre sem internet, rede primeiro; não precisa trocar número de versão.
