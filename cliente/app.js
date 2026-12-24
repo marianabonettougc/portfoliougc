@@ -10,6 +10,8 @@
   var FN = "https://gewkdiaeyfrxrichkdad.supabase.co/functions/v1/portal-cliente";
   var CHAVE = "sb_publishable_SIOcH6d52iH3zoZVEXtS8Q_af1PNOo-"; // chave pública (a mesma do site)
   var GUARDA = "mbPortal";
+  // login do painel: só o do banco atual (o aparelho pode ter guardado o de um banco antigo)
+  var LOGIN = "sb-" + FN.split("//")[1].split(".")[0] + "-auth-token";
   var q = new URLSearchParams(location.search), PREVIA = q.get("previa") || "";
   var M = String(q.get("m") || "").trim().toLowerCase(); // código da marca no link
   var pagina = document.getElementById("pagina");
@@ -27,7 +29,7 @@
   var SEGURO = /-[a-z0-9]{32,}$/; // link sem senha
   var tentouLink = false;
   function tokenDaMari(){
-    try{ for (var i = 0; i < localStorage.length; i++){ var k = localStorage.key(i); if (/^sb-.*-auth-token$/.test(k)){ var v = JSON.parse(localStorage.getItem(k)); if (v && v.access_token) return v.access_token; } } }catch(e){}
+    try{ var v = JSON.parse(localStorage.getItem(LOGIN) || "null"); if (v && v.access_token) return v.access_token; }catch(e){}
     return "";
   }
   // navegador da Mari: logado no painel ou já marcado como dela (a mesma marca das visitas do site)
@@ -39,8 +41,8 @@
   var renovando = null;
   function tokenFresco(){
     if (!PREVIA) return Promise.resolve("");
-    var k = null, v = null;
-    try{ for (var i = 0; i < localStorage.length; i++){ var kk = localStorage.key(i); if (/^sb-.*-auth-token$/.test(kk)){ k = kk; v = JSON.parse(localStorage.getItem(kk)); break; } } }catch(e){}
+    var k = LOGIN, v = null;
+    try{ v = JSON.parse(localStorage.getItem(LOGIN) || "null"); }catch(e){}
     if (!v || !v.access_token) return Promise.resolve("");
     if (!v.refresh_token || (v.expires_at && v.expires_at * 1000 > Date.now() + 60000)) return Promise.resolve(v.access_token);
     if (renovando) return renovando;
