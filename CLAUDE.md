@@ -808,3 +808,4 @@ Pedido da Mari: três áreas no menu Conteúdo (Conteúdos, Meus roteiros, Refer
 ## WeUp (24/12/2026, pedido da Mari: app instalável, só ela e o Eduardo)
 - /weup/ = PWA privado. Este repositório é público: nunca escrever aqui o conteúdo do app. O app (css + js) vai criptografado em weup/app.enc; a chave está só no banco (weup_chave, liberada pela função weup_perfil). Para editar: `WEUP_CHAVE=... node ferramentas/weup-cripto.mjs abrir <arquivo fora do repositório>` (JSON {css, js}), mudar e `fechar`.
 - weup/entrada.js: login (mesma conta do Finanças), dados em weup_docs (busca o que mudou a cada 20 s), fotos no bucket privado weup. Fila weup:pend guarda o que foi salvo sem internet. weup/sw.js: abre sem internet, rede primeiro; não precisa trocar número de versão.
+- Servidor do WeUp: Edge Function weup (verify_jwt false; confere weup_perfil() ou x-cron). O código dela NÃO fica neste repositório (é público): ler pelo Supabase antes de mudar.

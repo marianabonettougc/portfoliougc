@@ -15,4 +15,5 @@ self.addEventListener("fetch", (e) => {
     try { const r = await Promise.race([rede, new Promise((_, x) => setTimeout(x, 4000))]); return r.ok ? r : g; } catch (x) { return g; }
   })());
 });
+self.addEventListener("push", (e) => { let d = {}; try { d = e.data.json(); } catch (x) { } e.waitUntil(self.registration.showNotification(d.titulo || "WeUp", { body: d.texto || "", icon: "icone-192.png", tag: d.tag || "weup" })); });
 self.addEventListener("notificationclick", (e) => { e.notification.close(); e.waitUntil(self.clients.matchAll({ type: "window" }).then((w) => w.length ? w[0].focus() : self.clients.openWindow("./"))); });

@@ -87,7 +87,12 @@
   };
   async function sair() { try { await banco.auth.signOut({ scope: "local" }); } catch (e) { } limparAparelho(); location.reload(); }
 
-  window.weup = { use: async (n) => { if (n === "db") return db; throw new Error("sem " + n); }, fotos, pintarFotos, sair, eu: ls.get("weup:eu") };
+  async function fn(corpo) {
+    const { data } = await banco.auth.getSession(); if (!data.session) throw new Error("Entre de novo no WeUp.");
+    let r; try { r = await limite(fetch(window.BANCO_URL + "/functions/v1/weup", { method: "POST", headers: { "Content-Type": "application/json", apikey: window.BANCO_CHAVE, Authorization: "Bearer " + data.session.access_token }, body: JSON.stringify(corpo) }), 60000); } catch (e) { throw new Error("Sem conexão agora. Tente de novo."); }
+    const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.error || "Algo deu errado. Tente de novo."); return j;
+  } // const fn =
+  window.weup = { use: async (n) => { if (n === "db") return db; throw new Error("sem " + n); }, fotos, pintarFotos, sair, fn, eu: ls.get("weup:eu") };
 
   /* ---------- abrir ---------- */
   async function iniciarApp(chave) {
