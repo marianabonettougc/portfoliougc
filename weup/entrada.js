@@ -87,7 +87,7 @@
   };
   async function sair() { try { await banco.auth.signOut({ scope: "local" }); } catch (e) { } limparAparelho(); location.reload(); }
 
-  window.weup = { use: async (n) => { if (n === "db") return db; throw new Error("sem " + n); }, fotos, pintarFotos, sair };
+  window.weup = { use: async (n) => { if (n === "db") return db; throw new Error("sem " + n); }, fotos, pintarFotos, sair, eu: ls.get("weup:eu") };
 
   /* ---------- abrir ---------- */
   async function iniciarApp(chave) {
@@ -115,6 +115,7 @@
       // traz a versão da nuvem antes de abrir, para um aparelho novo nunca gravar vazio por cima
       const pend = pendentes();
       for (const d of await limite(buscar(), guardada ? 4000 : 15000)) if (!pend.has(d.id)) ls.set("weup:d:" + d.id, JSON.stringify(d.j));
+      ls.set("weup:eu", p.data); window.weup.eu = p.data;
       if (!ls.get("weup:ui")) ls.set("weup:ui", JSON.stringify({ who: p.data }));
       ls.set("weup:chave", c.data.chave);
       await iniciarApp(c.data.chave);
