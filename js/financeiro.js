@@ -25,8 +25,8 @@
   const hojeIso = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; };
   let ocultar = false; try { ocultar = localStorage.getItem("fn-ocultar") === "1"; } catch (e) { /* sem armazenamento */ }
   // Foto real do cartão (id do cartão: imagem em financeiro/cartoes/). Sem foto, usa o desenho roxo.
-  const FOTOS_CARTAO = { "38k0o7e6": "cartoes/santander-sx.webp", "slay0rl0": "cartoes/iplace-hoje.webp" };
-  const CARTAO_EM_PE = ["slay0rl0"];
+  const FOTOS_CARTAO = { "38k0o7e6": "cartoes/santander-sx.webp", "slay0rl0": "cartoes/iplace-hoje.webp", "o99sezwn": "cartoes/carrefour.webp", "z8pm9jw7": "cartoes/sams-club.webp", "kogzduyg": "cartoes/mercado-pago.webp", "0ekdgj1t": "cartoes/inter.webp" };
+  const CARTAO_EM_PE = ["slay0rl0", "z8pm9jw7", "kogzduyg"];
   const R$ = (v) => ocultar ? "R$ •••••" : "R$ " + (Number(v) || 0).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   const K = (v) => { v = Number(v) || 0; if (ocultar) return "•••"; return Math.abs(v) >= 1000 ? (v / 1000).toLocaleString("pt-BR", { maximumFractionDigits: 1 }) + "k" : Math.round(v).toLocaleString("pt-BR"); };
   const pct = (a, b) => (b ? Math.round((a - b) / Math.abs(b) * 100) : null);
