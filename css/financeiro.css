@@ -704,6 +704,7 @@ a{color:var(--principal)}
 .fn-ct-plast{position:relative;aspect-ratio:1.58;border-radius:20px;padding:16px 18px;display:flex;flex-direction:column;justify-content:space-between;color:#fff;background:linear-gradient(135deg,#7b6cf6 0%,#5a4bd8 55%,#3fc8cf 130%);box-shadow:0 16px 36px rgba(91,75,216,.35);overflow:hidden}
 .fn-ct-plast::after{content:"";position:absolute;right:-30%;bottom:-55%;width:90%;height:110%;border-radius:50%;background:rgba(255,255,255,.14)}
 .fn-ct-plast.tilt{width:250px;transform:rotate(-8deg)}
+.fn-ct-plast.foto{padding:0;background:none;box-shadow:0 16px 36px rgba(20,24,34,.3)}.fn-ct-plast.foto::after{content:none}.fn-ct-plast.foto img{display:block;width:100%;height:100%;object-fit:cover}
 .fn-ct-pl-top,.fn-ct-pl-bot{display:flex;justify-content:space-between;align-items:center;position:relative;z-index:1}.fn-ct-pl-top b{font-size:16px}.fn-ct-pl-top span,.fn-ct-pl-bot small{font-size:11.5px;opacity:.85}
 .fn-ct-chip{width:38px;height:28px;border-radius:7px;background:linear-gradient(135deg,#f6f1ff,#cfc8ff);position:relative;z-index:1}
 .fn-ct-plast .n{font-size:18px;letter-spacing:2px;font-weight:600;position:relative;z-index:1}
