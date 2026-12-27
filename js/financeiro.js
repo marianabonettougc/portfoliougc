@@ -25,7 +25,8 @@
   const hojeIso = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; };
   let ocultar = false; try { ocultar = localStorage.getItem("fn-ocultar") === "1"; } catch (e) { /* sem armazenamento */ }
   // Foto real do cartão (id do cartão: imagem em financeiro/cartoes/). Sem foto, usa o desenho roxo.
-  const FOTOS_CARTAO = { "38k0o7e6": "cartoes/santander-sx.webp" };
+  const FOTOS_CARTAO = { "38k0o7e6": "cartoes/santander-sx.webp", "slay0rl0": "cartoes/iplace-hoje.webp" };
+  const CARTAO_EM_PE = ["slay0rl0"];
   const R$ = (v) => ocultar ? "R$ •••••" : "R$ " + (Number(v) || 0).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   const K = (v) => { v = Number(v) || 0; if (ocultar) return "•••"; return Math.abs(v) >= 1000 ? (v / 1000).toLocaleString("pt-BR", { maximumFractionDigits: 1 }) + "k" : Math.round(v).toLocaleString("pt-BR"); };
   const pct = (a, b) => (b ? Math.round((a - b) / Math.abs(b) * 100) : null);
@@ -689,7 +690,7 @@
     const topLojas = Object.entries(lojas).sort((a, b) => b[1] - a[1]).slice(0, 5);
     const ini = (t) => esc(String(t).trim().charAt(0).toUpperCase() || "?");
     const fotoCartao = FOTOS_CARTAO[c.id];
-    const plast = (cls) => fotoCartao ? `<div class="fn-ct-plast foto ${cls}"><img src="${fotoCartao}" alt="Cartão ${esc(c.nome)}"></div>` : `<div class="fn-ct-plast ${cls}"><div class="fn-ct-pl-top"><b>${esc(c.nome)}</b><span>${esc(c.status || "Ativo")}</span></div><span class="fn-ct-chip"></span><span class="n">•••• ${esc(c.final || "0000")}</span><div class="fn-ct-pl-bot"><small>${c.vencimento ? `vence dia ${esc(c.vencimento)}` : ""}</small><small>${lim ? R$(lim) : ""}</small></div></div>`;
+    const plast = (cls) => fotoCartao ? `<div class="fn-ct-plast foto ${CARTAO_EM_PE.includes(c.id) ? "pe " : ""}${cls}"><img src="${fotoCartao}" alt="Cartão ${esc(c.nome)}"></div>` : `<div class="fn-ct-plast ${cls}"><div class="fn-ct-pl-top"><b>${esc(c.nome)}</b><span>${esc(c.status || "Ativo")}</span></div><span class="fn-ct-chip"></span><span class="n">•••• ${esc(c.final || "0000")}</span><div class="fn-ct-pl-bot"><small>${c.vencimento ? `vence dia ${esc(c.vencimento)}` : ""}</small><small>${lim ? R$(lim) : ""}</small></div></div>`;
     const acoes = [[ICONE.mais, "Compra", `data-nova-compra="${esc(c.id)}"`, "a1"], [ICONE.check, fat && fat.pago ? "Fatura paga" : "Pagar fatura", fat ? `data-pagar="${esc(fat.id)}"` : "disabled", "a2"], [ICONE.doc, "Ver fatura", `data-compras-fat="${esc(c.id)}|${ymDe(y, m)}"`, "a3"], [ICONE.lapis, "Editar", `data-editar-c="${esc(c.id)}"`, "a4"]];
     return `<div class="fn-ct-abas" role="tablist">${cs.map((x) => `<button type="button" role="tab" data-cartao-aba="${esc(x.id)}" class="${x.id === c.id ? "on" : ""}${x.status === "Quitado" ? " quit" : ""}">${esc(x.nome)}${dividaCartao(x) > 0.004 ? `<small>${K(dividaCartao(x))}</small>` : `<small>✓</small>`}</button>`).join("")}<button type="button" class="fn-ct-novo" data-novo-cartao aria-label="Novo cartão">${ICONE.mais}</button></div>
       <div class="fn-ct">
