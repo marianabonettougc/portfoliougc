@@ -94,13 +94,28 @@
   } // const fn =
   window.weup = { use: async (n) => { if (n === "db") return db; throw new Error("sem " + n); }, fotos, pintarFotos, sair, fn, eu: ls.get("weup:eu") };
 
+  /* ---------- versão nova: o celular deixa o app aberto na memória, então ele confere ao voltar e a cada 5 min ---------- */
+  let aberta = null, nova = false, vendo = false;
+  const igual = (x, y) => { if (x.byteLength !== y.byteLength) return false; const a = new Uint8Array(x), b = new Uint8Array(y); for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) return false; return true; };
+  async function conferirVersao() {
+    if (!aberta || nova || vendo || document.hidden) return; vendo = true;
+    try { const r = await fetch("app.enc"); if (r.ok) nova = !igual(await r.arrayBuffer(), aberta); } catch (e) { } finally { vendo = false; } trocar();
+  }
+  // só recarrega sem janela aberta, sem campo em uso e com tudo salvo
+  function trocar() {
+    if (!nova || document.hidden || document.querySelector("#modal .sheet") || /^(INPUT|TEXTAREA|SELECT)$/.test((document.activeElement || {}).tagName || "") || pendentes().size) return;
+    nova = false; location.reload();
+  }
+  document.addEventListener("visibilitychange", conferirVersao); addEventListener("pageshow", conferirVersao);
+  setInterval(conferirVersao, 300000); setInterval(trocar, 2000);
+
   /* ---------- abrir ---------- */
   async function iniciarApp(chave) {
     if (iniciou) return;
     const r = await fetch("app.enc"); if (!r.ok) throw new Error("app"); const b = await r.arrayBuffer();
     const k = await crypto.subtle.importKey("raw", new Uint8Array(chave.match(/../g).map((x) => parseInt(x, 16))), "AES-GCM", false, ["decrypt"]);
     const app = JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({ name: "AES-GCM", iv: b.slice(0, 12) }, k, b.slice(12))));
-    iniciou = true;
+    iniciou = true; aberta = b;
     const st = document.createElement("style"); st.textContent = app.css; document.head.appendChild(st);
     const sc = document.createElement("script"); sc.textContent = app.js; document.body.appendChild(sc);
     if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => { });
