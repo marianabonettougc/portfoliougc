@@ -80,8 +80,8 @@
     }
   }
   const fotos = {
-    async upload(blob) {
-      const id = crypto.randomUUID() + ".jpg"; const { error } = await banco.storage.from("weup").upload(id, blob, { contentType: "image/jpeg" });
+    async upload(blob, pasta) {
+      const id = (pasta || "") + crypto.randomUUID() + ".jpg"; const { error } = await banco.storage.from("weup").upload(id, blob, { contentType: "image/jpeg" });
       if (error) throw new Error("Não consegui salvar a foto. Confira a internet e tente de novo."); return { id };
     }
   };
